@@ -107,7 +107,16 @@ final class Shell {
 		$base    = Lang::base_url( $code );
 		$classic = Lang::classic_url( $code );
 		$fonts   = trailingslashit( (string) wp_upload_dir( null, false )['baseurl'] ) . 'fp9/';
-		$asset   = static fn( string $file ): string => esc_url( plugins_url( $file, BELTOFT_SERVICES_FILE ) . '?ver=' . Assets::version( $file ) );
+		$url     = static fn( string $file ): string => plugins_url( $file, BELTOFT_SERVICES_FILE );
+
+		// Registered here and printed by name, so only these four files are on the page whatever else is enqueued.
+		// A second call in one request (a test, a preview) prints the same page again.
+		wp_styles()->done  = array_diff( wp_styles()->done, array( 'beltoft-services-v2-account', 'beltoft-services-v2' ) );
+		wp_scripts()->done = array_diff( wp_scripts()->done, array( 'beltoft-services-v2-api', 'beltoft-services-v2-app' ) );
+		wp_register_style( 'beltoft-services-v2-account', $url( 'assets/account.css' ), array(), Assets::version( 'assets/account.css' ) );
+		wp_register_style( 'beltoft-services-v2', $url( 'assets/v2/v2.css' ), array( 'beltoft-services-v2-account' ), Assets::version( 'assets/v2/v2.css' ) );
+		wp_register_script( 'beltoft-services-v2-api', $url( 'assets/api.js' ), array(), Assets::version( 'assets/api.js' ), array( 'in_footer' => true ) );
+		wp_register_script( 'beltoft-services-v2-app', $url( 'assets/v2/app.js' ), array( 'beltoft-services-v2-api' ), Assets::version( 'assets/v2/app.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		$title   = __( 'My Account', 'beltoft-services' );
 		$strings = array(
 			'loading'  => __( 'Loading', 'beltoft-services' ),
@@ -142,8 +151,7 @@ final class Shell {
 <title><?php echo esc_html( $title ); ?></title>
 <link rel="preload" href="<?php echo esc_url( $fonts . 'Inter-400-latin.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url("<?php echo esc_url( $fonts . 'Inter-400-latin.woff2' ); ?>") format("woff2")}@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:200 800;font-display:swap;src:url("<?php echo esc_url( $fonts . 'PlusJakartaSans-500-latin.woff2' ); ?>") format("woff2")}</style>
-<link rel="stylesheet" href="<?php echo $asset( 'assets/account.css' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_url in the closure. ?>">
-<link rel="stylesheet" href="<?php echo $asset( 'assets/v2/v2.css' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>">
+<?php wp_print_styles( array( 'beltoft-services-v2-account', 'beltoft-services-v2' ) ); ?>
 </head>
 <body class="bs-v2 woocommerce-account">
 <a class="bs-v2__skip" href="#bs-v2-main"><?php esc_html_e( 'Skip to content', 'beltoft-services' ); ?></a>
@@ -167,8 +175,7 @@ final class Shell {
 	</main>
 </div>
 <script type="application/json" id="bs-v2-strings"><?php echo wp_json_encode( $strings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON in a script block. ?></script>
-<script src="<?php echo $asset( 'assets/api.js' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>"></script>
-<script src="<?php echo $asset( 'assets/v2/app.js' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" defer></script>
+<?php wp_print_scripts( array( 'beltoft-services-v2-api', 'beltoft-services-v2-app' ) ); ?>
 </body>
 </html>
 		<?php
