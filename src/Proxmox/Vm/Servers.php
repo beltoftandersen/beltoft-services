@@ -518,22 +518,19 @@ final class Servers {
 	}
 
 	/**
-	 * One row.
+	 * The values of a row that change without a write to the resource: the state word and its tone (the power the job cached, a
+	 * running operation, an app that is not done), the CPU, memory and disk bars and the quarantine note. Reads only what the site
+	 * already holds, no Proxmox call. The v2 dashboard keeps these out of its cache and asks for them on every request.
 	 *
-	 * @param array<string, mixed> $view     License view.
-	 * @param array<string, mixed> $license  License row.
-	 * @param Resource             $resource Resource.
-	 * @return array<string, mixed>
+	 * @param Resource $resource Resource.
+	 * @return array{state: string, tone: string, note: string, bars: array<int, array<string, mixed>>}
 	 */
-	private static function row( array $view, array $license, Resource $resource ): array {
+	public static function live( Resource $resource ): array {
 		$state  = (string) $resource->get( 'state' );
 		$group  = Panel::group( $state, $resource );
 		$status = Operations::cached_status( $resource->id() );
 		$power  = null === $status ? '' : (string) $status['power'];
 		$busy   = (bool) Progress::build( $resource )['active'];
-		$ip     = (string) $resource->get( 'ip' );
-		$title  = (string) ( $view['product'] ?? '' );
-		$kind   = \BeltoftLicenses\Account\View::product_name( $license );
 
 		$app = $resource->on_hold() ? '' : \BeltoftServices\Apps\AppProgress::line( $resource );
 
@@ -587,6 +584,28 @@ final class Servers {
 			);
 		}
 
+		return array(
+			'state' => $text,
+			'tone'  => $tone,
+			'note'  => \BeltoftServices\Proxmox\Network\Quarantine::active( $resource ) ? __( 'Outgoing internet traffic is blocked', 'beltoft-services' ) : '',
+			'bars'  => $bars,
+		);
+	}
+
+	/**
+	 * One row.
+	 *
+	 * @param array<string, mixed> $view     License view.
+	 * @param array<string, mixed> $license  License row.
+	 * @param Resource             $resource Resource.
+	 * @return array<string, mixed>
+	 */
+	private static function row( array $view, array $license, Resource $resource ): array {
+		$live  = self::live( $resource );
+		$ip    = (string) $resource->get( 'ip' );
+		$title = (string) ( $view['product'] ?? '' );
+		$kind  = \BeltoftLicenses\Account\View::product_name( $license );
+
 		$parts = array();
 
 		if ( false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
@@ -611,11 +630,11 @@ final class Servers {
 			'url'     => ServerLinks::url( $license ),
 			'name'    => $title,
 			'details' => implode( ', ', $parts ),
-			'state'   => $text,
-			'tone'    => $tone,
+			'state'   => $live['state'],
+			'tone'    => $live['tone'],
 			'renews'  => ServerLinks::renewal( $license ),
-			'note'    => \BeltoftServices\Proxmox\Network\Quarantine::active( $resource ) ? __( 'Outgoing internet traffic is blocked', 'beltoft-services' ) : '',
-			'bars'    => $bars,
+			'note'    => $live['note'],
+			'bars'    => $live['bars'],
 		);
 	}
 

@@ -1,0 +1,291 @@
+<?php
+/**
+ * The servers in the v2 dashboard: the list and one server's overview.
+ *
+ * @package BeltoftServices
+ */
+
+namespace BeltoftServices\Proxmox\Vm;
+
+use BeltoftLicenses\Account\Endpoint;
+use BeltoftLicenses\Account\View as LicenseView;
+use BeltoftServices\Account\ServerLinks;
+use BeltoftServices\Account\Slugs;
+use BeltoftServices\Account\V2\View;
+use BeltoftServices\Proxmox\Backup\Backups;
+use BeltoftServices\Proxmox\Disk\DiskPanels;
+use BeltoftServices\Resource;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * The values come from the builders the classic pages use (Servers::rows(), Servers::live(), the Panels helpers, the tab filter of
+ * the server template), so there is no second source. build() holds what only a write changes; live() holds the power, the bars,
+ * the progress word and the cost line, read on every request from what the site already stores (no Proxmox call). The prototype
+ * shows the Overview tab; every other tab and every action is a link to the classic page.
+ */
+final class V2Views implements View {
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_filter(
+			'beltoft_services_v2_views',
+			static function ( $views ) {
+				$views   = is_array( $views ) ? $views : array();
+				$views[] = new self();
+
+				return $views;
+			},
+			10
+		);
+		add_filter( 'beltoft_services_v2_overview_servers', array( __CLASS__, 'overview_rows' ), 10, 2 );
+		add_filter( 'beltoft_services_v2_overview_live', array( __CLASS__, 'overview_live' ), 10, 2 );
+	}
+
+	/** @inheritDoc */
+	public function route( array $segments ): ?array {
+		if ( array() === $segments || 'servers' !== $segments[0] ) {
+			return null;
+		}
+
+		if ( 1 === count( $segments ) ) {
+			return array( 'name' => 'servers', 'arg' => '' );
+		}
+
+		return array( 'name' => 'server', 'arg' => (string) $segments[1] );
+	}
+
+	/**
+	 * The owner check, before the cache is asked: a list is the customer's own; a server must resolve among the customer's own
+	 * services and its licence must belong to the customer (user_id, an e-mail match on a guest licence is not enough).
+	 *
+	 * @inheritDoc
+	 */
+	public function allowed( int $user_id, string $name, string $arg ): bool {
+		if ( $user_id <= 0 || $user_id !== get_current_user_id() ) {
+			return false;
+		}
+
+		return 'servers' === $name || null !== $this->owned_server( $user_id, $arg );
+	}
+
+	/** @inheritDoc */
+	public function menu(): array {
+		return array( array( 'label' => __( 'Servers', 'beltoft-services' ), 'route' => 'servers', 'order' => 20 ) );
+	}
+
+	/**
+	 * The customer's server for a slug (or a licence number), or null.
+	 *
+	 * @param int    $user_id Customer.
+	 * @param string $slug    Slug from the route.
+	 */
+	private function owned_server( int $user_id, string $slug ): ?Resource {
+		$license_id = ctype_digit( $slug ) ? (int) $slug : Slugs::resolve( $slug, 'servers' );
+
+		if ( $license_id <= 0 ) {
+			return null;
+		}
+
+		$resource = Resource::for_license( $license_id );
+
+		if ( ! $resource || ! $resource->owned_by( $user_id ) || Resource::gone( $resource ) || ! Servers::is_server( $resource->license() ) ) {
+			return null;
+		}
+
+		return $resource;
+	}
+
+	/** @inheritDoc */
+	public function build( int $user_id, string $name, string $arg ): ?array {
+		if ( 'servers' === $name ) {
+			return $this->build_list( $user_id );
+		}
+
+		$resource = $this->owned_server( $user_id, $arg );
+
+		return $resource ? $this->build_server( $resource ) : null;
+	}
+
+	/**
+	 * The list.
+	 *
+	 * @param int $user_id Customer.
+	 * @return array<string, mixed>
+	 */
+	private function build_list( int $user_id ): array {
+		$licenses = Endpoint::licenses_for_user( $user_id );
+		Resource::preload( array_map( static fn( $license ) => (int) ( $license['id'] ?? 0 ), $licenses ) );
+		$groups = Endpoint::split( $licenses );
+		$views  = array();
+
+		foreach ( array_slice( (array) ( $groups[ ServerLinks::slug() ] ?? array() ), 0, 100 ) as $license ) {
+			if ( Servers::is_server( $license ) ) {
+				$view                         = LicenseView::license( $license );
+				$views[ (int) $view['id'] ] = $view;
+			}
+		}
+
+		return array(
+			'rows'    => self::static_rows( Servers::rows( array_values( $views ) ) ),
+			'buttons' => Servers::buttons(),
+		);
+	}
+
+	/**
+	 * The static part of rows: what only a write changes, with the route of the server's v2 page.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Rows of Servers::rows().
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function static_rows( array $rows ): array {
+		$out = array();
+
+		foreach ( $rows as $row ) {
+			$resource = Resource::find( (int) $row['id'] );
+			$license  = $resource ? $resource->license() : array();
+			$out[]    = array(
+				'id'      => (int) $row['id'],
+				'route'   => $license ? 'servers/' . Slugs::value( $license ) : '',
+				'url'     => (string) $row['url'],
+				'name'    => (string) $row['name'],
+				'details' => (string) $row['details'],
+				'renews'  => (string) $row['renews'],
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Answers beltoft_services_v2_overview_servers: the overview's server rows without their live values.
+	 *
+	 * @param mixed $rows     Rows so far.
+	 * @param mixed $computed The rows OverviewData built.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function overview_rows( $rows, $computed = array() ): array {
+		return array_merge( is_array( $rows ) ? $rows : array(), self::static_rows( is_array( $computed ) ? $computed : array() ) );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_overview_live: the live values of the server rows shown.
+	 *
+	 * @param mixed $live Live values so far, by resource id.
+	 * @param mixed $rows The static rows.
+	 * @return array<int, array<string, mixed>>
+	 */
+	public static function overview_live( $live, $rows = array() ): array {
+		$live = is_array( $live ) ? $live : array();
+
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
+
+			if ( $resource && ! Resource::gone( $resource ) ) {
+				$live[ (int) $row['id'] ] = Servers::live( $resource );
+			}
+		}
+
+		return $live;
+	}
+
+	/**
+	 * One server's overview: what its classic Overview tab states.
+	 *
+	 * @param Resource $r Server.
+	 * @return array<string, mixed>
+	 */
+	private function build_server( Resource $r ): array {
+		$license = $r->license();
+		$view    = LicenseView::license( $license );
+		$plan    = (array) $r->get( 'plan' );
+		$ip      = (string) $r->get( 'ip' );
+		$forms   = $r->accepts_actions();
+		$tabs    = array( 'overview' => __( 'Overview', 'beltoft-services' ) );
+
+		if ( is_array( Panels::snapshots( $r, $forms ) ) ) {
+			$tabs['snapshots'] = __( 'Snapshots', 'beltoft-services' );
+		}
+
+		if ( $forms && is_array( Backups::panel( $r ) ) ) {
+			$tabs['backups'] = __( 'Backups', 'beltoft-services' );
+		}
+
+		$disks = DiskPanels::server( $r );
+
+		if ( $disks['items'] || $disks['add'] ) {
+			$tabs['disks'] = __( 'Disks', 'beltoft-services' );
+		}
+
+		if ( $forms ) {
+			$tabs['access']    = __( 'Access', 'beltoft-services' );
+			$tabs['reinstall'] = __( 'Reinstall', 'beltoft-services' );
+		}
+
+		/** This filter is documented in templates/account/vm.php. */
+		$tabs = (array) apply_filters( 'beltoft_services_server_tabs', $tabs, $r->id() );
+		$out  = array();
+
+		foreach ( $tabs as $slug => $title ) {
+			$out[] = array( 'slug' => (string) $slug, 'title' => (string) $title, 'url' => ServerLinks::url( $license, 'overview' === $slug ? '' : (string) $slug ) );
+		}
+
+		$net = max( 0, (float) ( $plan['net_mbit'] ?? 0 ) );
+
+		return array(
+			'id'        => $r->id(),
+			'name'      => (string) ( $view['product'] ?? '' ),
+			'classic'   => ServerLinks::url( $license ),
+			'renews'    => ServerLinks::renewal( $license ),
+			'ip'        => false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ? $ip : '',
+			'ip6'       => Panels::ip6( $r ),
+			'ssh_user'  => Provision::LOGIN_USER,
+			'plan'      => sprintf(
+				/* translators: 1: number of vCPUs, 2: memory in MB, 3: disk in GB */
+				__( '%1$d vCPU, %2$d MB RAM, %3$d GB disk', 'beltoft-services' ),
+				(int) ( $plan['cores'] ?? 0 ),
+				(int) ( $plan['memory_mb'] ?? 0 ),
+				Panels::disk_gb( $r )
+			),
+			'network'   => $net > 0 ? Panels::speed_label( $net ) : '',
+			'system'    => Servers::os_label( $r ),
+			'tabs'      => $out,
+			'labels'    => array(
+				'ip'      => __( 'IP address', 'beltoft-services' ),
+				'ip6'     => __( 'IPv6 address', 'beltoft-services' ),
+				'login'   => __( 'Log in', 'beltoft-services' ),
+				'plan'    => __( 'Plan', 'beltoft-services' ),
+				'network' => __( 'Network', 'beltoft-services' ),
+				'system'  => __( 'System', 'beltoft-services' ),
+				'copy'    => __( 'Copy', 'beltoft-services' ),
+				'copied'  => __( 'Copied', 'beltoft-services' ),
+			),
+		);
+	}
+
+	/** @inheritDoc */
+	public function live( int $user_id, string $name, string $arg, array $static ): array {
+		if ( 'servers' === $name ) {
+			$rows = array();
+
+			foreach ( (array) ( $static['rows'] ?? array() ) as $row ) {
+				$rows[] = $row;
+			}
+
+			return array( 'rows' => self::overview_live( array(), $rows ) );
+		}
+
+		$resource = $this->owned_server( $user_id, $arg );
+
+		if ( ! $resource ) {
+			return array();
+		}
+
+		return array(
+			'server' => Servers::live( $resource ),
+			'cost'   => \BeltoftServices\Usage\Estimate::cost_line( $resource->id() ),
+		);
+	}
+}
