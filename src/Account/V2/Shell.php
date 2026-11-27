@@ -132,7 +132,7 @@ final class Shell {
 <link rel="stylesheet" href="<?php echo $asset( 'assets/account.css' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_url in the closure. ?>">
 <link rel="stylesheet" href="<?php echo $asset( 'assets/v2/v2.css' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>">
 </head>
-<body class="bs-v2">
+<body class="bs-v2 woocommerce-account">
 <a class="bs-v2__skip" href="#bs-v2-main"><?php esc_html_e( 'Skip to content', 'beltoft-services' ); ?></a>
 <header class="bs-v2__bar">
 	<a class="bs-v2__brand" href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>">Beltoft</a>
@@ -145,7 +145,7 @@ final class Shell {
 		<?php endforeach; ?>
 		<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
 	</nav>
-	<main class="bs-v2__main" id="bs-v2-main" tabindex="-1" aria-live="polite" aria-busy="true">
+	<main class="bs-v2__main woocommerce-MyAccount-content" id="bs-v2-main" tabindex="-1" aria-live="polite" aria-busy="true">
 		<h1 class="bs-v2__title" id="bs-v2-title" tabindex="-1"></h1>
 		<div id="bs-v2-view">
 			<div class="bs-v2__skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
