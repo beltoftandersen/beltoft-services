@@ -268,7 +268,7 @@ class ApiTest extends MonitoringTestCase {
 
 	// -- The boot ----------------------------------------------------------------------------
 
-	private function boot( array $query ): array {
+	private function boot( array $query, string $method = '' ): array {
 		$_GET = $query;
 		add_filter( 'wp_doing_ajax', '__return_true' );
 		add_filter( 'wp_die_ajax_handler', fn() => static function () {
@@ -281,7 +281,7 @@ class ApiTest extends MonitoringTestCase {
 
 		try {
 			if ( is_user_logged_in() ) {
-				Api::boot();
+				'' === $method ? Api::boot() : Api::$method();
 			} else {
 				Api::boot_guest();
 			}
@@ -330,6 +330,51 @@ class ApiTest extends MonitoringTestCase {
 
 		$this->assertSame( 403, $out['first']['status'] );
 		$this->assertArrayNotHasKey( 'data', $out['first'] );
+	}
+
+	public function test_the_page_data_call_needs_the_nonce_the_boot_handed_out(): void {
+		$r    = $this->server();
+		$user = (int) $r->license()['user_id'];
+		wp_set_current_user( $user );
+		$n = $this->boot( array( 'lang' => 'en', 'route' => '' ) )['n'];
+
+		$ok = $this->boot( array( 'lang' => 'en', 'route' => 'servers', 'n' => $n ), 'ajax_data' );
+		$this->assertSame( $r->id(), $ok['data']['rows'][0]['id'] );
+
+		foreach ( array( '', 'nonsense', wp_create_nonce( 'wp_rest' ) ) as $bad ) {
+			$out = $this->boot( array( 'lang' => 'en', 'route' => 'servers', 'n' => $bad ), 'ajax_data' );
+			$this->assertSame( 'beltoft_services_v2_nonce', $out['code'], 'nonce: ' . $bad );
+			$this->assertArrayNotHasKey( 'data', $out );
+		}
+	}
+
+	public function test_the_page_data_call_gives_a_guest_nothing_and_another_customer_no_server(): void {
+		$r = $this->server();
+		wp_set_current_user( (int) $r->license()['user_id'] );
+		$n = $this->boot( array( 'lang' => 'en', 'route' => '' ) )['n'];
+
+		wp_set_current_user( 0 );
+		$guest = $this->boot( array( 'lang' => 'en', 'route' => 'servers', 'n' => $n ), 'ajax_data' );
+		$this->assertSame( 'beltoft_services_v2_login', $guest['code'] );
+
+		// A nonce is tied to the user: customer B cannot use customer A's.
+		wp_set_current_user( self::factory()->user->create() );
+		$other = $this->boot( array( 'lang' => 'en', 'route' => 'servers/' . $this->slug( $r ), 'n' => $n ), 'ajax_data' );
+		$this->assertSame( 'beltoft_services_v2_nonce', $other['code'] );
+
+		$own_n = $this->boot( array( 'lang' => 'en', 'route' => '' ) )['n'];
+		$other = $this->boot( array( 'lang' => 'en', 'route' => 'servers/' . $this->slug( $r ), 'n' => $own_n ), 'ajax_data' );
+		$this->assertSame( 'beltoft_services_forbidden', $other['code'] );
+		$this->assertArrayNotHasKey( 'data', $other );
+	}
+
+	public function test_the_page_data_call_refuses_an_unknown_language(): void {
+		$r = $this->server();
+		wp_set_current_user( (int) $r->license()['user_id'] );
+		$n   = $this->boot( array( 'lang' => 'en', 'route' => '' ) )['n'];
+		$out = $this->boot( array( 'lang' => 'zz', 'route' => 'servers', 'n' => $n ), 'ajax_data' );
+
+		$this->assertSame( 'beltoft_services_v2_lang', $out['code'] );
 	}
 
 	// -- The shell ----------------------------------------------------------------------------

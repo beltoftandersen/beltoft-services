@@ -24,6 +24,14 @@ final class Api {
 	public const BOOT_ACTION = 'beltoft_services_v2_boot';
 
 	/**
+	 * The data call the page itself uses: the same answer as the REST route, through admin-ajax.php (which does not register every REST
+	 * route of every plugin first: about 100 ms less per call, measured on staging). A nonce of its own, handed out by the boot.
+	 */
+	public const DATA_ACTION = 'beltoft_services_v2_data';
+
+	public const NONCE = 'beltoft_services_v2';
+
+	/**
 	 * Requests per minute and customer to the data route.
 	 */
 	public const RATE_LIMIT = 60;
@@ -35,6 +43,8 @@ final class Api {
 		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
 		add_action( 'wp_ajax_' . self::BOOT_ACTION, array( __CLASS__, 'boot' ) );
 		add_action( 'wp_ajax_nopriv_' . self::BOOT_ACTION, array( __CLASS__, 'boot_guest' ) );
+		add_action( 'wp_ajax_' . self::DATA_ACTION, array( __CLASS__, 'ajax_data' ) );
+		add_action( 'wp_ajax_nopriv_' . self::DATA_ACTION, array( __CLASS__, 'boot_guest' ) );
 	}
 
 	/**
@@ -81,6 +91,38 @@ final class Api {
 	}
 
 	/**
+	 * The data call of the page: ?route=&lang=&n=<nonce>. 401 for a guest (boot_guest), 403 without a valid nonce, 429 over the limit.
+	 */
+	public static function ajax_data(): void {
+		nocache_headers();
+
+		if ( ! headers_sent() ) {
+			header( 'Cache-Control: private, no-store' );
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The nonce is checked on the next line.
+		$nonce = isset( $_GET['n'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['n'] ) ) : '';
+
+		if ( ! wp_verify_nonce( $nonce, self::NONCE ) ) {
+			wp_send_json( array( 'code' => 'beltoft_services_v2_nonce', 'message' => __( 'Please reload the page.', 'beltoft-services' ) ), 403 );
+		}
+
+		if ( \BeltoftServices\RateLimit::exceeded( get_current_user_id(), 'v2-data', self::RATE_LIMIT, Routes::WINDOW ) ) {
+			wp_send_json( array( 'code' => 'beltoft_services_rate_limited', 'message' => __( 'Too many requests. Please wait a minute and try again.', 'beltoft-services' ) ), 429 );
+		}
+
+		if ( isset( $_GET['lang'] ) && ! Lang::known( wp_unslash( $_GET['lang'] ) ) ) {
+			wp_send_json( array( 'code' => 'beltoft_services_v2_lang', 'message' => __( 'This language is not available.', 'beltoft-services' ) ), 400 );
+		}
+
+		$route  = isset( $_GET['route'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['route'] ) ) : '';
+		$answer = Router::answer( get_current_user_id(), $route, Lang::code( isset( $_GET['lang'] ) ? wp_unslash( $_GET['lang'] ) : '' ) );
+		// phpcs:enable
+
+		wp_send_json( $answer['body'], $answer['status'] );
+	}
+
+	/**
 	 * The boot for a visitor who is not logged in: nothing but the status.
 	 */
 	public static function boot_guest(): void {
@@ -112,7 +154,9 @@ final class Api {
 					'build'  => Shell::build(),
 					'user'   => array( 'id' => (int) $user->ID, 'name' => $user->display_name ),
 					'nonce'  => wp_create_nonce( 'wp_rest' ),
+					'n'      => wp_create_nonce( self::NONCE ),
 					'rest'   => esc_url_raw( rest_url( Routes::NAMESPACE . '/v2/data/' ) ),
+					'data'   => admin_url( 'admin-ajax.php?action=' . self::DATA_ACTION ),
 					'logout' => wp_logout_url( Lang::base_url( $lang ) ),
 					'usage'  => LiveUsage::config(),
 					'first'  => array( 'status' => $first['status'] ) + $first['body'],

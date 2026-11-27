@@ -24,7 +24,7 @@
 	var main = doc.getElementById( 'bs-v2-main' );
 	var who = doc.getElementById( 'bs-v2-who' );
 	var baseTitle = doc.title;
-	var state = { nonce: '', rest: '', user: 0, usage: null, logout: '' };
+	var state = { nonce: '', n: '', data: '', user: 0, usage: null, logout: '' };
 	var memory = {};
 	var current = null;
 	var timings = { navigations: [] };
@@ -309,12 +309,21 @@
 		location.href = ( root.getAttribute( 'data-login' ) || ( location.origin + '/wp-login.php' ) ) + '?redirect_to=' + encodeURIComponent( location.href );
 	}
 
-	function fetchView( route ) {
-		var url = state.rest + ( route || 'overview' ) + '?lang=' + encodeURIComponent( lang );
-		return window.beltoftApi.call( url, { holder: state, cache: 'no-store' } ).then( function ( reply ) {
+	// The page's own data call goes through admin-ajax.php (lighter than REST: about 100 ms less); a nonce that ran out is renewed once by a new boot.
+	function fetchView( route, renewed ) {
+		var url = state.data + '&lang=' + encodeURIComponent( lang ) + '&route=' + encodeURIComponent( route ) + '&n=' + encodeURIComponent( state.n );
+		return window.fetch( url, { credentials: 'same-origin', cache: 'no-store' } ).then( function ( reply ) {
 			if ( 401 === reply.status ) { toLogin(); return null; }
-			if ( ! reply.parsed ) { throw new Error( 'bad answer' ); }
-			return reply.data;
+			return reply.json().then( function ( body ) {
+				if ( 403 === reply.status && body && 'beltoft_services_v2_nonce' === body.code && ! renewed ) {
+					return window.fetch( bootUrl + '&lang=' + encodeURIComponent( lang ) + '&route=' + encodeURIComponent( route ), { credentials: 'same-origin', cache: 'no-store' } ).then( function ( r ) { return r.json(); } ).then( function ( boot ) {
+						if ( ! boot || ! boot.n ) { throw new Error( 'boot' ); }
+						state.nonce = boot.nonce; state.n = boot.n; state.usage = boot.usage;
+						return fetchView( route, true );
+					} );
+				}
+				return body;
+			} );
 		} );
 	}
 
@@ -386,7 +395,8 @@
 			if ( last && String( boot.user.id ) !== last ) { storeClear(); if ( stored ) { clear( view ); stored = null; } }
 
 			state.nonce = boot.nonce;
-			state.rest = boot.rest;
+			state.n = boot.n;
+			state.data = boot.data;
 			state.user = boot.user.id;
 			state.usage = boot.usage;
 			state.logout = boot.logout;

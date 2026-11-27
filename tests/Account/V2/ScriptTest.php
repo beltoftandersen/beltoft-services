@@ -27,9 +27,10 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/function toLogin\(\) \{\s*storeClear\(\);/', $js );
 	}
 
-	public function test_it_uses_the_one_api_helper_and_the_existing_live_script(): void {
+	public function test_it_sends_the_login_cookie_only_to_its_own_site_and_uses_the_existing_live_script(): void {
 		$js = $this->js();
-		$this->assertStringContainsString( 'window.beltoftApi.call', $js );
+		$this->assertStringContainsString( "credentials: 'same-origin'", $js );
+		$this->assertStringContainsString( 'beltoft_services_v2_nonce', $js );
 		$this->assertStringContainsString( 'usage-live.js', $js );
 	}
 }
