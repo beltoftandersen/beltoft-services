@@ -373,6 +373,10 @@ class ApiTest extends MonitoringTestCase {
 		$this->assertNull( Shell::match( '/da/my-account-v2/' ), 'The Danish address is not served under the English slug.' );
 		$this->assertNull( Shell::match( '/en/my-account-v2x/' ) );
 		$this->assertNull( Shell::match( '/my-account-v2/' ) );
+		$this->assertNull( Shell::match( '/en/my-account-v2/../wp-admin/' ) );
+		$this->assertNull( Shell::match( '/en/my-account-v2/servers/UPPER/' ) );
+		$this->assertNull( Shell::match( '/en/my-account-v2/a/b/c/d/' ), 'Four levels are not a route.' );
+		$this->assertNull( Shell::match( '/en/my-account-v2/' . str_repeat( 'x', 81 ) . '/' ) );
 	}
 
 	public function test_the_page_cache_does_not_treat_the_shell_path_as_private(): void {

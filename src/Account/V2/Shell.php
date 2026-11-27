@@ -37,7 +37,14 @@ final class Shell {
 	public static function match( string $path ): ?array {
 		foreach ( Lang::ALL as $code => $info ) {
 			if ( preg_match( '#^/' . $code . '/' . preg_quote( $info['base'], '#' ) . '(?:/(.*))?$#', $path, $m ) ) {
-				return array( 'lang' => $code, 'route' => trim( (string) ( $m[1] ?? '' ), '/' ) );
+				$route = trim( (string) ( $m[1] ?? '' ), '/' );
+
+				// Plain lower-case segments only, at most three: an address anyone can type must not make endless cache entries or reach other code.
+				if ( '' !== $route && ! preg_match( '#^[a-z0-9-]{1,80}(?:/[a-z0-9-]{1,80}){0,2}$#', $route ) ) {
+					return null;
+				}
+
+				return array( 'lang' => $code, 'route' => $route );
 			}
 		}
 
@@ -77,7 +84,13 @@ final class Shell {
 		header_remove( 'Last-Modified' );
 		header( 'Content-Type: text/html; charset=utf-8' );
 		header( 'X-Robots-Tag: noindex, nofollow, noarchive' );
-		header( 'Referrer-Policy: same-origin' );
+
+		// The addresses the menu leads to are kept by the page cache like any public page (12 hours). A deeper address (a server's
+		// own page) holds the same bytes but is made of a customer's own slug: the page cache keeps it for a minute only, so typed
+		// addresses cannot fill it.
+		if ( ! in_array( $match['route'], array( '', 'servers' ), true ) ) {
+			header( 'X-Accel-Expires: 60' );
+		}
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- html() escapes every value it prints.
 		echo Lang::with( $match['lang'], static fn() => self::html( $match['lang'] ) );
