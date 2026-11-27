@@ -63,7 +63,7 @@
 		return path.slice( basePath.length ).replace( /^\/+|\/+$/g, '' );
 	}
 
-	// -- storage (the last view, for a fast return; sessionStorage only, never localStorage) -----------------------
+	// -- storage (the last view, for a fast return; this tab only, cleared at logout) -----------------------
 
 	function storeKey( route ) { return 'bsv2:' + build + ':' + route; }
 
