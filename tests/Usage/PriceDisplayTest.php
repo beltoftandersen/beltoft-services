@@ -243,8 +243,8 @@ class PriceDisplayTest extends UsageTestCase {
 
 		$rows = DomainQuery::rows( array( array( 'domain' => 'a.com', 'status' => 'free', 'price' => 12 ) ), 'a' );
 
-		$this->assertSame( $money . ' / year', $rows[0]['price'] );
-		$this->assertSame( 'Renews at ' . $money . ' / year', $rows[0]['renewal_price'] );
+		$this->assertSame( $money . ' per year', $rows[0]['price'] );
+		$this->assertSame( 'Renews at ' . $money . ' per year', $rows[0]['renewal_price'] );
 		$this->assertStringNotContainsString( 'x€', file_get_contents( BELTOFT_SERVICES_PATH . 'src/Domains/DomainQuery.php' ) );
 		$this->assertStringNotContainsString( '€', file_get_contents( BELTOFT_SERVICES_PATH . 'assets/domain-search.js' ) );
 	}
