@@ -1,6 +1,7 @@
 /* The v2 dashboard shell: the frame (bar, rail, content column). Colours, sizes and motion come from assets/v2/tokens.css; the parts of a view
  * are in assets/v2/components.css. The overview's own blocks use the classic class names, drawn by assets/account.css. */
 html { background: var(--v2-ground); color-scheme: dark; }
+.bs-v2 [hidden] { display: none; }
 body.bs-v2 { margin: 0; background: var(--v2-ground); color: var(--v2-text); font-family: var(--v2-font); font-size: var(--v2-fs-body); line-height: var(--bs-lh-text); }
 .bs-v2 *, .bs-v2 *::before, .bs-v2 *::after { box-sizing: border-box; }
 .bs-v2 a:where(:not(.v2-btn)) { color: var(--v2-text); }
