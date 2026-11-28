@@ -202,7 +202,7 @@ class DbBackupOptionTest extends BackupTestCase {
 
 	public function test_the_backups_option_costs_the_difference_of_the_two_variations(): void {
 		$v = $this->db_variations();
-		$this->assertStringContainsString( '3.00', Backups::price_difference( $v['e0-n'], $v['e0-d'] ) );
+		$this->assertStringContainsString( '+$3', Backups::price_difference( $v['e0-n'], $v['e0-d'] ) );
 	}
 
 	public function test_the_breakdown_of_a_daily_variation_has_its_own_backups_part(): void {

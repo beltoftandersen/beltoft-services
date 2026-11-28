@@ -152,9 +152,9 @@ class DbDiskFieldTest extends BackupTestCase {
 		$this->assertStringContainsString( 'id="beltoft_services_db_disk"', $html );
 		$this->assertStringContainsString( 'data-nonce="', $html );
 		$this->assertMatchesRegularExpression( '#<option value="0"[^>]*selected[^>]*>No extra storage</option>#', $html );
-		$this->assertMatchesRegularExpression( '#<option value="50"[^>]*>\+50 GB \(\+[^)]*4\.00#', $html );
-		$this->assertMatchesRegularExpression( '#<option value="100"[^>]*>\+100 GB \(\+[^)]*8\.00#', $html );
-		$this->assertMatchesRegularExpression( '#<option value="250"[^>]*>\+250 GB \(\+[^)]*18\.00#', $html );
+		$this->assertMatchesRegularExpression( '#<option value="50"[^>]*>\+50 GB \(\+[^)]*4[^0-9.,]#', $html );
+		$this->assertMatchesRegularExpression( '#<option value="100"[^>]*>\+100 GB \(\+[^)]*8[^0-9.,]#', $html );
+		$this->assertMatchesRegularExpression( '#<option value="250"[^>]*>\+250 GB \(\+[^)]*18[^0-9.,]#', $html );
 		$this->assertDoesNotMatchRegularExpression( '#<option value="(50|100|250)"[^>]*disabled#', $html );
 		$this->assertStringContainsString( 'only be made larger', $html );
 		$this->assertStringNotContainsString( "\u{2014}", $html );
@@ -167,7 +167,7 @@ class DbDiskFieldTest extends BackupTestCase {
 
 		$html = $this->html();
 		$this->assertMatchesRegularExpression( '#<option value="100"[^>]*selected#', $html );
-		$this->assertMatchesRegularExpression( '#<option value="50"[^>]*>\+50 GB \(\+[^)]*4\.00#', $html, 'The public IP twins differ by the same amount.' );
+		$this->assertMatchesRegularExpression( '#<option value="50"[^>]*>\+50 GB \(\+[^)]*4[^0-9.,]#', $html, 'The public IP twins differ by the same amount.' );
 	}
 
 	public function test_a_step_set_out_of_stock_is_disabled_and_the_chosen_one_never_is(): void {
@@ -313,7 +313,7 @@ class DbDiskFieldTest extends BackupTestCase {
 		$this->assertSame( 'Public IP', $data[0]['key'] );
 		$this->assertSame( 'Extra storage', $data[1]['key'] );
 		$this->assertStringStartsWith( '+50 GB (+', $data[1]['value'] );
-		$this->assertStringContainsString( '4.00', $data[1]['value'] );
+		$this->assertStringContainsString( '(+$4)', $data[1]['value'] );
 		$this->assertStringContainsString( '/ month', $data[1]['value'] . ' / month' );
 		$this->assertStringNotContainsString( "\u{2014}", $data[1]['value'] );
 

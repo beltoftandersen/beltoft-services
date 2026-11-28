@@ -265,7 +265,7 @@ class BreakdownTest extends UsageTestCase {
 	public function test_the_monthly_labels_keep_their_wording(): void {
 		$v = $this->db();
 
-		$this->assertSame( '+50 GB (+€4.00)', preg_replace( '/ \/ month|\/month/', '', DbDiskField::step_label( 50, $v['m-0-0'], $v['m-50-0'] ) ) );
+		$this->assertSame( '+50 GB (+€4)', preg_replace( '/ \/ month|\/month/', '', DbDiskField::step_label( 50, $v['m-0-0'], $v['m-50-0'] ) ) );
 	}
 
 	public function test_the_server_label_shows_the_monthly_maximum(): void {

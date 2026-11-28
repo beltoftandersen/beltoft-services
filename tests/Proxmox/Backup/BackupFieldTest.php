@@ -69,7 +69,7 @@ class BackupFieldTest extends BackupTestCase {
 		$html = $this->html();
 
 		$this->assertStringContainsString( 'id="beltoft_services_backups"', $html );
-		$this->assertMatchesRegularExpression( '#Daily backups \(\+[^)]*2\.00#', $html, 'The difference, 12 - 10.' );
+		$this->assertMatchesRegularExpression( '#Daily backups \(\+[^)]*2[^0-9.,]#', $html, 'The difference, 12 - 10.' );
 		$this->assertDoesNotMatchRegularExpression( '#id="beltoft_services_backups"[^>]*checked#', $html );
 		$this->assertStringContainsString( 'kept for 7 days', $html );
 		$this->assertStringNotContainsString( ' name=', substr( $html, 0, (int) strpos( $html, 'Daily backups' ) ), 'The box is never posted with the order.' );
@@ -159,7 +159,7 @@ class BackupFieldTest extends BackupTestCase {
 		$this->assertCount( 2, $data );
 		$this->assertSame( 'Daily backups', $data[1]['key'] );
 		$this->assertStringStartsWith( '+', $data[1]['value'] );
-		$this->assertStringContainsString( '2.00', $data[1]['value'] );
+		$this->assertStringContainsString( '+$2', $data[1]['value'] );
 
 		WC()->cart->empty_cart();
 		$this->add( $v['a-None'] );

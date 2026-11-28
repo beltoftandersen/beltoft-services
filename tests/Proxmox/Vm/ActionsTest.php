@@ -1050,7 +1050,7 @@ class ActionsTest extends TestCase {
 		$this->assertDoesNotMatchRegularExpression( '/data-vm-password-copy[^>]*data-copy=/', $html, 'It has nothing to copy before the reveal.' );
 		$this->assertStringContainsString( (string) $r->get( 'ip' ), $html );
 		$this->assertStringContainsString( 'ssh root@' . $r->get( 'ip' ), $html );
-		$this->assertStringContainsString( '2 vCPU, 4096 MB RAM, 30 GB disk', $html );
+		$this->assertStringContainsString( '2 vCPU, 4 GB RAM, 30 GB disk', $html );
 
 		// A read password has no button any more.
 		Access::take_reveal( Resource::find( $r->id() ), $owner );

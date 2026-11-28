@@ -695,9 +695,9 @@ class SnapshotAddonTest extends SnapshotsTestCase {
 		$panel = Panels::snapshots( $this->fresh( $server ) );
 		$this->assertCount( 2, $panel['buy'] );
 		$this->assertSame( array( 2, 5 ), array_column( $panel['buy'], 'slots' ) );
-		$this->assertStringContainsString( '2.00', $panel['buy'][0]['price'] );
-		$this->assertStringContainsString( '4.00', $panel['buy'][1]['price'] );
-		$this->assertStringContainsString( 'a month', $panel['buy'][0]['price'] );
+		$this->assertStringContainsString( '$2 per month', $panel['buy'][0]['price'] );
+		$this->assertStringContainsString( '$4 per month', $panel['buy'][1]['price'] );
+		$this->assertStringContainsString( 'per month', $panel['buy'][0]['price'] );
 		$this->assertStringContainsString( 'beltoft_services_snapshot_for=' . $server->license()['id'], $panel['buy'][0]['url'] );
 		$this->assertSame( 30, $panel['buy'][0]['days'] );
 

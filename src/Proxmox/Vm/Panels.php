@@ -507,10 +507,10 @@ final class Panels {
 			return '';
 		}
 
-		$period = (string) wcs_get_subscription_period_strings( 1, (string) \WC_Subscriptions_Product::get_period( $product ) );
+		$period = wcs_get_subscription_period_strings( 1, (string) \WC_Subscriptions_Product::get_period( $product ) );
 
 		/* translators: %s: period such as month */
-		return '' === $period ? '' : ' ' . sprintf( __( 'per %s', 'beltoft-services' ), $period );
+		return ! is_string( $period ) || '' === $period ? '' : ' ' . sprintf( __( 'per %s', 'beltoft-services' ), $period );
 	}
 
 	/**
