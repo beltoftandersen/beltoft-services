@@ -594,6 +594,7 @@ final class V2Panes {
 	public static function strings(): array {
 		return array(
 			'ok'            => __( 'OK', 'beltoft-services' ),
+			'done'          => __( 'Done.', 'beltoft-services' ),
 			'cancel'        => __( 'Cancel', 'beltoft-services' ),
 			'save'          => __( 'Save', 'beltoft-services' ),
 			'delete'        => __( 'Delete', 'beltoft-services' ),

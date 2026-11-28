@@ -61,7 +61,7 @@
 				take = ui.button( { label: t.takeSnapshot, tone: 'primary', onClick: function () {
 					var f = ui.field( { label: t.nameOptional, name: 'label', maxlength: p.max_label } );
 					ui.modal( { title: t.takeSnapshot, body: f.node, submit: t.takeSnapshot, cancel: t.cancel, returnFocus: take, onSubmit: function ( close ) {
-						return S.act( ctx, d, 'snapshot_take', { label: f.input.value }, { start: t.queued, done: t.ok } ).then( function ( ok ) { if ( ok ) { close(); } } );
+						return S.act( ctx, d, 'snapshot_take', { label: f.input.value }, { start: t.queued, done: t.done } ).then( function ( ok ) { if ( ok ) { close(); } } );
 					} } );
 				} } );
 				wrap.appendChild( h( 'p', { 'class': 'v2-actions' }, [ take ] ) );
@@ -255,7 +255,7 @@
 		var t = d.t;
 		var fs = p.strings;
 		var box = h( 'div', {} );
-		var state = { data: null, draft: null, saved: '', confirmOff: false, ack: false, needAck: false, timer: 0 };
+		var state = { data: null, draft: null, saved: '', confirmOff: false, ack: false, needAck: false, toast: null, timer: 0 };
 		var section = ui.section( t.firewall, box, t.firewallText );
 
 		function key( r ) { return [ r.proto, r.from, r.to, ( r.sources || [] ).slice().sort().join( ',' ) ].join( '|' ); }
@@ -276,14 +276,14 @@
 				state.data = reply.data;
 				if ( first || ! dirty() ) { state.draft = { on: state.data.on, rules: state.data.rules.map( function ( r ) { return JSON.parse( JSON.stringify( r ) ); } ) }; state.saved = snap(); }
 				draw();
-				if ( working() ) { poll(); }
+				if ( working() ) { poll(); } else if ( state.toast ) { if ( 'failed' === state.data.state ) { state.toast.fail( fs.failed ); } else { state.toast.done( fs.saved ); } state.toast = null; }
 			} ).catch( function () { if ( null === state.data ) { ui.clear( box ); box.appendChild( ui.notice( 'error', fs.loadFailed ) ); } } );
 		}
 
 		function send( btn ) {
 			var body = { on: state.draft.on, rules: state.draft.rules, ack_no_ssh: state.ack, confirm_off: state.confirmOff };
 			return S.call( ctx, d.id + '/firewall', 'PUT', body ).then( function ( reply ) {
-				if ( reply.ok ) { state.data = null; state.saved = ''; state.confirmOff = false; ui.toast( fs.applying, 'busy', fs.ok ); return load(); }
+				if ( reply.ok ) { state.data = null; state.saved = ''; state.confirmOff = false; state.needAck = false; state.toast = ui.toast( fs.applying, 'busy', fs.ok ); return load(); }
 				if ( 409 === reply.status && reply.data && 'beltoft_services_ssh_closed' === reply.data.code ) { state.needAck = true; draw(); }
 				ui.toast( S.problem( d, reply ).replace( t.failed, fs.error ), 'error', fs.ok );
 				return null;
@@ -404,7 +404,7 @@
 		var toast = ui.toast( p.strings.working, 'busy', d.t.ok );
 		if ( 202 !== reply.status ) { toast.fail( S.problem( d, reply ).replace( d.t.failed, p.strings.error ) ); return Promise.resolve( false ); }
 		return window.beltoftApi.follow( reply.data, { holder: ctx.holder, rounds: 90, interval: 5000 } ).then( function ( result ) {
-			if ( ! result || ! result.ok ) { toast.fail( result && result.text ? result.text : p.strings.failed ); } else { toast.done( p.strings.done || d.t.ok ); }
+			if ( ! result || ! result.ok ) { toast.fail( result && result.text ? result.text : p.strings.failed ); } else { toast.done( p.strings.done || d.t.done ); }
 			return ctx.reload();
 		} );
 	}
@@ -515,7 +515,7 @@
 		if ( 'installing' === p.kind || 'waiting' === p.kind ) { kids.push( ui.notice( 'info', ( p.step_label ? p.step_label + ( p.total ? ' (' + p.position + ' / ' + p.total + ')' : '' ) + '. ' : '' ) + s.leave ) ); }
 		if ( 'slow' === p.kind ) { kids.push( ui.notice( 'warn', s.slowText ) ); }
 		if ( 'failed' === p.kind ) { kids.push( ui.notice( 'error', s.failedText ) ); }
-		if ( p.can_retry ) { kids.push( h( 'p', {}, [ ui.button( { label: s.retry, tone: 'primary', onClick: function () { return S.act( ctx, d, p.retry_action, {}, { start: t.queued, done: t.ok } ); } } ) ] ) ); }
+		if ( p.can_retry ) { kids.push( h( 'p', {}, [ ui.button( { label: s.retry, tone: 'primary', onClick: function () { return S.act( ctx, d, p.retry_action, {}, { start: t.queued, done: t.done } ); } } ) ] ) ); }
 		if ( 'slow' === p.kind || 'failed' === p.kind ) { kids.push( h( 'p', {}, [ h( 'a', { href: p.support_url }, [ s.support ] ) ] ) ); }
 		kids.forEach( function ( k ) { wrap.appendChild( k ); } );
 

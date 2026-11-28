@@ -304,10 +304,10 @@
 		var timer = 0;
 		var api;
 
-		if ( ! toasts || ! toasts.parentNode ) {
-			toasts = h( 'div', { 'class': 'v2-toasts', 'aria-live': 'polite' } );
-			doc.body.appendChild( toasts );
-		}
+		// Above an open dialog too: the dialog is in the top layer, so the toasts live inside it while it is open.
+		var host = doc.querySelector( 'dialog[open]' ) || doc.body;
+		if ( ! toasts ) { toasts = h( 'div', { 'class': 'v2-toasts', 'aria-live': 'polite' } ); }
+		if ( toasts.parentNode !== host ) { host.appendChild( toasts ); }
 
 		function close() { window.clearTimeout( timer ); if ( el.parentNode ) { el.parentNode.removeChild( el ); } }
 		function arm( t ) { window.clearTimeout( timer ); if ( 'error' !== t && 'busy' !== t ) { timer = window.setTimeout( close, 7000 ); } }

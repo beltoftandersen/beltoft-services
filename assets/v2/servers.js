@@ -62,7 +62,7 @@
 				return false;
 			}
 			return window.beltoftApi.follow( reply.data, { holder: ctx.holder } ).then( function ( result ) {
-				if ( null === result ) { toast.update( d.t.queued, 'info' ); } else if ( ! result.ok ) { toast.fail( result.text || d.t.failed ); } else { toast.done( opts.done || d.t.ok ); }
+				if ( null === result ) { toast.update( d.t.queued, 'info' ); } else if ( ! result.ok ) { toast.fail( result.text || d.t.failed ); } else { toast.done( opts.done || d.t.done ); }
 				return !! ( result && result.ok );
 			} );
 		}
@@ -201,7 +201,7 @@
 			].filter( Boolean ), rows: v.addresses } ) );
 			if ( v.guest ) {
 				if ( 'applied' === v.guest.state && ! v.guest.persisted ) { kids.push( ui.notice( 'warn', t.ipv4NotKept ) ); } else if ( v.guest.state && 'applied' !== v.guest.state ) { kids.push( ui.notice( 'warn', t.ipv4NotApplied ) ); }
-				if ( v.guest.can_apply ) { kids.push( h( 'p', {}, [ ui.button( { label: t.applyAgain, small: true, onClick: function () { return act( ctx, d, v.guest.action, {}, { start: t.queued, done: t.ok } ); } } ) ] ) ); }
+				if ( v.guest.can_apply ) { kids.push( h( 'p', {}, [ ui.button( { label: t.applyAgain, small: true, onClick: function () { return act( ctx, d, v.guest.action, {}, { start: t.queued, done: t.done } ); } } ) ] ) ); }
 			}
 			if ( Object.keys( v.setup ).length ) {
 				kids.push( h( 'details', { 'class': 'v2-details', open: v.guest && v.guest.state && 'applied' !== v.guest.state ? true : null }, [ h( 'summary', {}, [ t.ipv4Setup ] ), h( 'p', { 'class': 'v2-muted' }, [ t.ipv4SetupText ] ),
@@ -222,7 +222,7 @@
 		var toast = ui.toast( d.t.working, 'busy', d.t.ok );
 		return window.fetch( url, { credentials: 'same-origin' } ).then( function ( reply ) {
 			if ( ! reply.ok ) { throw new Error( 'refused' ); }
-			toast.done( d.t.ok );
+			toast.done( d.t.done );
 			return ctx.reload();
 		} ).catch( function () { toast.fail( d.t.failed ); } );
 	}
