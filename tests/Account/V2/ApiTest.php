@@ -150,7 +150,7 @@ class ApiTest extends MonitoringTestCase {
 
 		$this->assertSame( 'server', $body['name'] );
 		$this->assertSame( '192.0.2.10', $data['ip'] );
-		$this->assertSame( '2 vCPU, 4096 MB RAM, 30 GB disk', $data['plan'] );
+		$this->assertSame( '2 vCPU, 4 GB RAM, 30 GB disk', $data['plan'] );
 		$this->assertSame( 'root', $data['ssh_user'] );
 		$this->assertSame( 'overview', $data['tabs'][0]['slug'] );
 		$this->assertStringContainsString( '/', $data['classic'] );

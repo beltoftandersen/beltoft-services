@@ -227,7 +227,7 @@
 		var s = a.strings;
 		var node = h( 'div', {} );
 		var picked = a.items.filter( function ( x ) { return x.checked; } )[ 0 ] || a.items[ 0 ];
-		var radios = ui.choices( { legend: s.legend, options: a.items.map( function ( x, i ) { return { value: String( i ), label: x.name, note: [ x.line, x.runs, x.why ].filter( Boolean ).map( function ( t ) { return t.replace( /\.+$/, '' ); } ).join( '. ' ), disabled: x.disabled }; } ), value: String( a.items.indexOf( picked ) ) } );
+		var radios = ui.choices( { legend: s.legend, options: a.items.map( function ( x, i ) { return { value: String( i ), label: x.name, note: [ x.line, x.runs, x.why ].filter( Boolean ).map( function ( part ) { return part.replace( /\.+$/, '' ); } ).join( '. ' ), disabled: x.disabled }; } ), value: String( a.items.indexOf( picked ) ) } );
 		var dyn = h( 'div', {} );
 		var versionSel = null;
 		var tierSel = null;
@@ -240,7 +240,7 @@
 
 		function draw() {
 			var it = item();
-			var t = it.app && a.tiers[ it.app ];
+			var grp = it.app && a.tiers[ it.app ];
 			var dom = a.domain && ! it.none && it.domain ? a.domain : null;
 			var modes = [];
 			versionSel = tierSel = mode = zone = sub = own = null;
@@ -250,8 +250,8 @@
 				versionSel = ui.field( { kind: 'select', label: s.version, options: it.versions.map( function ( v ) { return { value: v.value, label: v.label, disabled: v.disabled }; } ), value: it.value } );
 				dyn.appendChild( versionSel.node );
 			}
-			if ( t && it.paid ) {
-				tierSel = ui.choices( { legend: t.title, options: t.options.map( function ( o ) { return { value: o.value, label: o.label, note: o.price }; } ), value: t.options[ 0 ].value } );
+			if ( grp && it.paid ) {
+				tierSel = ui.choices( { legend: grp.title, options: grp.options.map( function ( o ) { return { value: o.value, label: o.label, note: o.price }; } ), value: grp.options[ 0 ].value } );
 				dyn.appendChild( tierSel.node );
 				dyn.appendChild( lines( a.paid_note ) );
 			}
