@@ -43,9 +43,10 @@
 
 /* tab bar: one line that scrolls sideways on a phone; the current tab has a line under it */
 .v2-tabs { margin: 0 0 var(--v2-s5); border-bottom: 1px solid var(--v2-line-soft); }
-.v2-tabs__list { display: flex; gap: var(--v2-s1); overflow-x: auto; scrollbar-width: none; }
+.v2-tabs__list { display: flex; flex-wrap: wrap; gap: 0 var(--v2-s1); }
+@media (max-width: 600px) { .v2-tabs__list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
 .v2-tabs__list::-webkit-scrollbar { display: none; }
-.v2-tabs__tab { flex: none; padding: var(--v2-s3) var(--v2-s3); border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--v2-text-muted); font-weight: var(--v2-fw-medium); text-decoration: none; white-space: nowrap; transition: color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease); }
+.v2-tabs__tab { flex: none; padding: var(--v2-s3) var(--v2-s2); border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--v2-text-muted); font-weight: var(--v2-fw-medium); text-decoration: none; white-space: nowrap; transition: color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease); }
 .v2-tabs__tab:hover { color: var(--v2-text); }
 .v2-tabs__tab[aria-selected="true"] { border-bottom-color: var(--v2-accent); color: var(--v2-text); }
 .v2-pane { outline: 0; animation: v2-settle var(--v2-slow) var(--v2-ease); }

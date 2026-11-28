@@ -227,7 +227,7 @@
 		var s = a.strings;
 		var node = h( 'div', {} );
 		var picked = a.items.filter( function ( x ) { return x.checked; } )[ 0 ] || a.items[ 0 ];
-		var radios = ui.choices( { legend: s.legend, options: a.items.map( function ( x, i ) { return { value: String( i ), label: x.name, note: [ x.line, x.runs, x.why ].filter( Boolean ).join( '. ' ), disabled: x.disabled }; } ), value: String( a.items.indexOf( picked ) ) } );
+		var radios = ui.choices( { legend: s.legend, options: a.items.map( function ( x, i ) { return { value: String( i ), label: x.name, note: [ x.line, x.runs, x.why ].filter( Boolean ).map( function ( t ) { return t.replace( /\.+$/, '' ); } ).join( '. ' ), disabled: x.disabled }; } ), value: String( a.items.indexOf( picked ) ) } );
 		var dyn = h( 'div', {} );
 		var versionSel = null;
 		var tierSel = null;

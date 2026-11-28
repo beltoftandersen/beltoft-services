@@ -340,7 +340,8 @@
 		var rows = [];
 		var left;
 		var right;
-		var bars = ( l.bars || [] );
+		// A disk bar with no reading yet is not drawn: the figure read every six hours takes its place below.
+		var bars = ( l.bars || [] ).filter( function ( b ) { return 'disk' !== b.key || null !== b.percent; } );
 		var wrap = h( 'div', { 'class': 'v2-overview' } );
 
 		if ( d.ip ) { rows.push( { label: d.labels.ip, copy: d.ip } ); }

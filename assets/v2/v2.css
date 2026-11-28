@@ -12,6 +12,10 @@ body.bs-v2 { margin: 0; background: var(--v2-ground); color: var(--v2-text); fon
 .bs-v2 a.bs-v2__skip:focus { left: var(--v2-s2); }
 
 .bs-v2__bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--v2-s4); min-height: var(--v2-bar-h); padding: 0 var(--v2-edge); background: var(--v2-ground); border-bottom: 1px solid var(--v2-line-soft); }
+.bs-v2__brand img { display: block; height: var(--v2-logo-h); width: auto; }
+.bs-v2__links { display: flex; gap: var(--v2-s5); margin-right: auto; margin-left: var(--v2-s6); font-size: var(--v2-fs-small); }
+.bs-v2__links a { text-decoration: none; color: var(--v2-text-muted); }
+.bs-v2__links a:hover { color: var(--v2-text); text-decoration: underline; }
 .bs-v2__brand { font-family: var(--v2-font-head); font-size: var(--v2-fs-title); font-weight: var(--v2-fw-strong); text-decoration: none; }
 .bs-v2__who { display: flex; align-items: center; gap: var(--v2-s4); font-size: var(--v2-fs-small); }
 .bs-v2__who a { text-decoration: none; color: var(--v2-text-muted); }
