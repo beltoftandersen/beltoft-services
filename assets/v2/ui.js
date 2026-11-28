@@ -130,14 +130,14 @@
 	/* columns: [{ key, label, align, node( row ) }], rows: array of objects. On a phone every row is a block and each cell prints its own label
 	 * (data-label), so no horizontal scrolling and nothing hides. */
 	function table( o ) {
-		var head = h( 'tr', {}, o.columns.map( function ( c ) { return h( 'th', { scope: 'col', 'class': c.align ? 'is-' + c.align : null }, [ c.label ? c.label : h( 'span', { 'class': 'v2-sr' }, [ c.sr || '' ] ) ] ); } ) );
+		var head = h( 'tr', {}, o.columns.map( function ( c ) { return h( 'th', { scope: 'col', 'class': [ c.align ? 'is-' + c.align : '', c.width ? 'is-' + c.width : '' ].join( ' ' ).trim() || null }, [ c.label ? c.label : h( 'span', { 'class': 'v2-sr' }, [ c.sr || '' ] ) ] ); } ) );
 		var body = h( 'tbody', {}, o.rows.map( function ( row ) {
 			return h( 'tr', {}, o.columns.map( function ( c ) {
 				var value = c.node ? c.node( row ) : row[ c.key ];
 				return h( 'td', { 'data-label': c.label || null, 'class': c.align ? 'is-' + c.align : null }, [ value ] );
 			} ) );
 		} ) );
-		return h( 'div', { 'class': 'v2-table' }, [ h( 'table', { 'aria-label': o.label || null }, [ h( 'thead', {}, [ head ] ), body ] ) ] );
+		return h( 'div', { 'class': 'v2-table' + ( o.cls ? ' ' + o.cls : '' ) }, [ h( 'table', { 'aria-label': o.label || null }, [ h( 'thead', {}, [ head ] ), body ] ) ] );
 	}
 
 	// -- buttons ------------------------------------------------------------------------------------------------

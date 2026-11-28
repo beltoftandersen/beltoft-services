@@ -312,7 +312,7 @@ final class V2Views implements View {
 
 		return array(
 			'server' => Servers::live( $resource ),
-			'cost'   => \BeltoftServices\Usage\Estimate::cost_line( $resource->id() ),
+			'cost'   => V2Panes::plain_text( (string) \BeltoftServices\Usage\Estimate::cost_line( $resource->id() ) ),
 			'head'   => array(
 				'group'      => $group,
 				'badge'      => \BeltoftServices\Account\Panel::label( $state, $resource ),

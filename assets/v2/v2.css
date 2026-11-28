@@ -3,7 +3,7 @@
 html { background: var(--v2-ground); color-scheme: dark; }
 body.bs-v2 { margin: 0; background: var(--v2-ground); color: var(--v2-text); font-family: var(--v2-font); font-size: var(--v2-fs-body); line-height: var(--bs-lh-text); }
 .bs-v2 *, .bs-v2 *::before, .bs-v2 *::after { box-sizing: border-box; }
-.bs-v2 a { color: var(--v2-text); }
+.bs-v2 a:where(:not(.v2-btn)) { color: var(--v2-text); }
 .bs-v2 h1, .bs-v2 h2, .bs-v2 h3, .bs-v2 h4 { font-family: var(--v2-font-head); color: var(--v2-text); }
 .bs-v2 :focus-visible { outline: var(--v2-focus); outline-offset: var(--v2-focus-offset); }
 

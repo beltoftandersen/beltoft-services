@@ -73,12 +73,22 @@ final class V2Panes {
 	}
 
 	/**
+	 * Text for the page: no tags and no entities (a price from wc_price() holds a non-breaking space as an entity; the page puts text in as text).
+	 *
+	 * @param string $text Text.
+	 */
+	public static function plain_text( string $text ): string {
+		return html_entity_decode( wp_strip_all_tags( $text ), ENT_QUOTES, 'UTF-8' );
+	}
+
+	/**
 	 * A price line with the tax note the shop is set to.
 	 *
 	 * @param string $vat   Tax mode of the offer.
 	 * @param string $price Price text.
 	 */
 	private static function priced( string $vat, string $price ): string {
+		$price = self::plain_text( $price );
 		/* translators: %s: price */
 		return sprintf( TaxNote::pick_mode( '' === $vat ? 'excl' : $vat, __( '%s excluding VAT', 'beltoft-services' ), __( '%s including VAT', 'beltoft-services' ), '%s' ), $price );
 	}
@@ -131,11 +141,11 @@ final class V2Panes {
 		}
 
 		return array(
-			'managed' => is_array( $managed ) ? $managed + array( 'text' => $managed['active']
+			'managed' => is_array( $managed ) ? array( 'add_price' => self::plain_text( (string) $managed['add_price'] ) ) + $managed + array( 'text' => $managed['active']
 				? __( 'This server is managed: we keep it up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' )
 				: __( 'We keep the server up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' ) ) : null,
 			'ipv4'    => is_array( $ipv4 ) && $state['forms'] ? self::ipv4( $ipv4 ) : null,
-			'cost'    => (string) $state['cost'],
+			'cost'    => self::plain_text( (string) $state['cost'] ),
 			'metrics' => $state['metrics'] ? array(
 				'states'       => array_map( 'strval', (array) $state['usage_states'] ),
 				'alerts_shown' => (bool) $state['usage_alerts_shown'],
@@ -176,7 +186,7 @@ final class V2Panes {
 		return array(
 			'addresses'      => $rows,
 			'add_url'        => (string) $ipv4['add_url'],
-			'add_price'      => (string) $ipv4['add_price'],
+			'add_price'      => self::plain_text( (string) $ipv4['add_price'] ),
 			'sold_out'       => ! empty( $ipv4['sold_out'] ),
 			'busy'           => ! empty( $ipv4['busy'] ),
 			'first_restarts' => ! empty( $ipv4['first_restarts'] ),
@@ -325,7 +335,7 @@ final class V2Panes {
 			'list'        => array_values( (array) $b['list'] ),
 			'last_ok'     => (string) $b['last_ok'],
 			'add_url'     => (string) $b['add_url'],
-			'add_price'   => (string) $b['add_price'],
+			'add_price'   => self::plain_text( (string) $b['add_price'] ),
 			'remove_url'  => (string) $b['remove_url'],
 			'can_restore' => (bool) $b['can_restore'],
 			'can_delete'  => (bool) $b['can_delete'],
@@ -361,10 +371,10 @@ final class V2Panes {
 				'paused'           => ! empty( $disk['paused'] ),
 				'needs_reboot'     => ! empty( $disk['needs_reboot'] ),
 				'grow_url'         => (string) $disk['grow_url'],
-				'grow_price'       => (string) $disk['grow_price'],
-				'grow_next'        => is_array( $disk['grow_next'] ) ? array( 'size' => (int) $disk['grow_next']['size'], 'price' => (string) $disk['grow_next']['price'] ) : null,
+				'grow_price'       => self::plain_text( (string) $disk['grow_price'] ),
+				'grow_next'        => is_array( $disk['grow_next'] ) ? array( 'size' => (int) $disk['grow_next']['size'], 'price' => self::plain_text( (string) $disk['grow_next']['price'] ) ) : null,
 				'usage'            => ! empty( $disk['usage'] ),
-				'usage_terms'      => (string) $disk['usage_terms'],
+				'usage_terms'      => self::plain_text( (string) $disk['usage_terms'] ),
 				'delete'           => ! empty( $disk['delete'] ),
 				'remove_url'       => (string) $disk['remove_url'],
 				'undo_url'         => $ending ? (string) $ending['undo_url'] : '',
@@ -443,7 +453,7 @@ final class V2Panes {
 		if ( is_array( $disk['grow_next'] ) ) {
 			$out['grow'] = array(
 				/* translators: 1: new size in GB, 2: what it adds at most in a month, such as +€4.40 per month */
-				sprintf( __( 'The disk becomes %1$d GB. It adds %2$s at most, billed by the hour from now. A disk can only be made larger, never smaller.', 'beltoft-services' ), (int) $disk['grow_next']['size'], (string) $disk['grow_next']['price'] ),
+				sprintf( __( 'The disk becomes %1$d GB. It adds %2$s at most, billed by the hour from now. A disk can only be made larger, never smaller.', 'beltoft-services' ), (int) $disk['grow_next']['size'], self::plain_text( (string) $disk['grow_next']['price'] ) ),
 			);
 		}
 
@@ -532,7 +542,7 @@ final class V2Panes {
 			'reset_step'   => (string) apply_filters( 'beltoft_services_action_step_up', '', $r, 'reset_password' ),
 			'ipv6_only'    => is_array( $ipv4 ) && array() === $ipv4['addresses'] ? array(
 				'add_url'   => (string) $ipv4['add_url'],
-				'add_price' => (string) $ipv4['add_price'],
+				'add_price' => self::plain_text( (string) $ipv4['add_price'] ),
 				'sold_out'  => ! empty( $ipv4['sold_out'] ),
 				'busy'      => ! empty( $ipv4['busy'] ),
 			) : null,
@@ -756,6 +766,7 @@ final class V2Panes {
 			'makeLarger'    => __( 'Make larger', 'beltoft-services' ),
 			'makeDiskLarger' => __( 'Make the disk larger', 'beltoft-services' ),
 			'removeDisk'    => __( 'Remove the disk', 'beltoft-services' ),
+			'disk'          => __( 'Disk', 'beltoft-services' ),
 			'undo'          => __( 'Undo', 'beltoft-services' ),
 
 			// Access and reinstall.

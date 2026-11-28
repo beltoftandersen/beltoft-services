@@ -32,7 +32,7 @@
 		var take = null;
 
 		wrap.appendChild( ui.section( t.snapshots, [
-			ui.stat( { label: p.text.used + ( p.text.split ? ' ' + p.text.split : '' ), percent: p.slots > 0 ? p.used / p.slots * 100 : 0, value: p.used + ' / ' + p.slots } ),
+			ui.stat( { label: p.text.used + ( p.text.split ? ' ' + p.text.split : '' ), percent: p.slots > 0 ? p.used / p.slots * 100 : 0, value: '' } ),
 			p.packs.map( function ( pack ) { return h( 'p', { 'class': 'v2-muted' }, [ pack.text + '. ' + pack.note ] ); } )
 		] ) );
 
@@ -264,7 +264,7 @@
 		function poll( ms ) { window.clearTimeout( state.timer ); state.timer = window.setTimeout( function () { if ( box.isConnected ) { load(); } }, ms || 4000 ); }
 		function working() { return state.data && ( state.data.working || 'applying' === state.data.state ); }
 
-		function portText( r ) { return 'icmp' === r.proto ? 'ICMP' : ( r.port || ( r.from === r.to ? String( r.from ) : r.from + '-' + r.to ) ) + '/' + String( r.proto ).toUpperCase(); }
+		function portText( r ) { return r.port || ( 'icmp' === r.proto ? 'ICMP' : ( r.from === r.to ? String( r.from ) : r.from + '-' + r.to ) + '/' + String( r.proto ).toUpperCase() ); }
 
 		function load() {
 			return S.call( ctx, d.id + '/firewall' ).then( function ( reply ) {

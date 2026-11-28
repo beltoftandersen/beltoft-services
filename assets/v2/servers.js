@@ -99,11 +99,12 @@
 
 		wrap.appendChild( ui.table( {
 			label: shell.servers,
+			cls: 'v2-table--servers',
 			columns: [
-				{ label: shell.server, node: function ( row ) { return h( 'span', { 'class': 'v2-cell-name' }, [ h( 'a', { href: row.route ? ctx.routeUrl( row.route ) : row.url, 'data-v2': row.route ? true : null }, [ row.name ] ), row.details ? h( 'span', { 'class': 'v2-muted' }, [ row.details ] ) : null ] ); } },
+				{ label: shell.server, width: 'wide', node: function ( row ) { return h( 'span', { 'class': 'v2-cell-name' }, [ h( 'a', { href: row.route ? ctx.routeUrl( row.route ) : row.url, 'data-v2': row.route ? true : null }, [ row.name ] ), row.details ? h( 'span', { 'class': 'v2-muted' }, [ row.details ] ) : null ] ); } },
 				{ label: shell.state, node: function ( row ) { var l = live[ row.id ] || {}; return h( 'span', { 'class': 'v2-cell-state' }, [ ui.status( l.tone, l.state || '' ), l.note ? h( 'span', { 'class': 'v2-muted' }, [ l.note ] ) : null ] ); } },
 				{ label: shell.usage, node: function ( row ) { return usage( row.id, ( live[ row.id ] || {} ).bars ); } },
-				{ label: shell.renews, node: function ( row ) { return row.renews || ''; } }
+				{ label: null, sr: shell.renews, width: 'narrow', node: function ( row ) { return h( 'span', { 'class': 'v2-muted' }, [ row.renews || '' ] ); } }
 			],
 			rows: rows
 		} ) );
@@ -188,15 +189,16 @@
 		if ( ! v.addresses.length ) {
 			kids.push( h( 'p', { 'class': 'v2-muted' }, [ t.ipv6only ] ) );
 		} else {
+			var anyState = v.addresses.some( function ( r ) { return ! r.live || r.guest; } );
 			kids.push( ui.table( { label: t.ipv4, columns: [
 				{ label: t.address, node: function ( r ) { return h( 'span', { 'class': 'v2-cell-name' }, [ ui.copyable( r.address, t ), h( 'span', { 'class': 'v2-muted' }, [ ( 'main' === r.role ? t.mainAddress : t.extraAddress ) + ( r.live && r.ending ? ', ' + fill( t.ends, r.ending ) : '' ) ] ) ] ); } },
-				{ label: t.status, node: function ( r ) { return ! r.live ? ui.status( 'busy', t.beingAdded ) : ( 'applied' === r.guest ? ui.status( 'ok', t.setUp ) : ( 'not_set_up' === r.guest ? ui.status( 'busy', t.notSetUp ) : '' ) ); } },
+				anyState ? { label: t.status, node: function ( r ) { return ! r.live ? ui.status( 'busy', t.beingAdded ) : ( 'applied' === r.guest ? ui.status( 'ok', t.setUp ) : ( 'not_set_up' === r.guest ? ui.status( 'busy', t.notSetUp ) : '' ) ); } } : null,
 				{ sr: t.actions, node: function ( r ) {
 					if ( r.remove_url ) { return ui.dangerButton( { label: t.remove, small: true, text: t.ipv4RemoveAsk, t: t, onConfirm: function () { return link( ctx, d, r.remove_url ); } } ); }
 					if ( r.undo_url ) { return ui.button( { label: t.keepIt, small: true, onClick: function () { return link( ctx, d, r.undo_url ); } } ); }
 					return '';
 				} }
-			], rows: v.addresses } ) );
+			].filter( Boolean ), rows: v.addresses } ) );
 			if ( v.guest ) {
 				if ( 'applied' === v.guest.state && ! v.guest.persisted ) { kids.push( ui.notice( 'warn', t.ipv4NotKept ) ); } else if ( v.guest.state && 'applied' !== v.guest.state ) { kids.push( ui.notice( 'warn', t.ipv4NotApplied ) ); }
 				if ( v.guest.can_apply ) { kids.push( h( 'p', {}, [ ui.button( { label: t.applyAgain, small: true, onClick: function () { return act( ctx, d, v.guest.action, {}, { start: t.queued, done: t.ok } ); } } ) ] ) ); }
@@ -270,6 +272,7 @@
 				mem = reply.data.memory || { points: [] };
 				memPoints = ( mem.points || [] ).filter( function ( p ) { return 'number' === typeof p.percent; } );
 				notice.textContent = points.length || memPoints.length ? '' : t.noData;
+				grid.hidden = ! ( points.length || memPoints.length );
 				draw( 'cpu', points, 'cpu', null, '%', 1, 100 );
 				draw( 'mem', memPoints, 'percent', null, '%', 1, 100 );
 				draw( 'net', points, 'netin', 'netout', 'MB/s', 1048576, 0 );
@@ -293,7 +296,7 @@
 		( m.states || [] ).forEach( function ( s ) { wrapper.appendChild( h( 'p', { 'class': 'v2-muted' }, [ s ] ) ); } );
 		if ( m.alerts_shown ) { wrapper.appendChild( alertSwitch( ctx, d, m ) ); }
 		wrapper.appendChild( grid );
-		if ( m.disk ) { wrapper.appendChild( h( 'p', { 'class': 'v2-muted' }, [ m.disk.line + ( null !== m.disk.pct ? '. ' + m.disk.note : '' ) ] ) ); }
+		if ( m.disk ) { wrapper.appendChild( ui.stat( { label: t.disk, percent: m.disk.pct, value: m.disk.pct === null ? m.disk.line : m.disk.pct + '%', sub: m.disk.pct === null ? '' : m.disk.line + '. ' + m.disk.note } ) ); }
 		load( false );
 		timer = window.setInterval( function () { if ( ! wrapper.isConnected ) { window.clearInterval( timer ); return; } if ( 'visible' === document.visibilityState ) { load( true ); } }, 60000 );
 		return ui.section( t.monitoring, wrapper );
