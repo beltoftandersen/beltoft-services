@@ -33,6 +33,69 @@ final class Shell {
 	 */
 	public static function register(): void {
 		add_action( 'template_redirect', array( __CLASS__, 'serve' ), 0 );
+		// The shell prints the Bricks palette, so a save of the variables or settings clears the shell pages (and only those).
+		foreach ( array( 'bricks_global_variables', 'bricks_global_settings' ) as $option ) {
+			add_action( 'update_option_' . $option, array( __CLASS__, 'purge' ) );
+			add_action( 'add_option_' . $option, array( __CLASS__, 'purge' ) );
+		}
+	}
+
+	/**
+	 * The addresses of the shell pages the page cache keeps for a long time (the base and the server list of each language).
+	 *
+	 * @return array<int, string>
+	 */
+	public static function shell_urls(): array {
+		$urls = array();
+
+		foreach ( array_keys( Lang::ALL ) as $code ) {
+			$urls[] = Lang::base_url( $code );
+			$urls[] = Lang::base_url( $code ) . 'servers/';
+		}
+
+		return $urls;
+	}
+
+	/**
+	 * Clears the shell pages from the page cache (not the whole cache). The deeper addresses live a minute only.
+	 */
+	public static function purge(): void {
+		if ( ! function_exists( 'beltoft_cache_purge_url' ) ) {
+			return;
+		}
+
+		foreach ( self::shell_urls() as $url ) {
+			beltoft_cache_purge_url( $url );
+		}
+	}
+
+	/**
+	 * The links of the bar, as the site's top bar has them: the API documentation (when the setting names one) and support.
+	 *
+	 * @return array<int, array{url: string, label: string}>
+	 */
+	public static function bar_links(): array {
+		$links = array();
+		$docs  = esc_url_raw( (string) \BeltoftServices\Settings::get( 'api_docs_url' ) );
+
+		if ( '' !== $docs ) {
+			$links[] = array( 'url' => $docs, 'label' => __( 'Documentation', 'beltoft-services' ) );
+		}
+
+		$links[] = array( 'url' => esc_url_raw( (string) apply_filters( 'beltoft_services_support_url', home_url( '/support/' ) ) ), 'label' => __( 'Contact support', 'beltoft-services' ) );
+
+		return $links;
+	}
+
+	/**
+	 * The logo of the bar: the site's own mark when the file is there (filter beltoft_services_v2_logo), else ''.
+	 */
+	public static function logo_url(): string {
+		$uploads = wp_upload_dir( null, false );
+		$file    = trailingslashit( (string) $uploads['basedir'] ) . 'beltoft-icons/beltoft-logo-on-dark.svg';
+		$default = is_readable( $file ) ? trailingslashit( (string) $uploads['baseurl'] ) . 'beltoft-icons/beltoft-logo-on-dark.svg' : '';
+
+		return esc_url_raw( (string) apply_filters( 'beltoft_services_v2_logo', $default ) );
 	}
 
 	/**
@@ -202,7 +265,8 @@ final class Shell {
 <body class="bs-v2 woocommerce-account">
 <a class="bs-v2__skip" href="#bs-v2-main"><?php esc_html_e( 'Skip to content', 'beltoft-services' ); ?></a>
 <header class="bs-v2__bar">
-	<a class="bs-v2__brand" href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>">Beltoft</a>
+	<a class="bs-v2__brand" href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>"><?php $logo = self::logo_url(); echo '' !== $logo ? '<img src="' . esc_url( $logo ) . '" alt="' . esc_attr( get_bloginfo( 'name' ) ) . '">' : esc_html( get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the expression. ?></a>
+	<span class="bs-v2__links"><?php foreach ( self::bar_links() as $bar_link ) : ?><a href="<?php echo esc_url( $bar_link['url'] ); ?>"><?php echo esc_html( $bar_link['label'] ); ?></a><?php endforeach; ?></span>
 	<span class="bs-v2__who" id="bs-v2-who" hidden></span>
 </header>
 <div class="bs-v2__layout">

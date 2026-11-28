@@ -296,7 +296,6 @@
 		( m.states || [] ).forEach( function ( s ) { wrapper.appendChild( h( 'p', { 'class': 'v2-muted' }, [ s ] ) ); } );
 		if ( m.alerts_shown ) { wrapper.appendChild( alertSwitch( ctx, d, m ) ); }
 		wrapper.appendChild( grid );
-		if ( m.disk ) { wrapper.appendChild( ui.stat( { label: t.disk, percent: m.disk.pct, value: m.disk.pct === null ? m.disk.line : m.disk.pct + '%', sub: m.disk.pct === null ? '' : m.disk.line + '. ' + m.disk.note } ) ); }
 		load( false );
 		timer = window.setInterval( function () { if ( ! wrapper.isConnected ) { window.clearInterval( timer ); return; } if ( 'visible' === document.visibilityState ) { load( true ); } }, 60000 );
 		return ui.section( t.monitoring, wrapper );
@@ -352,7 +351,14 @@
 		if ( d.system ) { rows.push( { label: d.labels.system, value: d.system } ); }
 
 		left = ui.section( null, ui.facts( rows, t ) );
-		right = bars.length || live.cost ? ui.section( t.usage, bars.length ? usage( d.id, bars ) : null, live.cost || null ) : null;
+		var diskNow = p.metrics && p.metrics.disk ? p.metrics.disk : null;
+		var box = bars.length || diskNow ? usage( d.id, bars ) : null;
+
+		// The disk reading sits with the other bars (the live script keeps the bar of a running server; this is the figure read every six hours).
+		if ( box && diskNow && ! bars.some( function ( b ) { return 'disk' === b.key; } ) ) {
+			box.appendChild( ui.stat( { label: t.disk, percent: diskNow.pct, value: null === diskNow.pct ? diskNow.line : diskNow.pct + '%', sub: null === diskNow.pct ? '' : diskNow.line + '. ' + diskNow.note } ) );
+		}
+		right = box || live.cost ? ui.section( t.usage, box, live.cost || null ) : null;
 
 		wrap.appendChild( h( 'div', { 'class': 'v2-grid' }, [ left, right ] ) );
 

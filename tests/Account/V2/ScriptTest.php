@@ -43,7 +43,7 @@ class ScriptTest extends \WP_UnitTestCase {
 	public function test_the_views_call_only_routes_that_exist(): void {
 		$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/servers.js' ) . (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/server-tabs.js' );
 		preg_match_all( "/call\( ctx, (?:d\.id|x\.id) \+ '\/([a-z-]+)/", $js, $m );
-		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions' );
+		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal' );
 
 		$this->assertSame( array(), array_values( array_diff( array_unique( $m[1] ), $known ) ), 'A view calls a route that is not one of the existing routes.' );
 	}

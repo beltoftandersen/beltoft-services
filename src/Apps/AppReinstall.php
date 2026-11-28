@@ -265,8 +265,133 @@ final class AppReinstall {
 		$cluster = $record ? (array) Clusters::get( $record['cluster'] ) : array();
 		$os      = $record ? Apps::os_template( $cluster ) : 0;
 
-		$items = array();
 		$usage = AppLicence::usage_billed( $r );
+		$items = self::choice_items( $r, $options, $cluster, $usage );
+
+		// The version select under the tiles has no name: the script writes its choice into the checked tile's value, which is what is posted.
+		echo '<div class="beltoft-services-app-reinstall" data-app-reinstall data-tiles-merge>';
+
+		Tiles::print_group(
+			array(
+				'kind'   => 'app',
+				'id'     => 'beltoft-vm-app-' . $resource_id,
+				'name'   => 'app_version',
+				'legend' => __( 'App', 'beltoft-services' ),
+				'items'  => $items,
+				'attrs'  => array(
+					'data-os' => (string) $os,
+				),
+			)
+		);
+
+		echo '<p class="form-row" data-tiles-version-row hidden><label for="beltoft-vm-app-version-' . (int) $resource_id . '">' . esc_html__( 'Version', 'beltoft-services' ) . '</label>';
+		echo '<select id="beltoft-vm-app-version-' . (int) $resource_id . '" data-tiles-version></select></p>';
+		self::tier_fields( (array) $options['apps'], $usage );
+		self::domain_fields( $r, $options );
+		echo '</div>';
+
+		if ( $options['retired'] ) {
+			echo '<p class="description">' . esc_html__( 'The version on this server can no longer be installed. The current version is selected instead.', 'beltoft-services' ) . '</p>';
+		}
+
+	}
+
+	/**
+	 * The app choice of a reinstall as plain data, for the v2 dashboard (the classic form prints the same choices as fields): the tiles with
+	 * their versions, the tiers of a paid app and the kept licences, and the domain choices. Null when the server cannot take the choice.
+	 *
+	 * @param Resource $r Server.
+	 * @return array<string, mixed>|null
+	 */
+	public static function v2_view( Resource $r ): ?array {
+		$options = self::options( $r );
+
+		if ( null === $options ) {
+			return null;
+		}
+
+		$record  = VmRecords::for_resource( $r->id() );
+		$cluster = $record ? (array) Clusters::get( $record['cluster'] ) : array();
+		$usage   = AppLicence::usage_billed( $r );
+		$items   = array();
+
+		foreach ( self::choice_items( $r, $options, $cluster, $usage ) as $item ) {
+			$attrs   = (array) ( $item['attrs'] ?? array() );
+			$app     = (string) ( $item['app'] ?? ( ! empty( $attrs['data-none'] ) ? '' : (string) $r->get( 'app_id' ) ) );
+			$items[] = array(
+				'value'    => (string) $item['value'],
+				'app'      => $app,
+				'name'     => (string) $item['name'],
+				'line'     => (string) ( $item['line'] ?? '' ),
+				'runs'     => (string) ( $item['runs'] ?? '' ),
+				'disabled' => ! empty( $item['disabled'] ),
+				'why'      => (string) ( $item['why'] ?? '' ),
+				'checked'  => ! empty( $item['checked'] ),
+				'none'     => ! empty( $attrs['data-none'] ),
+				'domain'   => ! empty( $attrs['data-domain'] ),
+				'paid'     => ! empty( $attrs['data-paid'] ),
+				'versions' => is_string( $attrs['data-versions'] ?? null ) ? array_values( (array) json_decode( $attrs['data-versions'], true ) ) : array(),
+			);
+		}
+
+		$tiers = array();
+
+		foreach ( (array) ( $options['apps'] ?? array() ) as $app_id => $entry ) {
+			if ( ! AppLicence::paid( (string) $app_id ) ) {
+				continue;
+			}
+
+			$list = array();
+
+			foreach ( AppLicenceKeep::usable( get_current_user_id(), (string) $app_id ) as $licence ) {
+				$list[] = array( 'value' => AppLicenceKeep::value_of( $licence ), 'label' => AppLicenceKeep::choice_label( $licence ), 'price' => '' );
+			}
+
+			foreach ( self::tiers( (string) $app_id, $usage ) as $key => $tier ) {
+				$list[] = array( 'value' => (string) $key, 'label' => (string) $tier['label'], 'price' => (string) $tier['price'] );
+			}
+
+			if ( array() !== $list ) {
+				$tiers[ (string) $app_id ] = array( 'title' => sprintf( /* translators: %s: app name */ __( '%s tier', 'beltoft-services' ), (string) ( $entry['def']['name'] ?? $app_id ) ), 'options' => $list );
+			}
+		}
+
+		$user     = (int) ( $r->license()['user_id'] ?? 0 );
+		$current  = self::current_domain( $r );
+		$supports = ! empty( $options['app']['domain'] );
+
+		foreach ( (array) ( $options['apps'] ?? array() ) as $entry ) {
+			$supports = $supports || ! empty( $entry['def']['domain'] );
+		}
+
+		return array(
+			'items'    => $items,
+			'selected' => (string) $options['selected'],
+			'retired'  => ! empty( $options['retired'] ),
+			'tiers'    => $tiers,
+			'usage'    => $usage,
+			'domain'   => ! $supports ? null : array(
+				'zones'   => array_values( ZoneAccess::zones( $user ) ),
+				'current' => $current,
+				'made'    => '' !== (string) $r->get( 'app_domain' ) && true === $r->get( 'app_domain_made' ),
+			),
+			'paid_note' => $usage
+				? __( 'This app has a monthly licence. A whole month is charged in advance at checkout and again each month you keep it, while your server stays billed by the hour. A month that has started is not refunded. The server is reinstalled when the licence is paid. If you reinstall without this app, the licence stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' )
+				: __( 'This app has a monthly licence. You pay for it at checkout first, and the server is reinstalled when the licence is paid. If you reinstall without this app, the licence stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' ),
+		);
+	}
+
+	/**
+	 * The tiles of the app choice (the same list the classic form prints and the v2 dashboard draws).
+	 *
+	 * @param Resource             $r       Server.
+	 * @param array<string, mixed> $options From options().
+	 * @param array<string, mixed> $cluster Cluster.
+	 * @param bool                 $usage   Whether the server is billed pay as you go.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function choice_items( Resource $r, array $options, array $cluster, bool $usage ): array {
+		$items = array();
 
 		if ( $options['plain'] ) {
 			$items[] = array(
@@ -324,32 +449,7 @@ final class AppReinstall {
 			);
 		}
 
-		// The version select under the tiles has no name: the script writes its choice into the checked tile's value, which is what is posted.
-		echo '<div class="beltoft-services-app-reinstall" data-app-reinstall data-tiles-merge>';
-
-		Tiles::print_group(
-			array(
-				'kind'   => 'app',
-				'id'     => 'beltoft-vm-app-' . $resource_id,
-				'name'   => 'app_version',
-				'legend' => __( 'App', 'beltoft-services' ),
-				'items'  => $items,
-				'attrs'  => array(
-					'data-os' => (string) $os,
-				),
-			)
-		);
-
-		echo '<p class="form-row" data-tiles-version-row hidden><label for="beltoft-vm-app-version-' . (int) $resource_id . '">' . esc_html__( 'Version', 'beltoft-services' ) . '</label>';
-		echo '<select id="beltoft-vm-app-version-' . (int) $resource_id . '" data-tiles-version></select></p>';
-		self::tier_fields( (array) $options['apps'], $usage );
-		self::domain_fields( $r, $options );
-		echo '</div>';
-
-		if ( $options['retired'] ) {
-			echo '<p class="description">' . esc_html__( 'The version on this server can no longer be installed. The current version is selected instead.', 'beltoft-services' ) . '</p>';
-		}
-
+		return $items;
 	}
 
 	/**
@@ -380,6 +480,7 @@ final class AppReinstall {
 			$current  = reset( $entry['versions'] );
 			$families = Apps::families( array_column( $entry['versions'], 'version' ) );
 			$items[]  = array(
+				'app'      => (string) $app_id,
 				'value'    => $usable ? $first : (string) array_key_first( $entry['versions'] ),
 				'name'     => (string) ( $entry['def']['name'] ?? $app_id ),
 				'line'     => (string) ( $entry['def']['summary'] ?? '' ),

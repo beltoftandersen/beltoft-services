@@ -259,10 +259,10 @@ final class V2Views implements View {
 			'ip6'       => Panels::ip6( $r ),
 			'ssh_user'  => Provision::LOGIN_USER,
 			'plan'      => sprintf(
-				/* translators: 1: number of vCPUs, 2: memory in MB, 3: disk in GB */
-				__( '%1$d vCPU, %2$d MB RAM, %3$d GB disk', 'beltoft-services' ),
+				/* translators: 1: number of vCPUs, 2: the memory, such as 4 GB RAM, 3: disk in GB */
+				__( '%1$d vCPU, %2$s, %3$d GB disk', 'beltoft-services' ),
 				(int) ( $plan['cores'] ?? 0 ),
-				(int) ( $plan['memory_mb'] ?? 0 ),
+				ServerPicker::memory( (int) ( $plan['memory_mb'] ?? 0 ) ),
 				Panels::disk_gb( $r )
 			),
 			'plan_name' => (string) ( \BeltoftLicenses\Account\View::product_name( $license ) ),

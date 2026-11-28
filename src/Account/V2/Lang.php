@@ -15,11 +15,11 @@ defined( 'ABSPATH' ) || exit;
 final class Lang {
 
 	/**
-	 * Language code => locale, the v2 base slug and the slug of the classic My Account.
+	 * Language code => locale, the v2 base slug, the slug of the classic My Account and the date format of the language ('' keeps the site's own).
 	 */
 	public const ALL = array(
-		'da' => array( 'locale' => 'da_DK', 'base' => 'min-konto-v2', 'classic' => 'min-konto' ),
-		'en' => array( 'locale' => 'en_US', 'base' => 'my-account-v2', 'classic' => 'my-account' ),
+		'da' => array( 'locale' => 'da_DK', 'base' => 'min-konto-v2', 'classic' => 'min-konto', 'date' => 'j. F Y' ),
+		'en' => array( 'locale' => 'en_US', 'base' => 'my-account-v2', 'classic' => 'my-account', 'date' => '' ),
 	);
 
 	/**
@@ -72,12 +72,23 @@ final class Lang {
 	 * @return mixed
 	 */
 	public static function with( string $code, callable $fn ) {
-		$locale = self::ALL[ self::code( $code ) ]['locale'];
+		$info   = self::ALL[ self::code( $code ) ];
+		$locale = $info['locale'];
 		$switch = function_exists( 'switch_to_locale' ) && determine_locale() !== $locale && switch_to_locale( $locale );
+		// Dates read as the language writes them ("27. december 2026"): every builder asks the date_format option, so it is answered here.
+		$format = '' === $info['date'] ? null : static fn() => $info['date'];
+
+		if ( $format ) {
+			add_filter( 'pre_option_date_format', $format );
+		}
 
 		try {
 			return $fn();
 		} finally {
+			if ( $format ) {
+				remove_filter( 'pre_option_date_format', $format );
+			}
+
 			if ( $switch ) {
 				restore_previous_locale();
 			}

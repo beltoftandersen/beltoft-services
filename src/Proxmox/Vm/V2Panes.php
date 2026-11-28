@@ -102,6 +102,13 @@ final class V2Panes {
 	 */
 	private static function overview( Resource $r, array $state ): array {
 		$managed = $state['managed'];
+
+		// The price the way the site writes a price ("299 kr. per month"), from the picker's helper.
+		if ( is_array( $managed ) && ! $managed['active'] && null !== \BeltoftServices\Proxmox\Managed\ManagedCart::product() ) {
+			$product = \BeltoftServices\Proxmox\Managed\ManagedCart::product();
+			$managed['add_price'] = \BeltoftServices\Currency::with_resource( $r, static fn() => ServerPicker::price_text( (float) wc_get_price_excluding_tax( $product ), function_exists( 'wcs_get_subscription_period_strings' ) ? (string) wcs_get_subscription_period_strings( 1, 'month' ) : 'month', $product ), (string) $managed['add_price'] );
+		}
+
 		$ipv4    = $state['ipv4'];
 		$disk    = null;
 
@@ -567,10 +574,13 @@ final class V2Panes {
 			$options[] = array( 'id' => (int) $id, 'label' => (string) $label );
 		}
 
-		// The app choice of a reinstall is printed by the apps feature as form fields of the classic page: it is only pointed to.
-		ob_start();
-		do_action( 'beltoft_services_reinstall_fields', $r->id() );
-		$app_fields = '' !== trim( (string) ob_get_clean() );
+		/**
+		 * Extra fields of the Reinstall tab of the v2 dashboard (the app choice), as plain data.
+		 *
+		 * @param array<string, mixed> $extra Fields so far.
+		 * @param Resource             $r     The server.
+		 */
+		$extra = (array) apply_filters( 'beltoft_services_v2_reinstall_pane', array(), $r );
 
 		$snapshots = is_array( $state['snapshots'] ) ? (int) $state['snapshots']['used'] : 0;
 
@@ -581,7 +591,7 @@ final class V2Panes {
 			'warning'    => (string) $state['snapshot_warnings']['reinstall'],
 			'snapshots'  => $snapshots,
 			'has_key'    => (bool) $state['has_key'],
-			'app_fields' => $app_fields,
+			'extra'      => $extra,
 			'phrase'     => self::phrase( 'REINSTALL' ),
 		);
 	}
@@ -797,7 +807,6 @@ final class V2Panes {
 			'reinstallNow'  => __( 'Reinstall now', 'beltoft-services' ),
 			'reinstallStart' => __( 'Reinstalling your server. The old system is erased first.', 'beltoft-services' ),
 			'reinstallDone' => __( 'Your server is reinstalled.', 'beltoft-services' ),
-			'reinstallApp'  => __( 'To reinstall with a one-click app, use the current My Account.', 'beltoft-services' ),
 
 			// Firewall, network, IPv6, console and app.
 			'firewall'      => __( 'Firewall', 'beltoft-services' ),

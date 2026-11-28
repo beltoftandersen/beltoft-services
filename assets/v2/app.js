@@ -221,6 +221,12 @@
 		// A server that is working is read again every few seconds, so its state settles without a click.
 		if ( 'server' === body.name && body.live && ( ( body.live.head && body.live.head.busy ) || ( body.live.server && 'busy' === body.live.server.tone ) ) ) {
 			pollTimer = window.setTimeout( function () { if ( currentRoute() === route && ! busyView() ) { reload( route ); } }, 5000 );
+		} else if ( 'server' === body.name && 'app' === tab && body.data.panes.app ) {
+			// The App tab waits for an install or a domain change: the same pace the classic page reloads at.
+			var wait = body.data.panes.app;
+			var chg = wait.domain_block ? wait.domain_block.state : '';
+			var ms = wait.dns ? 60000 : ( 'installing' === wait.kind || 'waiting' === wait.kind ? 20000 : ( 'applying' === chg ? 15000 : ( 'waiting' === chg ? 60000 : 0 ) ) );
+			if ( ms ) { pollTimer = window.setTimeout( function () { if ( currentRoute() === route && ! busyView() && ! doc.hidden ) { reload( route ); } }, ms ); }
 		}
 	}
 

@@ -68,6 +68,17 @@ final class AccountCssScaleTest extends TestCase {
 		$this->assertSame( 0, preg_match( '/var\(--(?:navy|ink-soft|ink-mid|rule|bg-warm|bg-card|green)\b/', implode( '', $sheets ) ), 'site palette variables are not used directly' );
 	}
 
+	public function test_the_dashboard_has_one_radius_token_and_no_literal_radius(): void {
+		$sheets = $this->sheets();
+
+		foreach ( array( 'v2/components', 'v2/v2' ) as $name ) {
+			$this->assertSame( 0, preg_match( '/radius\s*:\s*(?!0\b|50%)[0-9]/', $sheets[ $name ] ), "$name writes a radius value" );
+		}
+
+		$this->assertSame( 1, preg_match_all( '/--bs-radius\s*:\s*var\(--fp9-radius, 4px\)/', $sheets['v2/tokens'] ), 'the one place the radius is written' );
+		$this->assertSame( 0, preg_match( '/radius\s*:\s*(?!0\b|50%)[0-9]/', preg_replace( '/--bs-radius:[^;]*;/', '', $sheets['v2/tokens'] ) ) );
+	}
+
 	public function test_no_new_important_beyond_the_known_ones(): void {
 		$total = 0;
 		foreach ( $this->sheets() as $css ) {

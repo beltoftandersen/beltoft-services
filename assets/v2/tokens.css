@@ -37,8 +37,8 @@
 	--bs-on-dark: var(--v2-p-onbtn);
 	--bs-input-border: var(--v2-p-dim);
 	--bs-focus: var(--v2-p-accent);
-	--bs-radius: 4px;
-	--bs-radius-lg: 4px;
+	--bs-radius: var(--fp9-radius, 4px);
+	--bs-radius-lg: var(--bs-radius);
 	--bs-status-fail: var(--v2-p-fail);
 	--bs-status-ok: var(--v2-p-accent);
 	--bs-status-warn: var(--v2-p-warn);
@@ -47,7 +47,7 @@
 	--bs-list-pad-y: 14px;
 	--bs-list-pad-x: 16px;
 	--bs-list-border: 1px solid var(--v2-p-line4);
-	--bs-list-radius: 4px;
+	--bs-list-radius: var(--bs-radius);
 	--bs-list-bg: var(--v2-p-surface2);
 	--bs-list-hover-bg: var(--v2-p-surface3);
 	--bs-choice-sel-bg: var(--v2-p-sel);
@@ -75,7 +75,7 @@
 	--v2-line-soft: var(--v2-p-dim);
 	--v2-field-line: var(--bs-input-border);
 	/* tones: ok, busy (working), off (quiet), bad (failed), each with a tint for notices */
-	--v2-tone-ok: var(--bs-status-ok);
+	--v2-tone-ok: var(--v2-p-ok);
 	--v2-tone-busy: var(--bs-status-warn);
 	--v2-tone-off: var(--bs-muted);
 	--v2-tone-bad: var(--bs-status-fail);

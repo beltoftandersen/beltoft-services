@@ -132,9 +132,11 @@
 	function table( o ) {
 		var head = h( 'tr', {}, o.columns.map( function ( c ) { return h( 'th', { scope: 'col', 'class': [ c.align ? 'is-' + c.align : '', c.width ? 'is-' + c.width : '' ].join( ' ' ).trim() || null }, [ c.label ? c.label : h( 'span', { 'class': 'v2-sr' }, [ c.sr || '' ] ) ] ); } ) );
 		var body = h( 'tbody', {}, o.rows.map( function ( row ) {
-			return h( 'tr', {}, o.columns.map( function ( c ) {
+			return h( 'tr', {}, o.columns.map( function ( c, i ) {
 				var value = c.node ? c.node( row ) : row[ c.key ];
-				return h( 'td', { 'data-label': c.label || null, 'class': c.align ? 'is-' + c.align : null }, [ value ] );
+				// On a phone the first cell is the title of the row, a cell aligned to the end is its action, the rest are small lines.
+				var cls = [ c.align ? 'is-' + c.align : '', 0 === i ? 'is-primary' : '', 'end' === c.align ? 'is-action' : '' ].join( ' ' ).trim();
+				return h( 'td', { 'data-label': c.label || null, 'class': cls || null }, [ value ] );
 			} ) );
 		} ) );
 		return h( 'div', { 'class': 'v2-table' + ( o.cls ? ' ' + o.cls : '' ) }, [ h( 'table', { 'aria-label': o.label || null }, [ h( 'thead', {}, [ head ] ), body ] ) ] );
@@ -187,7 +189,7 @@
 				return Promise.resolve( o.onConfirm( field ? ( typed === o.phrase.shown ? o.phrase.send : typed ) : '' ) ).then( show, show );
 			} } );
 			no = button( { label: o.t.cancel, tone: 'secondary', small: o.small, onClick: function () { show(); first.focus(); } } );
-			box = h( 'span', { 'class': 'v2-confirm__ask', role: 'group' }, [ o.text ? h( 'span', { 'class': 'v2-confirm__text' }, [ o.text ] ) : null, label, field, h( 'span', { 'class': 'v2-confirm__buttons' }, [ yes, no ] ) ] );
+			box = h( 'span', { 'class': 'v2-confirm__ask', role: 'group' }, [ o.text ? h( 'span', { 'class': 'v2-confirm__text' }, [ 'function' === typeof o.text ? o.text() : o.text ] ) : null, label, field, h( 'span', { 'class': 'v2-confirm__buttons' }, [ yes, no ] ) ] );
 			if ( field ) {
 				field.addEventListener( 'input', function () { var v = field.value.trim(); yes.disabled = v !== o.phrase.shown && v !== o.phrase.send; } );
 				field.addEventListener( 'keydown', function ( event ) { if ( 'Enter' === event.key && ! yes.disabled ) { event.preventDefault(); yes.click(); } } );
