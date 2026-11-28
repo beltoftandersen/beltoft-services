@@ -47,7 +47,7 @@ final class Shell {
 				$route = trim( (string) ( $m[1] ?? '' ), '/' );
 
 				// Plain lower-case segments only, at most three: an address anyone can type must not make endless cache entries or reach other code.
-				if ( '' !== $route && ! preg_match( '#^[a-z0-9-]{1,80}(?:/[a-z0-9-]{1,80}){0,2}$#', $route ) ) {
+				if ( '' !== $route && ! preg_match( '#^[a-z0-9-]{1,80}(?:/[a-z0-9-]{1,80}){0,2}$#D', $route ) ) {
 					return null;
 				}
 
@@ -91,7 +91,7 @@ final class Shell {
 			$name  = is_array( $var ) ? (string) ( $var['name'] ?? '' ) : '';
 			$value = is_array( $var ) ? trim( (string) ( $var['value'] ?? '' ) ) : '';
 
-			if ( preg_match( '/^fp9-[a-z0-9-]{1,30}$/', $name ) && preg_match( '/^(?:#[0-9a-fA-F]{3,8}|\d{1,4}px)$/', $value ) ) {
+			if ( preg_match( '/^fp9-[a-z0-9-]{1,30}$/D', $name ) && preg_match( '/^(?:#[0-9a-fA-F]{3,8}|\d{1,4}px)$/D', $value ) ) {
 				$css .= '--' . $name . ':' . $value . ';';
 			}
 		}
