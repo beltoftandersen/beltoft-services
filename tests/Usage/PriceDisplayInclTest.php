@@ -82,14 +82,14 @@ class PriceDisplayInclTest extends UsageTestCase {
 
 		$this->assertSame( sprintf( $span, wp_kses_post( wc_price( 12.5 ) ), 'per month including VAT' ), ServerPicker::price_span( 10.0, 'month', $p, 'server-picker' ) );
 		$this->display( 'excl' );
-		$this->assertSame( sprintf( $span, wp_kses_post( wc_price( 10 ) ), 'per month excluding VAT' ), ServerPicker::price_span( 10.0, 'month', $p, 'server-picker' ) );
+		$this->assertSame( sprintf( $span, wp_kses_post( wc_price( 10, array( 'decimals' => 0 ) ) ), 'per month excluding VAT' ), ServerPicker::price_span( 10.0, 'month', $p, 'server-picker' ) );
 
 		$this->display( 'incl' );
 		$this->both();
 		$out = ServerPicker::price_span( 10.0, 'month', $p, 'server-picker' );
 		$this->assertStringContainsString( 'per month excluding VAT', $out );
 		$this->assertStringContainsString( 'per month including VAT', $out );
-		$this->assertStringContainsString( wp_kses_post( wc_price( 10 ) ), $out );
+		$this->assertStringContainsString( wp_kses_post( wc_price( 10, array( 'decimals' => 0 ) ) ), $out );
 		$this->assertStringContainsString( wp_kses_post( wc_price( 12.5 ) ), $out );
 	}
 
@@ -97,10 +97,10 @@ class PriceDisplayInclTest extends UsageTestCase {
 		$v = $this->untaxed( $this->monthly_vps()['m-None'] );
 
 		$this->assertSame( 'none', TaxNote::vat_mode( $v ) );
-		$this->assertSame( '<span class="beltoft-services-plan__price"><b>' . wp_kses_post( wc_price( 10 ) ) . '</b> <span>per month</span></span>', ServerPicker::price_span( 10.0, 'month', $v, 'server-picker' ) );
-		$this->assertSame( '€10.00 per month', ServerPicker::price_text( 10.0, 'month', $v ) );
-		$this->assertSame( '€10.00', ServerPicker::price_text( 10.0, '', $v ) );
-		$this->assertSame( '10 GB: €15.00', rtrim( DiskField::size_label( 10, $v, false ) ), 'The figure is unchanged and there are no VAT words.' );
+		$this->assertSame( '<span class="beltoft-services-plan__price"><b>' . wp_kses_post( wc_price( 10, array( 'decimals' => 0 ) ) ) . '</b> <span>per month</span></span>', ServerPicker::price_span( 10.0, 'month', $v, 'server-picker' ) );
+		$this->assertSame( '€10 per month', ServerPicker::price_text( 10.0, 'month', $v ) );
+		$this->assertSame( '€10', ServerPicker::price_text( 10.0, '', $v ) );
+		$this->assertSame( '10 GB: €15', rtrim( DiskField::size_label( 10, $v, false ) ), 'The figure is unchanged and there are no VAT words.' );
 		$this->assertSame( 'excl', TaxNote::vat_mode( null ), 'No product (API): as it always was.' );
 	}
 
@@ -113,7 +113,7 @@ class PriceDisplayInclTest extends UsageTestCase {
 		$this->assertSame( 'excl', TaxNote::display( 'cart' ) );
 		$this->assertSame( 15.0, TaxNote::figure( 15.0, $p ), 'wc_get_price_to_display says the same.' );
 		$this->assertEquals( wc_get_price_to_display( $p, array( 'price' => 15 ) ), TaxNote::figure( 15.0, $p ) );
-		$this->assertSame( '€10.00 per month excluding VAT', ServerPicker::price_text( 10.0, 'month', $p ) );
+		$this->assertSame( '€10 per month excluding VAT', ServerPicker::price_text( 10.0, 'month', $p ) );
 		$this->assertSame( '€16.50', Catalog::value( 'beltoft_usage_cap', $p->get_id() ) );
 	}
 
@@ -182,7 +182,7 @@ class PriceDisplayInclTest extends UsageTestCase {
 		update_option( 'woocommerce_tax_display_cart', 'excl' );
 		update_option( 'woocommerce_tax_display_shop', 'incl' );
 
-		$this->assertSame( '+€3.00', TaxNote::in_cart( static fn() => Backups::price_difference( $v['m-None'], $v['m-Daily'] ) ) );
+		$this->assertSame( '+€3', TaxNote::in_cart( static fn() => Backups::price_difference( $v['m-None'], $v['m-Daily'] ) ) );
 		$this->assertSame( '+€3.75', Backups::price_difference( $v['m-None'], $v['m-Daily'] ), 'The shop display is including.' );
 	}
 
@@ -227,7 +227,7 @@ class PriceDisplayInclTest extends UsageTestCase {
 		ob_start();
 		$card->invoke( null, $plan, false );
 		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( wp_kses_post( wc_price( 25 ) ), $html );
+		$this->assertStringContainsString( wp_kses_post( wc_price( 25, array( 'decimals' => 0 ) ) ), $html );
 		$this->assertStringContainsString( 'per month including VAT', $html );
 	}
 
@@ -240,9 +240,9 @@ class PriceDisplayInclTest extends UsageTestCase {
 		$price = new \ReflectionMethod( AppLicence::class, 'price' );
 		$price->setAccessible( true );
 
-		$this->assertStringEndsWith( 'incl. VAT', $price->invoke( null, $p ) );
+		$this->assertStringEndsWith( 'including VAT', $price->invoke( null, $p ) );
 		$this->display( 'excl' );
-		$this->assertStringEndsWith( 'excl. VAT', $price->invoke( null, $p ) );
+		$this->assertStringEndsWith( 'excluding VAT', $price->invoke( null, $p ) );
 	}
 
 	public function test_a_usage_tag_in_text_is_filtered_and_kses_clean_and_elsewhere_it_is_plain(): void {

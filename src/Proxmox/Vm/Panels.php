@@ -294,10 +294,11 @@ final class Panels {
 		}
 
 		$product = \BeltoftServices\Proxmox\Managed\ManagedCart::product();
-		$price   = null === $product ? '' : (string) \BeltoftServices\Currency::with_resource( $r, static fn() => wp_strip_all_tags( wc_price( (float) wc_get_price_to_display( $product ) ) ), '' );
+		// The price the way the site writes it ("299 kr. per month"): the picker's one helper.
+		$period = function_exists( 'wcs_get_subscription_period_strings' ) ? (string) wcs_get_subscription_period_strings( 1, 'month' ) : 'month';
+		$price  = null === $product ? '' : (string) \BeltoftServices\Currency::with_resource( $r, static fn() => ServerPicker::price_text( (float) wc_get_price_excluding_tax( $product ), $period, $product ), '' );
 
-		/* translators: %s: monthly price such as 299 kr. */
-		return array( 'active' => false, 'add_url' => $url, 'add_price' => '' === $price ? '' : sprintf( __( '%s / month', 'beltoft-services' ), $price ) );
+		return array( 'active' => false, 'add_url' => $url, 'add_price' => $price );
 	}
 
 	/**
@@ -481,24 +482,20 @@ final class Panels {
 	}
 
 	/**
-	 * " a month" for a subscription billed every month, and likewise for the other periods; '' for other intervals.
+	 * " per month" for a subscription billed every month, and likewise for the other periods; '' for other intervals. The words are the
+	 * site's ("per month", "pr. måned"): the picker writes the period the same way.
 	 *
 	 * @param \WC_Product $product Subscription product.
 	 */
 	public static function per( \WC_Product $product ): string {
-		if ( ! class_exists( '\\WC_Subscriptions_Product' ) || 1 !== (int) \WC_Subscriptions_Product::get_interval( $product ) ) {
+		if ( ! class_exists( '\\WC_Subscriptions_Product' ) || ! function_exists( 'wcs_get_subscription_period_strings' ) || 1 !== (int) \WC_Subscriptions_Product::get_interval( $product ) ) {
 			return '';
 		}
 
-		$labels = array(
-			'day'   => __( 'a day', 'beltoft-services' ),
-			'week'  => __( 'a week', 'beltoft-services' ),
-			'month' => __( 'a month', 'beltoft-services' ),
-			'year'  => __( 'a year', 'beltoft-services' ),
-		);
-		$period = (string) \WC_Subscriptions_Product::get_period( $product );
+		$period = wcs_get_subscription_period_strings( 1, (string) \WC_Subscriptions_Product::get_period( $product ) );
 
-		return isset( $labels[ $period ] ) ? ' ' . $labels[ $period ] : '';
+		/* translators: %s: period such as month */
+		return ! is_string( $period ) || '' === $period ? '' : ' ' . sprintf( __( 'per %s', 'beltoft-services' ), $period );
 	}
 
 	/**
@@ -648,9 +645,7 @@ final class Panels {
 			__( 'IPv6 address', 'beltoft-services' )  => self::ip6( $r ),
 			__( 'Ownership tag', 'beltoft-services' ) => Ownership::tag( $r ),
 			__( 'Power', 'beltoft-services' )         => null === $status ? '' : (string) $status['power'],
-			__( 'Size', 'beltoft-services' )          => sprintf(
-				/* translators: 1: number of vCPUs, 2: memory in MB, 3: disk in GB */
-				__( '%1$d vCPU, %2$d MB RAM, %3$d GB disk', 'beltoft-services' ),
+			__( 'Size', 'beltoft-services' )          => ServerPicker::plan_line(
 				(int) ( ( (array) $r->get( 'plan' ) )['cores'] ?? 0 ),
 				(int) ( ( (array) $r->get( 'plan' ) )['memory_mb'] ?? 0 ),
 				self::disk_gb( $r )

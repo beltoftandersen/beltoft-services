@@ -447,6 +447,19 @@ final class ServerPicker {
 	}
 
 	/**
+	 * The size of a server as one line, the way the site writes it: "1 vCPU, 4 GB RAM, 40 GB disk". The account pages, the emails and the
+	 * dashboard all use it.
+	 *
+	 * @param int $cores     Cores.
+	 * @param int $memory_mb Memory in MB.
+	 * @param int $disk_gb   Disk in GB.
+	 */
+	public static function plan_line( int $cores, int $memory_mb, int $disk_gb ): string {
+		/* translators: 1: number of vCPUs, 2: the memory, such as 4 GB RAM, 3: disk in GB */
+		return sprintf( __( '%1$d vCPU, %2$s, %3$d GB disk', 'beltoft-services' ), $cores, self::memory( $memory_mb ), $disk_gb );
+	}
+
+	/**
 	 * A price as plain text, with what it is per: "€4.00 per month excluding VAT".
 	 *
 	 * @param float  $amount Amount excluding tax.
@@ -677,7 +690,7 @@ final class ServerPicker {
 	 */
 	public static function price_span( float $price, string $period, ?\WC_Product $tax, string $context ): string {
 		$html = TaxNote::html(
-			static fn( string $display = '' ): string => '<b>' . wp_kses_post( wc_price( TaxNote::figure( $price, $tax ) ) ) . '</b> <span>' . esc_html( self::per( $period, $tax ) ) . '</span>',
+			static fn( string $display = '' ): string => '<b>' . wp_kses_post( wc_price( TaxNote::figure( $price, $tax ), array( 'decimals' => TaxNote::decimals_for( TaxNote::figure( $price, $tax ) ) ) ) ) . '</b> <span>' . esc_html( self::per( $period, $tax ) ) . '</span>',
 			$context
 		);
 

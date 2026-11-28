@@ -246,7 +246,7 @@ class ProxmoxEmailsTest extends TestCase {
 		$this->assertStringContainsString( $ip, $message );
 		$this->assertStringContainsString( 'ssh root@' . $ip, $message );
 		$this->assertStringContainsString( 'Debian 12', $message );
-		$this->assertStringContainsString( '2 vCPU, 4096 MB RAM, 30 GB disk', $message );
+		$this->assertStringContainsString( '2 vCPU, 4 GB RAM, 30 GB disk', $message );
 		$this->assertStringContainsString( 'Shown once in your account, within 7 days', $message );
 
 		$this->assertSecretFree( $message, $r );

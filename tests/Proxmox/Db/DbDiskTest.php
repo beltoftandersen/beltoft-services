@@ -502,8 +502,8 @@ class DbDiskTest extends TestCase {
 		$this->assertSame( array( 0, 50, 100, 250 ), array_keys( DbDisk::ladder( $v['e0-0'] ) ) );
 		$this->assertSame( array( 0, 50, 100, 250 ), array_keys( DbDisk::ladder( $v['e100-0'] ) ) );
 
-		$this->assertStringContainsString( '4.00', DbDisk::price_label( $v['e0-0'], $v['e50-0'] ) );
-		$this->assertStringContainsString( '8.00', DbDisk::price_label( $v['e0-0'], $v['e100-0'] ) );
+		$this->assertStringContainsString( '+$4', DbDisk::price_label( $v['e0-0'], $v['e50-0'] ) );
+		$this->assertStringContainsString( '+$8', DbDisk::price_label( $v['e0-0'], $v['e100-0'] ) );
 	}
 
 	public function test_a_step_that_is_not_published_or_has_no_price_is_not_on_the_ladder(): void {
@@ -941,7 +941,7 @@ class DbDiskTest extends TestCase {
 		$this->assertFalse( $view['storage']['growing'] );
 		$this->assertCount( 2, $view['storage']['options'], 'Only strictly larger steps.' );
 		$this->assertSame( array( 120, 270 ), array_column( $view['storage']['options'], 'total' ) );
-		$this->assertStringContainsString( '4.00', $view['storage']['options'][0]['price'], '100 GB costs 4 more than 50 GB.' );
+		$this->assertStringContainsString( '+$4', $view['storage']['options'][0]['price'], '100 GB costs 4 more than 50 GB.' );
 
 		$args = array();
 		wp_parse_str( (string) wp_parse_url( $view['storage']['options'][0]['url'], PHP_URL_QUERY ), $args );

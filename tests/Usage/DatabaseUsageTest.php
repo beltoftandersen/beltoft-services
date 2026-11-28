@@ -290,7 +290,7 @@ class DatabaseUsageTest extends UsageTestCase {
 
 		$html = $this->picker_page();
 
-		$this->assertStringContainsString( '25.00</span></b> <span>excluding VAT</span>', $html );
+		$this->assertStringContainsString( '25</span></b> <span>excluding VAT</span>', $html );
 		$this->assertStringNotContainsString( 'max per month', $html );
 
 		remove_all_filters( 'beltoft_services_db_picker_products' );

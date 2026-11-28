@@ -77,7 +77,7 @@ final class AppLicenceCartTest extends PaidAppCase {
 		$this->assertSame( 'Basic', $tiers['basic']['label'], 'The variation name when no tier name is set.' );
 		$this->assertSame( 'Professional', $tiers['pro']['label'] );
 		$this->assertStringContainsString( '12', $tiers['pro']['price'] );
-		$this->assertStringContainsString( 'excl. VAT', $tiers['pro']['price'] );
+		$this->assertStringContainsString( 'per month excluding VAT', $tiers['pro']['price'] );
 		$this->assertSame( 10, $tiers['pro']['plan']['domains'], 'A tier carries the plan fields a vendor driver added.' );
 		$this->assertSame( 'docker', $tiers['pro']['plan']['app'] );
 
@@ -101,7 +101,7 @@ final class AppLicenceCartTest extends PaidAppCase {
 		$this->assertMatchesRegularExpression( '#<fieldset[^>]*data-app-tiers="docker"[^>]*hidden#', $html, 'The tiers are hidden until the app is chosen.' );
 		$this->assertStringContainsString( 'name="' . AppField::POST_TIER . '" value="basic"', $html );
 		$this->assertStringContainsString( 'name="' . AppField::POST_TIER . '" value="pro"', $html );
-		$this->assertStringContainsString( 'excl. VAT', $html );
+		$this->assertStringContainsString( 'per month excluding VAT', $html );
 		$this->assertStringNotContainsString( 'data-app-tiers="wordpress"', $html );
 	}
 

@@ -117,7 +117,7 @@ class BackupsSwitchTest extends BackupTestCase {
 		$this->assertNotEmpty( $args['_wcsnonce'] );
 		$this->assertNotFalse( wp_verify_nonce( $args['_wcsnonce'], 'wcs_switch_request' ) );
 
-		$this->assertMatchesRegularExpression( '#Price: \+[^<]*2\.00#', $html, 'The price difference is beside the link, not on it.' );
+		$this->assertMatchesRegularExpression( '#Price: \+\D*2\D#', $html, 'The price difference is beside the link, not on it.' );
 		$this->assertDoesNotMatchRegularExpression( '#Buy daily backups \(#', $html, 'No price in the button.' );
 		$this->assertStringNotContainsString( 'Remove backups', $html );
 		$this->assertStringNotContainsString( 'data-action="restore"', $html );

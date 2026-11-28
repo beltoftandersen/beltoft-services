@@ -132,14 +132,14 @@ class PriceDisplayTest extends UsageTestCase {
 		$v = $this->monthly_vps();
 		$p = $v['m-None'];
 
-		$this->assertSame( '€10.00 per month excluding VAT', ServerPicker::price_text( 10.0, 'month' ) );
-		$this->assertSame( '€10.00 per month excluding VAT', ServerPicker::price_text( 10.0, 'month', $p ) );
-		$this->assertSame( '€10.00 excluding VAT', ServerPicker::price_text( 10.0, '', $p ) );
+		$this->assertSame( '€10 per month excluding VAT', ServerPicker::price_text( 10.0, 'month' ) );
+		$this->assertSame( '€10 per month excluding VAT', ServerPicker::price_text( 10.0, 'month', $p ) );
+		$this->assertSame( '€10 excluding VAT', ServerPicker::price_text( 10.0, '', $p ) );
 
 		$this->display( 'incl' );
 
 		$this->assertSame( '€12.50 per month including VAT', ServerPicker::price_text( 10.0, 'month', $p ) );
-		$this->assertSame( '€10.00 per month excluding VAT', ServerPicker::price_text( 10.0, 'month' ) );
+		$this->assertSame( '€10 per month excluding VAT', ServerPicker::price_text( 10.0, 'month' ) );
 		$this->assertSame( $p->get_id(), ServerPicker::tax_of( array( 'variation_id' => $p->get_id() ) )->get_id() );
 		$this->assertNull( ServerPicker::tax_of( array() ) );
 	}
@@ -174,7 +174,7 @@ class PriceDisplayTest extends UsageTestCase {
 	public function test_a_backups_price_difference_is_plain_text_in_the_display(): void {
 		$v = $this->monthly_vps();
 
-		$this->assertSame( '+€3.00', Backups::price_difference( $v['m-None'], $v['m-Daily'] ) );
+		$this->assertSame( '+€3', Backups::price_difference( $v['m-None'], $v['m-Daily'] ) );
 		$this->display( 'incl' );
 		$this->assertSame( '+€3.75', Backups::price_difference( $v['m-None'], $v['m-Daily'] ) );
 	}
@@ -255,7 +255,7 @@ class PriceDisplayTest extends UsageTestCase {
 		$call = new \ReflectionMethod( \BeltoftServices\Proxmox\Db\DbPicker::class, 'summary' );
 		$call->setAccessible( true );
 
-		$this->assertSame( 'Small: €25.00 per month excluding VAT', $call->invoke( null, $plan ) );
+		$this->assertSame( 'Small: €25 per month excluding VAT', $call->invoke( null, $plan ) );
 
 		$this->display( 'incl' );
 		$this->assertSame( 'Small: €31.25 per month including VAT', $call->invoke( null, $plan ) );

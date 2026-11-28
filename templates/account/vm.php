@@ -146,15 +146,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 				<dt><?php esc_html_e( 'Plan', 'beltoft-services' ); ?></dt>
 				<dd>
 					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: number of vCPUs, 2: memory in MB, 3: disk in GB */
-							__( '%1$d vCPU, %2$d MB RAM, %3$d GB disk', 'beltoft-services' ),
-							(int) $plan['cores'],
-							(int) $plan['memory_mb'],
-							(int) $plan['disk_gb']
-						)
-					);
+					echo esc_html( \BeltoftServices\Proxmox\Vm\ServerPicker::plan_line( (int) $plan['cores'], (int) $plan['memory_mb'], (int) $plan['disk_gb'] ) );
 					?>
 				</dd>
 			</div>
@@ -183,15 +175,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 			<dt><?php esc_html_e( 'Plan', 'beltoft-services' ); ?></dt>
 			<dd>
 				<?php
-				echo esc_html(
-					sprintf(
-						/* translators: 1: number of vCPUs, 2: memory in MB, 3: disk in GB */
-						__( '%1$d vCPU, %2$d MB RAM, %3$d GB disk', 'beltoft-services' ),
-						(int) $plan['cores'],
-						(int) $plan['memory_mb'],
-						(int) $plan['disk_gb']
-					)
-				);
+				echo esc_html( \BeltoftServices\Proxmox\Vm\ServerPicker::plan_line( (int) $plan['cores'], (int) $plan['memory_mb'], (int) $plan['disk_gb'] ) );
 				?>
 			</dd>
 			<?php if ( ! empty( $plan['net_mbit'] ) ) : ?>
