@@ -103,7 +103,7 @@ final class Summary {
 		$product = $product instanceof \WC_Product ? $product : null;
 
 		/* translators: %s: price per hour such as €0.0829 */
-		return TaxNote::in_cart( static fn() => esc_html( sprintf( __( '%s / hour', 'beltoft-services' ), Rates::money( $rates['hourly'], 4, '', $product ) ) ) );
+		return TaxNote::in_cart( static fn() => esc_html( sprintf( __( '%s per hour', 'beltoft-services' ), Rates::money( $rates['hourly'], 4, '', $product ) ) ) );
 	}
 
 	/**
@@ -151,7 +151,7 @@ final class Summary {
 	 */
 	private static function cap_text( float $cap, ?\WC_Product $tax = null ): string {
 		/* translators: %s: monthly cap such as €55 */
-		return esc_html( sprintf( __( 'max %s / month', 'beltoft-services' ), Rates::cap_money( $cap, $tax ) ) );
+		return esc_html( sprintf( __( 'max %s per month', 'beltoft-services' ), Rates::cap_money( $cap, $tax ) ) );
 	}
 
 	/**
@@ -162,7 +162,7 @@ final class Summary {
 	 */
 	private static function rate_and_cap( array $rates, ?\WC_Product $tax = null ): string {
 		/* translators: 1: price per hour such as €0.0829, 2: monthly cap such as €55 */
-		return esc_html( sprintf( __( '%1$s / hour, max %2$s / month', 'beltoft-services' ), Rates::money( $rates['hourly'], 4, '', $tax ), Rates::cap_money( $rates['cap'], $tax ) ) );
+		return esc_html( sprintf( __( '%1$s per hour, max %2$s per month', 'beltoft-services' ), Rates::money( $rates['hourly'], 4, '', $tax ), Rates::cap_money( $rates['cap'], $tax ) ) );
 	}
 
 	/**

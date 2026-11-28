@@ -112,8 +112,8 @@ final class PurchaseDbTest extends UsageTestCase {
 		$this->assertStringContainsString( 'postgres 18', $text );
 		$this->assertStringContainsString( 'Extra storage: 50 GB', $text );
 		$this->assertStringContainsString( 'Public IPv4 address: no', $text );
-		$this->assertStringContainsString( '€45 / month', $text );
-		$this->assertStringContainsString( '+€4 / month', $text );
+		$this->assertStringContainsString( '€45 per month', $text );
+		$this->assertStringContainsString( '+€4 per month', $text );
 		$this->assertStringContainsString( 'Max per month: €49 (excluding VAT)', $text );
 		$this->assertStringContainsString( '€0.0671 per hour', $text );
 		$this->assertStringContainsString( 'Nothing is charged now', $text );
@@ -262,7 +262,7 @@ final class PurchaseDbTest extends UsageTestCase {
 
 		$first = $this->json( $this->tool( 'order_database', $args, $token ) );
 		$this->assertStringContainsString( 'Public IPv4 address: yes', $first['summary'] );
-		$this->assertStringContainsString( '+€2.04 / month', $first['summary'] );
+		$this->assertStringContainsString( '+€2.04 per month', $first['summary'] );
 		$done = $this->json( $this->tool( 'order_database', $args + array( 'confirm' => $first['confirm'] ), $token ) );
 
 		$this->assertTrue( $done['ordered'], wp_json_encode( $done ) );

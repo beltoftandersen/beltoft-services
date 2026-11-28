@@ -95,11 +95,19 @@ class PriorityTest extends TestCase {
 		$this->assertNull( Priority::offer( $user ), 'No product sells it: no section.' );
 
 		$product = $this->service_product( PriorityDriver::ID, array(), array( 'slug' => 'prio-offer' ) );
-		$offer   = Priority::offer( $user );
+		$sub = new \WC_Product_Subscription( $product->get_id() );
+		$sub->update_meta_data( '_subscription_price', '10' );
+		$sub->update_meta_data( '_subscription_period', 'month' );
+		$sub->update_meta_data( '_subscription_period_interval', '1' );
+		$sub->save();
+		$offer = Priority::offer( $user );
 
 		$this->assertFalse( $offer['active'] );
 		$this->assertStringContainsString( 'add-to-cart=' . $product->get_id(), $offer['url'] );
 		$this->assertNotSame( '', $offer['price'] );
+		$this->assertStringContainsString( 'per month', $offer['price'], 'The price is written the way the website writes it.' );
+		$this->assertStringNotContainsString( '/ month', $offer['price'] );
+		$this->assertDoesNotMatchRegularExpression( '/[.,]00/', $offer['price'] );
 
 		$html = \BeltoftServices\Account\Overview::section( 'support' );
 		$this->assertStringContainsString( 'Buy priority support', $html );

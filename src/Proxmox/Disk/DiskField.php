@@ -122,7 +122,7 @@ final class DiskField {
 	}
 
 	/**
-	 * The text of one size in the select: "10 GB: +€4 per month incl. VAT, billed by the hour" (pay as you go) or "10 GB: €5.00 / month excl. VAT".
+	 * The text of one size in the select: "10 GB: +€4 per month incl. VAT, billed by the hour" (pay as you go) or "10 GB: €5 per month excluding VAT".
 	 * The figure is in the shop's tax display and the words say which.
 	 *
 	 * @param int                   $gb        Size.
@@ -136,11 +136,11 @@ final class DiskField {
 			return sprintf( '%d GB: %s %s', $gb, Rates::plus_per_month( (float) ( $rates['cap'] ?? 0 ), $variation ), 'incl' === \BeltoftServices\Billing\TaxNote::display() ? __( 'incl. VAT, billed by the hour', 'beltoft-services' ) : __( 'excl. VAT, billed by the hour', 'beltoft-services' ) );
 		}
 
-		$period = class_exists( '\\WC_Subscriptions_Product' ) && \WC_Subscriptions_Product::is_subscription( $variation )
-			? ' / ' . (string) wcs_get_subscription_period_strings( max( 1, (int) \WC_Subscriptions_Product::get_interval( $variation ) ), (string) \WC_Subscriptions_Product::get_period( $variation ) )
+		$period = class_exists( '\\WC_Subscriptions_Product' ) && function_exists( 'wcs_get_subscription_period_strings' ) && \WC_Subscriptions_Product::is_subscription( $variation )
+			? (string) wcs_get_subscription_period_strings( max( 1, (int) \WC_Subscriptions_Product::get_interval( $variation ) ), (string) \WC_Subscriptions_Product::get_period( $variation ) )
 			: '';
 
-		return rtrim( sprintf( '%d GB: %s%s %s', $gb, \BeltoftServices\Billing\TaxNote::text( (float) wc_get_price_excluding_tax( $variation ), null, $variation, '', false ), $period, \BeltoftServices\Billing\TaxNote::pick( $variation, __( 'excl. VAT', 'beltoft-services' ), __( 'incl. VAT', 'beltoft-services' ), '' ) ) );
+		return sprintf( '%d GB: %s', $gb, \BeltoftServices\Proxmox\Vm\ServerPicker::price_text( (float) wc_get_price_excluding_tax( $variation ), $period, $variation ) );
 	}
 
 	public static function assets(): void {

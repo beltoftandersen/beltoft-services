@@ -191,7 +191,7 @@ class PriceDisplayInclTest extends UsageTestCase {
 
 		$text = Backups::price_difference( $v['u-None'], $v['u-Daily'] );
 
-		$this->assertStringContainsString( ' / hour', $text );
+		$this->assertStringContainsString( ' per hour', $text );
 		$this->assertStringStartsWith( '+€0.', $text );
 		$excl = ( function () use ( $v ) {
 			$this->display( 'excl' );
@@ -207,8 +207,8 @@ class PriceDisplayInclTest extends UsageTestCase {
 		$blocks = Breakdown::blocks( $v['u-None'], $parts, 'Server' );
 
 		// 16.5 gives 20.625 (20.63) and 3.3 gives 4.125 (4.13): the maximum is their sum, 24.76, so the rows add up to it.
-		$this->assertStringContainsString( '€20.63 / month', $blocks[1] );
-		$this->assertStringContainsString( '+€4.13 / month', $blocks[1] );
+		$this->assertStringContainsString( '€20.63 per month', $blocks[1] );
+		$this->assertStringContainsString( '+€4.13 per month', $blocks[1] );
 		$this->assertStringContainsString( '€24.76', $blocks[1] );
 		$this->assertStringContainsString( '€0.0339', $blocks[1] );
 	}
@@ -217,7 +217,7 @@ class PriceDisplayInclTest extends UsageTestCase {
 		$v = $this->usage_product() + $this->monthly_vps();
 
 		$this->assertStringContainsString( 'GB: €', DiskField::size_label( 10, $v['m-None'], false ) );
-		$this->assertStringEndsWith( 'incl. VAT', DiskField::size_label( 10, $v['m-None'], false ) );
+		$this->assertStringEndsWith( 'including VAT', DiskField::size_label( 10, $v['m-None'], false ) );
 		$this->assertStringEndsWith( 'incl. VAT, billed by the hour', DiskField::size_label( 10, $v['u-None'], true ) );
 		$this->assertSame( '€18.75', Panels::price_text( $v['m-None'] ) );
 

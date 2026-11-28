@@ -94,7 +94,7 @@ final class PriorityField {
 			self::NONCE,
 			array() !== self::keys(),
 			/* translators: %s: the monthly price, such as 49 kr. */
-			sprintf( __( 'Priority support, %s a month', 'beltoft-services' ), $price ),
+			sprintf( __( 'Priority support, %s per month', 'beltoft-services' ), $price ),
 			__( 'An answer within 4 hours, from 8 to 22 every day, weekends included. Covers every service on your account.', 'beltoft-services' )
 		);
 

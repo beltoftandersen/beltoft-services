@@ -182,7 +182,7 @@ final class PricingTest extends UsageTestCase {
 		$this->assertSame( round( $parts['hourly'], 4 ), $quote['hourly'] );
 		$this->assertSame( '€49', $quote['max_per_month_text'] );
 		$this->assertEquals( array( 45.0, 4.0 ), array_column( $quote['lines'], 'per_month' ) );
-		$this->assertSame( array( '€45 / month', '+€4 / month' ), array_column( $quote['lines'], 'text' ) );
+		$this->assertSame( array( '€45 per month', '+€4 per month' ), array_column( $quote['lines'], 'text' ) );
 		$this->assertTrue( $quote['excl_vat'] );
 		$this->assertSame( 'database', $quote['kind'] );
 	}

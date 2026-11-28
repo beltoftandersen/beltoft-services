@@ -335,7 +335,7 @@ class CatalogTest extends UsageTestCase {
 	}
 
 	public function test_the_backups_price_in_pay_as_you_go_is_per_hour(): void {
-		$this->assertSame( "+\u{20AC}0.0045 / hour", \BeltoftServices\Proxmox\Backup\Backups::price_difference( $this->v['u-None'], $this->v['u-Daily'] ) );
+		$this->assertSame( "+\u{20AC}0.0045 per hour", \BeltoftServices\Proxmox\Backup\Backups::price_difference( $this->v['u-None'], $this->v['u-Daily'] ) );
 	}
 
 	public function test_the_checkout_has_no_billing_field_any_more(): void {
