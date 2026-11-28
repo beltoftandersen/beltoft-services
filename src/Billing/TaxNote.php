@@ -107,19 +107,28 @@ final class TaxNote {
 	}
 
 	/**
+	 * The decimals of a price written for people, the one rule of the site: a whole amount has none ("299 kr."), any other has the shop's
+	 * decimals ("15,20 kr."). Prices of the picker, the account panels and the dashboard use it, so they cannot differ.
+	 *
+	 * @param float $amount Amount as shown.
+	 */
+	public static function decimals_for( float $amount ): int {
+		return abs( $amount - round( $amount ) ) < 0.005 ? 0 : wc_get_price_decimals();
+	}
+
+	/**
 	 * An amount as plain text, the way the shop shows prices ("€16.50", "€0.0226"): wc_price() without its markup. No tax is added.
 	 *
 	 * @param float    $amount   Amount.
-	 * @param int|null $decimals Decimals, null for the shop's price decimals.
+	 * @param int|null $decimals Decimals, null for the site's way (none for a whole amount, else the shop's decimals).
 	 * @param string   $currency Currency code, '' for the current one.
 	 * @param bool     $nbsp     Spaces in it become non-breaking, so an amount never wraps inside (Rates::money() does; some labels never did).
 	 */
 	public static function plain( float $amount, ?int $decimals = 2, string $currency = '', bool $nbsp = true ): string {
 		$args = array();
 
-		if ( null !== $decimals ) {
-			$args['decimals'] = $decimals;
-		}
+		// null: the way the site writes a price for people (see decimals_for()).
+		$args['decimals'] = null === $decimals ? self::decimals_for( $amount ) : $decimals;
 
 		if ( '' !== $currency ) {
 			$args['currency'] = $currency;

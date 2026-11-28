@@ -237,7 +237,7 @@ final class Rates {
 	 * @param float $shown Amount as shown.
 	 */
 	public static function cap_shown( float $shown ): string {
-		return TaxNote::plain( $shown, abs( $shown - round( $shown ) ) < 0.005 ? 0 : 2 );
+		return TaxNote::plain( $shown, TaxNote::decimals_for( $shown ) );
 	}
 
 	/**

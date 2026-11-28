@@ -273,9 +273,7 @@ final class EmailDetails {
 			$details[ __( 'Operating system', 'beltoft-services' ) ] = (string) $list[ $chosen ];
 		}
 
-		$details[ __( 'Size', 'beltoft-services' ) ] = sprintf(
-			/* translators: 1: number of vCPUs, 2: memory in MB, 3: disk in GB */
-			__( '%1$d vCPU, %2$d MB RAM, %3$d GB disk', 'beltoft-services' ),
+		$details[ __( 'Size', 'beltoft-services' ) ] = ServerPicker::plan_line(
 			(int) ( $plan['cores'] ?? 0 ),
 			(int) ( $plan['memory_mb'] ?? 0 ),
 			Panels::disk_gb( $r )

@@ -160,4 +160,26 @@ class V2PanesTest extends MonitoringTestCase {
 
 		$this->assertSame( null !== $panel, isset( $panes['backups'] ) );
 	}
+
+	public function test_the_danish_server_data_has_the_danish_words_of_the_plugin_and_no_managed(): void {
+		$r = $this->server();
+		// The test site has no Danish language pack, so the locale is set for the whole request and the plugin's words are stood in for.
+		add_filter( 'locale', static fn() => 'da_DK' );
+		$words = array( 'Managed' => 'Administreret', 'Buy Managed' => 'K\u{f8}b Administreret' );
+		add_filter(
+			'gettext',
+			static fn( $text, $original, $domain ) => 'beltoft-services' === $domain && 'da_DK' === get_locale() && isset( $words[ $original ] ) ? $words[ $original ] : $text,
+			10,
+			3
+		);
+		wp_set_current_user( (int) $r->license()['user_id'] );
+		$data = Router::answer( (int) $r->license()['user_id'], 'servers/' . Slugs::value( $r->license() ), 'da' )['body']['data'];
+
+		$this->assertSame( 'Administreret', $data['t']['managed'], 'The words are made in the page language (Lang::with), from the plugin msgid.' );
+		$this->assertSame( 'K\u{f8}b Administreret', $data['t']['buyManaged'] );
+		$this->assertNotContains( 'Managed', $data['t'] );
+		$this->assertStringNotContainsString( 'Managed', wp_json_encode( $data['panes'] ) );
+		remove_all_filters( 'locale' );
+		remove_all_filters( 'gettext' );
+	}
 }

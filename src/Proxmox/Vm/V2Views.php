@@ -258,13 +258,7 @@ final class V2Views implements View {
 			'ip'        => false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ? $ip : '',
 			'ip6'       => Panels::ip6( $r ),
 			'ssh_user'  => Provision::LOGIN_USER,
-			'plan'      => sprintf(
-				/* translators: 1: number of vCPUs, 2: the memory, such as 4 GB RAM, 3: disk in GB */
-				__( '%1$d vCPU, %2$s, %3$d GB disk', 'beltoft-services' ),
-				(int) ( $plan['cores'] ?? 0 ),
-				ServerPicker::memory( (int) ( $plan['memory_mb'] ?? 0 ) ),
-				Panels::disk_gb( $r )
-			),
+			'plan'      => ServerPicker::plan_line( (int) ( $plan['cores'] ?? 0 ), (int) ( $plan['memory_mb'] ?? 0 ), Panels::disk_gb( $r ) ),
 			'plan_name' => (string) ( \BeltoftLicenses\Account\View::product_name( $license ) ),
 			'network'   => $net > 0 ? Panels::speed_label( $net ) : '',
 			'system'    => Servers::os_label( $r ),

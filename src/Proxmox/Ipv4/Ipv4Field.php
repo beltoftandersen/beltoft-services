@@ -92,7 +92,7 @@ final class Ipv4Field {
 		}
 
 		$product = Ipv4Cart::product( Ipv4Cart::cart_parent_usage() );
-		$price   = $product instanceof \WC_Product_Variation && Rates::is_usage( $product ) ? Rates::addon_terms( $product ) : ( $product instanceof \WC_Product_Variation ? Panels::price_text( $product ) : ( $product ? wp_strip_all_tags( wc_price( (float) wc_get_price_to_display( $product ) ) ) . Panels::per( $product ) : '' ) );
+		$price   = $product instanceof \WC_Product_Variation && Rates::is_usage( $product ) ? Rates::addon_terms( $product ) : ( $product instanceof \WC_Product_Variation ? Panels::price_text( $product ) : ( $product ? \BeltoftServices\Billing\TaxNote::plain( (float) wc_get_price_to_display( $product ), null, '', false ) . Panels::per( $product ) : '' ) );
 		$chosen  = self::chosen();
 		$free    = IpPool::available_for_addon() > 0 || $chosen > 0;
 		if ( $target['box'] ) {
