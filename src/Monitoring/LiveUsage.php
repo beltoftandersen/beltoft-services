@@ -51,6 +51,31 @@ final class LiveUsage {
 	}
 
 	/**
+	 * What usage-live.js reads (window.beltoftServicesUsage): the route, a REST nonce, the intervals and the strings.
+	 *
+	 * @param string|null $hint What the memory bar says when the guest cannot be read (default: the guest agent text of a server).
+	 * @return array<string, mixed>
+	 */
+	public static function config( ?string $hint = null ): array {
+		return array(
+			'url'      => esc_url_raw( rest_url( Routes::NAMESPACE . '/usage' ) ),
+			'nonce'    => wp_create_nonce( 'wp_rest' ),
+			'interval' => self::INTERVAL * 1000,
+			'slow'     => self::SLOW_INTERVAL * 1000,
+			'idle'     => self::IDLE_AFTER * 1000,
+			'strings'  => array(
+				/* translators: %d: seconds. */
+				'secondsAgo' => __( '%d s ago', 'beltoft-services' ),
+				/* translators: %d: minutes. */
+				'minutesAgo' => __( '%d min ago', 'beltoft-services' ),
+				/* translators: 1: memory in use in GB, 2: total memory in GB, 3: how long ago the reading was taken, such as "8 s ago". */
+				'line'       => __( '%1$s of %2$s GB, updated %3$s', 'beltoft-services' ),
+				'hint'       => $hint ?? GuestMemory::agent_hint(),
+			),
+		);
+	}
+
+	/**
 	 * Loads the script that keeps the bars current. Called where the bars are printed.
 	 *
 	 * @param string|null $hint What the memory bar says when the guest cannot be read (default: the guest agent text of a server).
@@ -61,26 +86,7 @@ final class LiveUsage {
 		}
 
 		wp_enqueue_script( self::HANDLE, plugins_url( 'assets/usage-live.js', BELTOFT_SERVICES_FILE ), array( \BeltoftServices\Status::API_HANDLE ), \BeltoftServices\Assets::version( 'assets/usage-live.js' ), true );
-		wp_localize_script(
-			self::HANDLE,
-			'beltoftServicesUsage',
-			array(
-				'url'      => esc_url_raw( rest_url( Routes::NAMESPACE . '/usage' ) ),
-				'nonce'    => wp_create_nonce( 'wp_rest' ),
-				'interval' => self::INTERVAL * 1000,
-				'slow'     => self::SLOW_INTERVAL * 1000,
-				'idle'     => self::IDLE_AFTER * 1000,
-				'strings'  => array(
-					/* translators: %d: seconds. */
-					'secondsAgo' => __( '%d s ago', 'beltoft-services' ),
-					/* translators: %d: minutes. */
-					'minutesAgo' => __( '%d min ago', 'beltoft-services' ),
-					/* translators: 1: memory in use in GB, 2: total memory in GB, 3: how long ago the reading was taken, such as "8 s ago". */
-					'line'       => __( '%1$s of %2$s GB, updated %3$s', 'beltoft-services' ),
-					'hint'       => $hint ?? GuestMemory::agent_hint(),
-				),
-			)
-		);
+		wp_localize_script( self::HANDLE, 'beltoftServicesUsage', self::config( $hint ) );
 	}
 
 	/**

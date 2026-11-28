@@ -1,0 +1,169 @@
+<?php
+/**
+ * The data route and the boot call of the v2 dashboard.
+ *
+ * @package BeltoftServices
+ */
+
+namespace BeltoftServices\Account\V2;
+
+use BeltoftServices\Api\Routes;
+use BeltoftServices\Monitoring\LiveUsage;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * GET beltoft-services/v1/v2/data/<route>?lang=da|en: logged-in customers only, WordPress cookie authentication with the wp_rest nonce
+ * (core refuses a cookie request without it), rate limited per customer. The customer is always the logged-in user.
+ *
+ * The boot is admin-ajax.php?action=beltoft_services_v2_boot&lang=&route=: the one place that hands out the nonce (cookie
+ * authentication works there without one), together with the first view so a page load makes one request.
+ */
+final class Api {
+
+	public const BOOT_ACTION = 'beltoft_services_v2_boot';
+
+	/**
+	 * The data call the page itself uses: the same answer as the REST route, through admin-ajax.php (which does not register every REST
+	 * route of every plugin first: about 100 ms less per call, measured on staging). A nonce of its own, handed out by the boot.
+	 */
+	public const DATA_ACTION = 'beltoft_services_v2_data';
+
+	public const NONCE = 'beltoft_services_v2';
+
+	/**
+	 * Requests per minute and customer to the data route.
+	 */
+	public const RATE_LIMIT = 60;
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_action( 'rest_api_init', array( __CLASS__, 'routes' ) );
+		add_action( 'wp_ajax_' . self::BOOT_ACTION, array( __CLASS__, 'boot' ) );
+		add_action( 'wp_ajax_nopriv_' . self::BOOT_ACTION, array( __CLASS__, 'boot_guest' ) );
+		add_action( 'wp_ajax_' . self::DATA_ACTION, array( __CLASS__, 'ajax_data' ) );
+		add_action( 'wp_ajax_nopriv_' . self::DATA_ACTION, array( __CLASS__, 'boot_guest' ) );
+	}
+
+	/**
+	 * The route.
+	 */
+	public static function routes(): void {
+		register_rest_route(
+			Routes::NAMESPACE,
+			'/v2/data(?:/(?P<route>[a-zA-Z0-9_/-]*))?',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'get' ),
+				'permission_callback' => 'is_user_logged_in',
+				'args'                => array(
+					'lang' => array( 'type' => 'string', 'required' => false ),
+				),
+			)
+		);
+	}
+
+	/**
+	 * GET v2/data/<route>.
+	 *
+	 * @param \WP_REST_Request $request Request.
+	 */
+	public static function get( \WP_REST_Request $request ): \WP_REST_Response {
+		$limited = Routes::limited( $request, self::RATE_LIMIT );
+
+		if ( $limited ) {
+			return $limited;
+		}
+
+		$lang = $request->get_param( 'lang' );
+
+		if ( null !== $lang && ! Lang::known( $lang ) ) {
+			return Routes::error( 'beltoft_services_v2_lang', __( 'This language is not available.', 'beltoft-services' ), 400 );
+		}
+
+		$answer   = Router::answer( get_current_user_id(), (string) $request->get_param( 'route' ), Lang::code( $lang ) );
+		$response = new \WP_REST_Response( $answer['body'], $answer['status'] );
+		$response->header( 'Cache-Control', 'private, no-store' );
+
+		return $response;
+	}
+
+	/**
+	 * The data call of the page: ?route=&lang=&n=<nonce>. 401 for a guest (boot_guest), 403 without a valid nonce, 429 over the limit.
+	 */
+	public static function ajax_data(): void {
+		nocache_headers();
+
+		if ( ! headers_sent() ) {
+			header( 'Cache-Control: private, no-store' );
+		}
+
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- The nonce is checked on the next line.
+		$nonce = isset( $_GET['n'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['n'] ) ) : '';
+
+		if ( ! wp_verify_nonce( $nonce, self::NONCE ) ) {
+			wp_send_json( array( 'code' => 'beltoft_services_v2_nonce', 'message' => __( 'Please reload the page.', 'beltoft-services' ) ), 403 );
+		}
+
+		if ( \BeltoftServices\RateLimit::exceeded( get_current_user_id(), 'v2-data', self::RATE_LIMIT, Routes::WINDOW ) ) {
+			wp_send_json( array( 'code' => 'beltoft_services_rate_limited', 'message' => __( 'Too many requests. Please wait a minute and try again.', 'beltoft-services' ) ), 429 );
+		}
+
+		if ( isset( $_GET['lang'] ) && ! Lang::known( wp_unslash( $_GET['lang'] ) ) ) {
+			wp_send_json( array( 'code' => 'beltoft_services_v2_lang', 'message' => __( 'This language is not available.', 'beltoft-services' ) ), 400 );
+		}
+
+		$route  = isset( $_GET['route'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['route'] ) ) : '';
+		$answer = Router::answer( get_current_user_id(), $route, Lang::code( isset( $_GET['lang'] ) ? wp_unslash( $_GET['lang'] ) : '' ) );
+		// phpcs:enable
+
+		wp_send_json( $answer['body'], $answer['status'] );
+	}
+
+	/**
+	 * The boot for a visitor who is not logged in: nothing but the status.
+	 */
+	public static function boot_guest(): void {
+		nocache_headers();
+		wp_send_json( array( 'code' => 'beltoft_services_v2_login', 'login' => wp_login_url( Lang::base_url( Lang::code( $_GET['lang'] ?? '' ) ) ) ), 401 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only, only a value from a fixed list is used.
+	}
+
+	/**
+	 * The boot: nonce, the customer's name, the live-bar config and the first view.
+	 */
+	public static function boot(): void {
+		nocache_headers();
+
+		if ( ! headers_sent() ) {
+			header( 'Cache-Control: private, no-store' );
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The boot only reads; it is the call that creates the nonce.
+		$lang  = Lang::code( $_GET['lang'] ?? '' );
+		$route = isset( $_GET['route'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['route'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$user  = wp_get_current_user();
+
+		$out = Lang::with(
+			$lang,
+			static function () use ( $user, $route, $lang ): array {
+				$first = Router::answer( (int) $user->ID, $route, $lang );
+
+				return array(
+					'build'  => Shell::build(),
+					'user'   => array( 'id' => (int) $user->ID, 'name' => $user->display_name ),
+					'nonce'  => wp_create_nonce( 'wp_rest' ),
+					'n'      => wp_create_nonce( self::NONCE ),
+					'rest'   => esc_url_raw( rest_url( Routes::NAMESPACE . '/v2/data/' ) ),
+					'data'   => admin_url( 'admin-ajax.php?action=' . self::DATA_ACTION ),
+					'logout' => wp_logout_url( Lang::base_url( $lang ) ),
+					'usage'  => LiveUsage::config(),
+					'first'  => array( 'status' => $first['status'] ) + $first['body'],
+				);
+			}
+		);
+
+		wp_send_json( $out );
+	}
+}

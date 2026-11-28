@@ -5,7 +5,7 @@ namespace BeltoftServices\Tests;
 
 final class AccountCssScaleTest extends TestCase {
 	/** Sheets that only My Account pages load. */
-	private const FILES = array( 'account', 'app-tab', 'console', 'db', 'dns-claim', 'firewall', 'mail', 'metrics', 'network-tab', 'ssl' );
+	private const FILES = array( 'account', 'v2/v2', 'app-tab', 'console', 'db', 'dns-claim', 'firewall', 'mail', 'metrics', 'network-tab', 'ssl' );
 
 	/** @return array<string,string> */
 	private function sheets(): array {
@@ -52,6 +52,12 @@ final class AccountCssScaleTest extends TestCase {
 		$end    = strpos( $css, "\n}\n", $start ) + 3;
 		$this->assertSame( 0, $start > 0 ? preg_match_all( '/#[0-9a-fA-F]{3,8}\b/', substr( $css, 0, $start ) ) : 0, 'no colour before the token block' );
 		$sheets['account'] = substr( $css, $end );
+
+		// The v2 dashboard's sheet has its own token block (the v9 values behind the same variables); nothing before or after it.
+		$v2    = $sheets['v2/v2'];
+		$v2end = strpos( $v2, "\n}\n", strpos( $v2, ':root {' ) ) + 3;
+		$this->assertSame( 0, preg_match_all( '/#[0-9a-fA-F]{3,8}\b/', substr( $v2, 0, (int) strpos( $v2, ':root {' ) ) ), 'no colour before the v2 token block' );
+		$sheets['v2/v2'] = substr( $v2, $v2end );
 		$bad               = array();
 		foreach ( $sheets as $name => $body ) {
 			if ( preg_match_all( '/#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\(/', $body, $m ) ) {

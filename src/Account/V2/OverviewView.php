@@ -1,0 +1,183 @@
+<?php
+/**
+ * The Overview of the v2 dashboard.
+ *
+ * @package BeltoftServices
+ */
+
+namespace BeltoftServices\Account\V2;
+
+use BeltoftServices\Account\Overview;
+use BeltoftServices\Account\OverviewData;
+use BeltoftServices\Account\ServiceArea;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Plain values from OverviewData (the array the classic Overview prints), reshaped for the browser: no HTML, and the server rows
+ * without their live values. The sections are the classic ones; a section the customer has nothing in is an empty line. What this
+ * prototype leaves out: the order card, the activity list, priority support and the Pay as you go estimate (they stay in the
+ * current My Account, and the page says so with a link).
+ */
+final class OverviewView implements View {
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_filter(
+			'beltoft_services_v2_views',
+			static function ( $views ) {
+				$views   = is_array( $views ) ? $views : array();
+				$views[] = new self();
+
+				return $views;
+			},
+			5
+		);
+	}
+
+	/** @inheritDoc */
+	public function route( array $segments ): ?array {
+		return array() === $segments ? array( 'name' => 'overview', 'arg' => '' ) : null;
+	}
+
+	/** @inheritDoc */
+	public function allowed( int $user_id, string $name, string $arg ): bool {
+		return $user_id > 0 && $user_id === get_current_user_id();
+	}
+
+	/** @inheritDoc */
+	public function menu(): array {
+		return array( array( 'label' => __( 'Overview', 'beltoft-services' ), 'route' => '', 'order' => 10 ) );
+	}
+
+	/**
+	 * The customer's own values. OverviewData reads the logged-in user, so the call is refused for any other id.
+	 *
+	 * @inheritDoc
+	 */
+	public function build( int $user_id, string $name, string $arg ): ?array {
+		if ( $user_id !== get_current_user_id() ) {
+			return null;
+		}
+
+		OverviewData::reset();
+		$data = OverviewData::data();
+		$out  = array(
+			'attention' => array(),
+			'sections'  => array(),
+			'servers'   => array(),
+			'payment'   => null,
+			'welcome'   => $data['welcome'],
+		);
+
+		foreach ( (array) $data['attention'] as $item ) {
+			$out['attention'][] = array(
+				'tone'  => (string) $item['tone'],
+				'state' => (string) $item['state'],
+				'name'  => (string) $item['name'],
+				'sep'   => (string) ( $item['sep'] ?? '' ),
+				'text'  => (string) $item['text'],
+				'link'  => (string) $item['link'],
+				'label' => (string) $item['label'],
+			);
+		}
+
+		$limit = max( 1, (int) apply_filters( 'beltoft_services_overview_limit', Overview::LIMIT ) );
+
+		// The server rows come from a feature's view (the core names none): the registered views answer "servers_rows".
+		$out['servers'] = array_slice( (array) apply_filters( 'beltoft_services_v2_overview_servers', array(), $data['servers'] ), 0, $limit );
+		$out['server_count'] = count( (array) $data['servers'] );
+
+		$out['sections'][] = $this->section( 'domains', ServiceArea::by_key( 'domains' )->label(), ServiceArea::by_key( 'domains' )->empty_line(), ServiceArea::by_key( 'domains' )->all_label(), (string) $data['domains_url'], array_slice( array_map( array( $this, 'domain_row' ), (array) $data['domains'] ), 0, $limit ) );
+
+		foreach ( Overview::AREAS as $key => $area_key ) {
+			$area = ServiceArea::find( $area_key );
+
+			if ( ! $area ) {
+				continue;
+			}
+
+			$out['sections'][] = $this->section( $key, $area->label(), $area->empty_line(), $area->all_label(), (string) $data[ $key . '_url' ], array_slice( (array) $data[ $key ], 0, $limit ) );
+		}
+
+		if ( $data['licenses'] ) {
+			$out['sections'][] = $this->section( 'licenses', __( 'Licenses', 'beltoft-services' ), '', __( 'Manage', 'beltoft-services' ), (string) $data['licenses_url'], array_slice( (array) $data['licenses'], 0, $limit ) );
+		}
+
+		if ( $data['next_payment'] && $data['next_payment']['total'] > 0 ) {
+			$pay            = $data['next_payment'];
+			$out['payment'] = array(
+				'amount' => trim( html_entity_decode( wp_strip_all_tags( (string) $pay['amount'] ), ENT_QUOTES, 'UTF-8' ) ),
+				'date'   => (string) $pay['date'],
+				'time'   => (string) $pay['time'],
+				'covers' => (string) $pay['covers'],
+				'card'   => (string) $pay['card'],
+				'label'  => (string) $pay['label'],
+				'url'    => (string) $pay['url'],
+			);
+		}
+
+		return $out;
+	}
+
+	/** @inheritDoc */
+	public function live( int $user_id, string $name, string $arg, array $static ): array {
+		// The live values of the server rows, by resource id (a feature answers the filter; the core names none).
+		return array( 'servers' => (array) apply_filters( 'beltoft_services_v2_overview_live', array(), (array) ( $static['servers'] ?? array() ) ) );
+	}
+
+	/**
+	 * One section of rows.
+	 *
+	 * @param string                           $key     Key.
+	 * @param string                           $heading Heading.
+	 * @param string                           $empty   Empty line.
+	 * @param string                           $more    The link text.
+	 * @param string                           $url     The link.
+	 * @param array<int, array<string, mixed>> $rows    Rows.
+	 * @return array<string, mixed>
+	 */
+	private function section( string $key, string $heading, string $empty, string $more, string $url, array $rows ): array {
+		return array(
+			'key'     => $key,
+			'heading' => $heading,
+			'empty'   => $empty,
+			'more'    => $more,
+			'url'     => $url,
+			'rows'    => array_values(
+				array_map(
+					static fn( $row ) => array(
+						'name'   => (string) ( $row['name'] ?? '' ),
+						'sub'    => (string) ( $row['sub'] ?? '' ),
+						'state'  => (string) ( $row['state'] ?? '' ),
+						'tone'   => (string) ( $row['tone'] ?? '' ),
+						'renews' => (string) ( $row['renews'] ?? '' ),
+						'url'    => (string) ( $row['url'] ?? '' ),
+					),
+					$rows
+				)
+			),
+		);
+	}
+
+	/**
+	 * A domain row in the shape of the other sections.
+	 *
+	 * @param array<string, mixed> $row ServiceArea row.
+	 * @return array<string, mixed>
+	 */
+	private function domain_row( array $row ): array {
+		$sub = array_filter( array( (string) ( $row['details'] ?? '' ), (string) ( $row['extra'] ?? '' ) ), 'strlen' );
+
+		return array(
+			'name'   => (string) ( $row['name'] ?? '' ),
+			'sub'    => implode( ', ', $sub ),
+			'state'  => (string) ( $row['state'] ?? '' ),
+			'tone'   => (string) ( $row['tone'] ?? '' ),
+			'renews' => (string) ( $row['renews'] ?? '' ),
+			'url'    => (string) ( $row['url'] ?? '' ),
+		);
+	}
+}

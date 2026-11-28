@@ -1,0 +1,185 @@
+<?php
+/**
+ * The static frame of the v2 dashboard: the same page for everyone.
+ *
+ * @package BeltoftServices
+ */
+
+namespace BeltoftServices\Account\V2;
+
+use BeltoftServices\Assets;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * /da/min-konto-v2/ and /en/my-account-v2/ (and every address below them) answer with one small HTML document that holds a menu,
+ * a skeleton and the script. It holds nothing about the visitor: no name, no id, no nonce, no per-user URL. That is what lets the
+ * site's page cache keep it (the path is not on the cache's list of private paths, see the plan section 2a), and what the test
+ * pins by fetching it as different users. The script then asks Api::boot() who is there and for the first view.
+ *
+ * It is not linked from anywhere, carries noindex in a meta tag and a header, and sets no cookie.
+ */
+final class Shell {
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_action( 'template_redirect', array( __CLASS__, 'serve' ), 0 );
+	}
+
+	/**
+	 * The language and the route below the base for a request path, or null when the path is not the dashboard's.
+	 *
+	 * @param string $path Request path (no query).
+	 * @return array{lang: string, route: string}|null
+	 */
+	public static function match( string $path ): ?array {
+		foreach ( Lang::ALL as $code => $info ) {
+			if ( preg_match( '#^/' . $code . '/' . preg_quote( $info['base'], '#' ) . '(?:/(.*))?$#', $path, $m ) ) {
+				$route = trim( (string) ( $m[1] ?? '' ), '/' );
+
+				// Plain lower-case segments only, at most three: an address anyone can type must not make endless cache entries or reach other code.
+				if ( '' !== $route && ! preg_match( '#^[a-z0-9-]{1,80}(?:/[a-z0-9-]{1,80}){0,2}$#', $route ) ) {
+					return null;
+				}
+
+				return array( 'lang' => $code, 'route' => $route );
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * A build id: the plugin version and the files of the page. It is in the page and in the boot answer; a cached page of an older
+	 * build reloads itself once.
+	 */
+	public static function build(): string {
+		static $build = null;
+
+		if ( null === $build ) {
+			$build = substr( md5( BELTOFT_SERVICES_VERSION . Assets::version( 'assets/v2/app.js' ) . Assets::version( 'assets/v2/v2.css' ) . Assets::version( 'assets/account.css' ) ), 0, 10 );
+		}
+
+		return $build;
+	}
+
+	/**
+	 * Prints the page for a matching request and ends it.
+	 */
+	public static function serve(): void {
+		$path  = (string) wp_parse_url( (string) ( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Matched against a fixed pattern below.
+		$match = self::match( $path );
+
+		if ( ! $match || ! in_array( $_SERVER['REQUEST_METHOD'] ?? 'GET', array( 'GET', 'HEAD' ), true ) ) {
+			return;
+		}
+
+		// WordPress may already have decided "not found" for this path: take its headers back.
+		status_header( 200 );
+		header_remove( 'Cache-Control' );
+		header_remove( 'Expires' );
+		header_remove( 'Pragma' );
+		header_remove( 'Last-Modified' );
+		header( 'Content-Type: text/html; charset=utf-8' );
+		header( 'X-Robots-Tag: noindex, nofollow, noarchive' );
+
+		// The addresses the menu leads to are kept by the page cache like any public page (12 hours). A deeper address (a server's
+		// own page) holds the same bytes but is made of a customer's own slug: the page cache keeps it for a minute only, so typed
+		// addresses cannot fill it.
+		if ( ! in_array( $match['route'], array( '', 'servers' ), true ) ) {
+			header( 'X-Accel-Expires: 60' );
+		}
+
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- html() escapes every value it prints.
+		echo Lang::with( $match['lang'], static fn() => self::html( $match['lang'] ) );
+		exit;
+	}
+
+	/**
+	 * The document.
+	 *
+	 * @param string $code Language code.
+	 */
+	public static function html( string $code ): string {
+		$code    = Lang::code( $code );
+		$base    = Lang::base_url( $code );
+		$classic = Lang::classic_url( $code );
+		$fonts   = trailingslashit( (string) wp_upload_dir( null, false )['baseurl'] ) . 'fp9/';
+		$url     = static fn( string $file ): string => plugins_url( $file, BELTOFT_SERVICES_FILE );
+
+		// Registered here and printed by name, so only these four files are on the page whatever else is enqueued.
+		// A second call in one request (a test, a preview) prints the same page again.
+		wp_styles()->done  = array_diff( wp_styles()->done, array( 'beltoft-services-v2-account', 'beltoft-services-v2' ) );
+		wp_scripts()->done = array_diff( wp_scripts()->done, array( 'beltoft-services-v2-api', 'beltoft-services-v2-app' ) );
+		wp_register_style( 'beltoft-services-v2-account', $url( 'assets/account.css' ), array(), Assets::version( 'assets/account.css' ) );
+		wp_register_style( 'beltoft-services-v2', $url( 'assets/v2/v2.css' ), array( 'beltoft-services-v2-account' ), Assets::version( 'assets/v2/v2.css' ) );
+		wp_register_script( 'beltoft-services-v2-api', $url( 'assets/api.js' ), array(), Assets::version( 'assets/api.js' ), array( 'in_footer' => true ) );
+		wp_register_script( 'beltoft-services-v2-app', $url( 'assets/v2/app.js' ), array( 'beltoft-services-v2-api' ), Assets::version( 'assets/v2/app.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		$title   = __( 'My Account', 'beltoft-services' );
+		$strings = array(
+			'loading'  => __( 'Loading', 'beltoft-services' ),
+			'failed'   => __( 'This page could not be loaded.', 'beltoft-services' ),
+			'retry'    => __( 'Try again', 'beltoft-services' ),
+			'classic'  => __( 'Open the current My Account', 'beltoft-services' ),
+			'logout'   => __( 'Log out', 'beltoft-services' ),
+			'back'     => __( 'All servers', 'beltoft-services' ),
+			'empty'    => __( 'You have no servers yet.', 'beltoft-services' ),
+			'plan'     => __( 'Plan', 'beltoft-services' ),
+			'overview' => __( 'Overview', 'beltoft-services' ),
+			'servers'  => __( 'Servers', 'beltoft-services' ),
+			'billing'  => __( 'Billing', 'beltoft-services' ),
+			'billing_link' => __( 'Go to Billing', 'beltoft-services' ),
+			'next'     => __( 'Next payment', 'beltoft-services' ),
+			'due'      => __( 'Due', 'beltoft-services' ),
+			'covers'   => __( 'Covers', 'beltoft-services' ),
+			'more'     => __( 'More in the current My Account: activity, orders, billing and the other services.', 'beltoft-services' ),
+			'welcome'  => __( 'Welcome', 'beltoft-services' ),
+			'other_tab' => __( 'Open this tab in the current My Account', 'beltoft-services' ),
+		);
+
+		ob_start();
+		?>
+<!doctype html>
+<html lang="<?php echo esc_attr( $code ); ?>" data-build="<?php echo esc_attr( self::build() ); ?>" data-base="<?php echo esc_url( $base ); ?>" data-classic="<?php echo esc_url( $classic ); ?>" data-boot="<?php echo esc_url( admin_url( 'admin-ajax.php?action=' . Api::BOOT_ACTION ) ); ?>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="color-scheme" content="dark">
+<title><?php echo esc_html( $title ); ?></title>
+<link rel="preload" href="<?php echo esc_url( $fonts . 'Inter-400-latin.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url("<?php echo esc_url( $fonts . 'Inter-400-latin.woff2' ); ?>") format("woff2")}@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:200 800;font-display:swap;src:url("<?php echo esc_url( $fonts . 'PlusJakartaSans-500-latin.woff2' ); ?>") format("woff2")}</style>
+<?php wp_print_styles( array( 'beltoft-services-v2-account', 'beltoft-services-v2' ) ); ?>
+</head>
+<body class="bs-v2 woocommerce-account">
+<a class="bs-v2__skip" href="#bs-v2-main"><?php esc_html_e( 'Skip to content', 'beltoft-services' ); ?></a>
+<header class="bs-v2__bar">
+	<a class="bs-v2__brand" href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>">Beltoft</a>
+	<span class="bs-v2__who" id="bs-v2-who" hidden></span>
+</header>
+<div class="bs-v2__layout">
+	<nav class="bs-v2__rail" aria-label="<?php echo esc_attr( $title ); ?>">
+		<?php foreach ( Router::menu() as $item ) : ?>
+			<a href="<?php echo esc_url( $base . ( '' === $item['route'] ? '' : trailingslashit( $item['route'] ) ) ); ?>" data-v2 data-route="<?php echo esc_attr( $item['route'] ); ?>"><?php echo esc_html( $item['label'] ); ?></a>
+		<?php endforeach; ?>
+		<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
+	</nav>
+	<main class="bs-v2__main woocommerce-MyAccount-content" id="bs-v2-main" tabindex="-1" aria-live="polite" aria-busy="true">
+		<h1 class="bs-v2__title" id="bs-v2-title" tabindex="-1"></h1>
+		<div id="bs-v2-view">
+			<div class="bs-v2__skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+		</div>
+		<noscript><p><?php esc_html_e( 'This page needs JavaScript.', 'beltoft-services' ); ?> <a href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a></p></noscript>
+	</main>
+</div>
+<script type="application/json" id="bs-v2-strings"><?php echo wp_json_encode( $strings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON in a script block. ?></script>
+<?php wp_print_scripts( array( 'beltoft-services-v2-api', 'beltoft-services-v2-app' ) ); ?>
+</body>
+</html>
+		<?php
+
+		return (string) ob_get_clean();
+	}
+}
