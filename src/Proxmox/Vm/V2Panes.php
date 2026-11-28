@@ -649,6 +649,7 @@ final class V2Panes {
 			'revealStart'   => __( 'Showing the password…', 'beltoft-services' ),
 			'revealDone'    => __( 'The password is shown below, one time only. Copy it now.', 'beltoft-services' ),
 			'gone'          => __( 'The password has already been shown or is no longer available.', 'beltoft-services' ),
+			/* translators: %s: the word to type */
 			'typeConfirm'   => __( 'Type %s to confirm', 'beltoft-services' ),
 			'stepTitle'     => __( 'Enter the code we emailed you', 'beltoft-services' ),
 			/* translators: %s: the account email address with most of the name hidden. */

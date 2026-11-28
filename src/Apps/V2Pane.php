@@ -47,6 +47,7 @@ final class V2Pane {
 					'legend'      => __( 'App', 'beltoft-services' ),
 					'version'     => __( 'Version', 'beltoft-services' ),
 					'domain'      => __( 'Domain', 'beltoft-services' ),
+					/* translators: %s: existing app domain. */
 					'keepDomain'  => __( 'Keep %s', 'beltoft-services' ),
 					'keepRecord'  => __( 'The record stays as it is.', 'beltoft-services' ),
 					'useAnother'  => __( 'Use another domain', 'beltoft-services' ),
