@@ -39,3 +39,8 @@ body.bs-v2 { margin: 0; background: var(--v2-ground); color: var(--v2-text); fon
 	.bs-v2__rail { position: static; flex-direction: row; flex-wrap: wrap; gap: var(--v2-s1) var(--v2-s2); }
 	.bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: 0; border-top: 0; padding-top: var(--v2-s2); }
 }
+
+@media (max-width: 600px) {
+	.bs-v2__links { display: none; }
+	.bs-v2__bar { gap: var(--v2-s3); }
+}
