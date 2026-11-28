@@ -1,0 +1,367 @@
+/* The v2 dashboard's components, built once. Every view draws with these and nothing else: page header, tab bar, facts, stat with a live bar,
+ * data table (a list on a phone), action button with a busy state, danger button with an inline confirm, notice, empty state, skeleton,
+ * copyable value, modal, toast, field and line chart. The matching rules are in assets/v2/components.css (class names start with v2-).
+ *
+ * Every text is put in with textContent or setAttribute, never as HTML. Colours and sizes live in CSS tokens only; this file sets none.
+ * window.bsV2UI: { h, clear, ... }. No dependencies.
+ */
+( function () {
+	'use strict';
+
+	var doc = document;
+	var seq = 0;
+
+	/* h( 'a', { 'class': 'x', href: '/' }, [ child, 'text' ] ): an element. Text children are text nodes; null, false and undefined are skipped. */
+	function h( tag, attrs, children ) {
+		var el = doc.createElement( tag );
+		var key;
+		attrs = attrs || {};
+		for ( key in attrs ) {
+			if ( Object.prototype.hasOwnProperty.call( attrs, key ) && null !== attrs[ key ] && false !== attrs[ key ] && undefined !== attrs[ key ] ) {
+				el.setAttribute( key, true === attrs[ key ] ? '' : String( attrs[ key ] ) );
+			}
+		}
+		add( el, children );
+		return el;
+	}
+
+	function add( el, children ) {
+		( Array.isArray( children ) ? children : [ children ] ).forEach( function ( child ) {
+			if ( null === child || undefined === child || false === child ) { return; }
+			if ( Array.isArray( child ) ) { add( el, child ); return; }
+			el.appendChild( 'object' === typeof child ? child : doc.createTextNode( String( child ) ) );
+		} );
+		return el;
+	}
+
+	function clear( el ) { while ( el.firstChild ) { el.removeChild( el.firstChild ); } return el; }
+
+	function uid( prefix ) { seq += 1; return ( prefix || 'v2' ) + '-' + seq; }
+
+	// -- state word ---------------------------------------------------------------------------------------------
+
+	/* The state of a service: a dot and the word. tone: ok, busy, off, bad (the tones the classic lists use). */
+	function status( tone, text ) {
+		return h( 'span', { 'class': 'v2-status is-' + ( tone || 'off' ) }, [ h( 'i', { 'class': 'v2-status__dot', 'aria-hidden': 'true' } ), h( 'span', {}, [ text ] ) ] );
+	}
+
+	// -- page header --------------------------------------------------------------------------------------------
+
+	/* { back: {href,label,v2}, title, status: node, meta: [text], actions: [node] } */
+	function pageHeader( o ) {
+		var top = null;
+		if ( o.back ) { top = h( 'p', { 'class': 'v2-header__back' }, [ h( 'a', { href: o.back.href, 'data-v2': o.back.v2 ? true : null }, [ '‹ ' + o.back.label ] ) ] ); }
+		return h( 'header', { 'class': 'v2-header' }, [
+			top,
+			h( 'div', { 'class': 'v2-header__row' }, [
+				h( 'div', { 'class': 'v2-header__id' }, [
+					h( 'div', { 'class': 'v2-header__line' }, [ o.titleNode || h( 'h2', { 'class': 'v2-header__title' }, [ o.title ] ), o.status ] ),
+					o.meta && o.meta.length ? h( 'p', { 'class': 'v2-header__meta' }, o.meta.filter( Boolean ).map( function ( m, i ) { return h( 'span', {}, [ m ] ); } ) ) : null
+				] ),
+				o.actions && o.actions.length ? h( 'div', { 'class': 'v2-header__actions' }, o.actions ) : null
+			] )
+		] );
+	}
+
+	// -- tab bar ------------------------------------------------------------------------------------------------
+
+	/* tabs: [{ slug, title, href }]. An accessible tablist of links: arrow keys move the focus, Home and End jump, the current tab has
+	 * aria-current. onSelect( slug ) is called for a plain click (the view switches in the browser); links stay real addresses. */
+	function tabBar( label, tabs, active, onSelect ) {
+		var list = h( 'div', { 'class': 'v2-tabs__list', role: 'tablist', 'aria-label': label } );
+		tabs.forEach( function ( tab ) {
+			var on = tab.slug === active;
+			list.appendChild( h( 'a', { 'class': 'v2-tabs__tab', role: 'tab', id: 'v2-tab-' + tab.slug, href: tab.href, 'aria-selected': on ? 'true' : 'false', 'aria-current': on ? 'page' : null, 'aria-controls': 'v2-pane', tabindex: on ? '0' : '-1', 'data-tab': tab.slug }, [ tab.title ] ) );
+		} );
+		list.addEventListener( 'click', function ( event ) {
+			var link = event.target.closest ? event.target.closest( 'a[data-tab]' ) : null;
+			if ( ! link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button ) { return; }
+			event.preventDefault();
+			onSelect( link.getAttribute( 'data-tab' ) );
+		} );
+		list.addEventListener( 'keydown', function ( event ) {
+			var links = Array.prototype.slice.call( list.querySelectorAll( 'a[data-tab]' ) );
+			var at = links.indexOf( doc.activeElement );
+			var to = -1;
+			if ( at < 0 ) { return; }
+			if ( 'ArrowRight' === event.key ) { to = ( at + 1 ) % links.length; } else if ( 'ArrowLeft' === event.key ) { to = ( at - 1 + links.length ) % links.length; } else if ( 'Home' === event.key ) { to = 0; } else if ( 'End' === event.key ) { to = links.length - 1; }
+			if ( to < 0 ) { return; }
+			event.preventDefault();
+			links[ to ].focus();
+		} );
+		return h( 'div', { 'class': 'v2-tabs' }, [ list ] );
+	}
+
+	// -- facts, stat, bar ---------------------------------------------------------------------------------------
+
+	/* rows: [{ label, value, copy, note, wide }]. A key/value list; a copy value is monospace with a copy button. */
+	function facts( rows, t ) {
+		return h( 'dl', { 'class': 'v2-facts' }, rows.filter( Boolean ).map( function ( row ) {
+			var value = row.node || ( row.copy ? copyable( row.copy, t, row.value ) : row.value );
+			return h( 'div', { 'class': 'v2-facts__row' + ( row.wide ? ' is-wide' : '' ) }, [ h( 'dt', {}, [ row.label ] ), h( 'dd', {}, [ value, row.note ? h( 'span', { 'class': 'v2-muted' }, [ ' ' + row.note ] ) : null ] ) ] );
+		} ) );
+	}
+
+	/* A value with a copy button; the text is selectable on its own. t: { copy, copied }. */
+	function copyable( text, t, shown ) {
+		var button = h( 'button', { type: 'button', 'class': 'v2-copy', 'data-copy': text, 'data-copied': t.copied, 'aria-label': t.copy + ' ' + ( shown || text ) }, [ t.copy ] );
+		button.addEventListener( 'click', function () {
+			if ( window.beltoftApi ) { window.beltoftApi.copy( text, button ); }
+		} );
+		return h( 'span', { 'class': 'v2-copyable' }, [ h( 'code', {}, [ shown || text ] ), button ] );
+	}
+
+	/* A number with a label and, when percent is known, a bar. key makes the existing live script (usage-live.js) keep it current.
+	 * { label, value, percent, sub, key, state, tone } */
+	function stat( o ) {
+		var known = null !== o.percent && undefined !== o.percent;
+		var pct = known ? Math.max( 0, Math.min( 100, Math.round( o.percent ) ) ) : 0;
+		var live = o.key ? { 'data-usage-bar': o.key, 'data-mem-state': o.state || null } : {};
+		var el = h( 'div', Object.assign( { 'class': 'v2-stat' + ( o.tone ? ' is-' + o.tone : '' ) }, live ), [
+			h( 'div', { 'class': 'v2-stat__top' }, [ h( 'span', { 'class': 'v2-stat__label' }, [ o.label ] ), h( 'span', { 'class': 'v2-stat__value', 'data-usage-text': o.key ? true : null }, [ o.value || ( known ? pct + '%' : '–' ) ] ) ] ),
+			h( 'span', { 'class': 'v2-bar', role: 'img', 'aria-label': o.label + ' ' + ( o.value || ( known ? pct + '%' : '' ) ) }, [ h( 'i', { 'data-usage-fill': o.key ? true : null, style: 'width:' + pct + '%' } ) ] ),
+			o.sub || o.key ? h( 'small', { 'class': 'v2-stat__sub', 'data-usage-sub': o.key ? true : null }, [ o.sub || '' ] ) : null
+		] );
+		return el;
+	}
+
+	// -- table --------------------------------------------------------------------------------------------------
+
+	/* columns: [{ key, label, align, node( row ) }], rows: array of objects. On a phone every row is a block and each cell prints its own label
+	 * (data-label), so no horizontal scrolling and nothing hides. */
+	function table( o ) {
+		var head = h( 'tr', {}, o.columns.map( function ( c ) { return h( 'th', { scope: 'col', 'class': c.align ? 'is-' + c.align : null }, [ c.label ? c.label : h( 'span', { 'class': 'v2-sr' }, [ c.sr || '' ] ) ] ); } ) );
+		var body = h( 'tbody', {}, o.rows.map( function ( row ) {
+			return h( 'tr', {}, o.columns.map( function ( c ) {
+				var value = c.node ? c.node( row ) : row[ c.key ];
+				return h( 'td', { 'data-label': c.label || null, 'class': c.align ? 'is-' + c.align : null }, [ value ] );
+			} ) );
+		} ) );
+		return h( 'div', { 'class': 'v2-table' }, [ h( 'table', { 'aria-label': o.label || null }, [ h( 'thead', {}, [ head ] ), body ] ) ] );
+	}
+
+	// -- buttons ------------------------------------------------------------------------------------------------
+
+	/* { label, tone: primary|secondary|danger, small, href, onClick( button ) -> Promise|undefined }. While the promise runs the button is busy
+	 * (aria-busy, disabled, text kept) and it is released when the promise settles. */
+	function button( o ) {
+		var cls = 'v2-btn is-' + ( o.tone || 'secondary' ) + ( o.small ? ' is-small' : '' );
+		var el = o.href ? h( 'a', { 'class': cls, href: o.href, target: o.external ? '_blank' : null, rel: o.external ? 'noopener noreferrer' : null }, [ o.label ] ) : h( 'button', { 'class': cls, type: o.submit ? 'submit' : 'button', disabled: o.disabled ? true : null }, [ o.label ] );
+		if ( o.onClick && ! o.href ) {
+			el.addEventListener( 'click', function () {
+				var out;
+				if ( el.getAttribute( 'aria-busy' ) ) { return; }
+				out = o.onClick( el );
+				if ( out && out.then ) { busy( el, true ); out.then( function () { busy( el, false ); }, function () { busy( el, false ); } ); }
+			} );
+		}
+		return el;
+	}
+
+	function busy( el, on ) {
+		if ( on ) { el.setAttribute( 'aria-busy', 'true' ); el.disabled = true; } else { el.removeAttribute( 'aria-busy' ); el.disabled = false; }
+	}
+
+	/* A danger button that asks in place: the first press swaps it for "text  [confirm] [cancel]"; Escape or Cancel puts it back, the safe
+	 * button has the focus. With phrase { send, shown } the confirm needs the word typed first (the field is labelled and the confirm stays
+	 * off until it matches). onConfirm( value ) -> Promise. t: { cancel, typeConfirm }. */
+	function dangerButton( o ) {
+		var wrap = h( 'span', { 'class': 'v2-confirm' } );
+		var first = button( { label: o.label, tone: o.tone || 'danger', small: o.small, onClick: function () { ask(); } } );
+
+		function show() { clear( wrap ); wrap.appendChild( first ); }
+		function ask() {
+			var field = null;
+			var yes;
+			var no;
+			var box;
+			var label;
+			clear( wrap );
+			if ( o.phrase ) {
+				field = h( 'input', { type: 'text', 'class': 'v2-input', id: uid( 'v2-phrase' ), autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' } );
+				label = h( 'label', { 'class': 'v2-label', 'for': field.id }, [ o.t.typeConfirm.replace( '%s', o.phrase.shown ) ] );
+			}
+			yes = button( { label: o.confirmLabel || o.label, tone: o.confirmTone || o.tone || 'danger', small: o.small, disabled: !! o.phrase, onClick: function ( btn ) {
+				var typed = field ? field.value.trim() : '';
+				if ( field && typed !== o.phrase.shown && typed !== o.phrase.send ) { return null; }
+				return Promise.resolve( o.onConfirm( field ? ( typed === o.phrase.shown ? o.phrase.send : typed ) : '' ) ).then( show, show );
+			} } );
+			no = button( { label: o.t.cancel, tone: 'secondary', small: o.small, onClick: function () { show(); first.focus(); } } );
+			box = h( 'span', { 'class': 'v2-confirm__ask', role: 'group' }, [ o.text ? h( 'span', { 'class': 'v2-confirm__text' }, [ o.text ] ) : null, label, field, h( 'span', { 'class': 'v2-confirm__buttons' }, [ yes, no ] ) ] );
+			if ( field ) {
+				field.addEventListener( 'input', function () { var v = field.value.trim(); yes.disabled = v !== o.phrase.shown && v !== o.phrase.send; } );
+				field.addEventListener( 'keydown', function ( event ) { if ( 'Enter' === event.key && ! yes.disabled ) { event.preventDefault(); yes.click(); } } );
+			}
+			box.addEventListener( 'keydown', function ( event ) { if ( 'Escape' === event.key ) { event.stopPropagation(); show(); first.focus(); } } );
+			wrap.appendChild( box );
+			( field || no ).focus();
+		}
+		show();
+		return wrap;
+	}
+
+	// -- notice, empty, skeleton --------------------------------------------------------------------------------
+
+	/* tone: info, warn, error, ok. Errors are announced (role alert), the rest politely (status). */
+	function notice( tone, text, actions ) {
+		return h( 'div', { 'class': 'v2-notice is-' + tone, role: 'error' === tone ? 'alert' : 'status' }, [ h( 'p', {}, [ text ] ), actions && actions.length ? h( 'div', { 'class': 'v2-notice__actions' }, actions ) : null ] );
+	}
+
+	/* Nothing here yet: one sentence and, at most, one action. */
+	function empty( text, action ) {
+		return h( 'div', { 'class': 'v2-empty' }, [ h( 'p', {}, [ text ] ), action || null ] );
+	}
+
+	/* Loading blocks the height of a row; aria-hidden, no motion for people who ask for none (CSS). */
+	function skeleton( n ) {
+		var el = h( 'div', { 'class': 'v2-skeleton', 'aria-hidden': 'true' } );
+		var i;
+		for ( i = 0; i < ( n || 3 ); i += 1 ) { el.appendChild( h( 'i' ) ); }
+		return el;
+	}
+
+	// -- sections and fields ------------------------------------------------------------------------------------
+
+	/* A titled block of a pane. */
+	function section( title, body, note, actions ) {
+		return h( 'section', { 'class': 'v2-section' }, [
+			title || actions ? h( 'div', { 'class': 'v2-section__head' }, [ title ? h( 'h3', { 'class': 'v2-section__title' }, [ title ] ) : null, actions && actions.length ? h( 'div', { 'class': 'v2-section__actions' }, actions ) : null ] ) : null,
+			note ? h( 'p', { 'class': 'v2-muted v2-section__note' }, [ note ] ) : null,
+			body
+		] );
+	}
+
+	/* A labelled field: kind input|textarea|select. Returns { node, input }. options (select): [{ value, label, disabled }]. */
+	function field( o ) {
+		var id = uid( 'v2-f' );
+		var attrs = { id: id, 'class': 'v2-input', name: o.name || null, maxlength: o.maxlength || null, placeholder: o.placeholder || null, autocomplete: 'off', spellcheck: o.spellcheck === false ? 'false' : null, inputmode: o.inputmode || null, rows: o.rows || null, 'aria-describedby': o.hint ? id + '-hint' : null };
+		var input;
+		if ( 'select' === o.kind ) {
+			input = h( 'select', attrs, ( o.options || [] ).map( function ( opt ) { return h( 'option', { value: opt.value, disabled: opt.disabled ? true : null, selected: String( opt.value ) === String( o.value ) ? true : null }, [ opt.label ] ); } ) );
+		} else if ( 'textarea' === o.kind ) {
+			input = h( 'textarea', attrs, [ o.value || '' ] );
+		} else {
+			input = h( 'input', Object.assign( { type: o.type || 'text', value: o.value || '' }, attrs ) );
+		}
+		return { input: input, node: h( 'div', { 'class': 'v2-field' }, [ h( 'label', { 'class': 'v2-label', 'for': id }, [ o.label ] ), input, o.hint ? h( 'p', { 'class': 'v2-muted v2-field__hint', id: id + '-hint' }, [ o.hint ] ) : null ] ) };
+	}
+
+	// -- choices ------------------------------------------------------------------------------------------------
+
+	/* A group of radio choices (the system to install, the network to attach): o: { name, legend, options: [{ value, label, note, disabled }], value }.
+	 * Returns { node, value() }. A real radio group: arrow keys, one tab stop, a legend for the group. */
+	function choices( o ) {
+		var set = h( 'fieldset', { 'class': 'v2-choices' }, [ h( 'legend', { 'class': 'v2-label' }, [ o.legend ] ) ] );
+		var name = uid( 'v2-ch' );
+		o.options.forEach( function ( opt ) {
+			var id = uid( 'v2-opt' );
+			var input = h( 'input', { type: 'radio', name: name, id: id, value: opt.value, checked: String( opt.value ) === String( o.value ) ? true : null, disabled: opt.disabled ? true : null } );
+			set.appendChild( h( 'div', { 'class': 'v2-choice' }, [ input, h( 'label', { 'for': id }, [ h( 'span', {}, [ opt.label ] ), opt.note ? h( 'small', { 'class': 'v2-muted' }, [ opt.note ] ) : null ] ) ] ) );
+		} );
+		return { node: set, value: function () { var on = set.querySelector( 'input:checked' ); return on ? on.value : ''; } };
+	}
+
+	// -- modal --------------------------------------------------------------------------------------------------
+
+	/* A form in a dialog (the browser's own, so focus stays inside and Escape closes it). o: { title, body: node, submit: label, cancel: label,
+	 * onSubmit( close ) -> Promise|undefined }. The first field has the focus; the form is submitted with Enter. Returns the dialog. */
+	function modal( o ) {
+		var dialog = h( 'dialog', { 'class': 'v2-modal', 'aria-labelledby': 'v2-modal-title' } );
+		var form = h( 'form', { method: 'dialog', 'class': 'v2-modal__form' } );
+		var ok = button( { label: o.submit, tone: o.tone || 'primary', submit: true } );
+		var no = button( { label: o.cancel, tone: 'secondary', onClick: function () { close(); } } );
+
+		function close() { if ( dialog.close ) { dialog.close(); } else { dialog.removeAttribute( 'open' ); } if ( dialog.parentNode ) { dialog.parentNode.removeChild( dialog ); } if ( o.returnFocus ) { o.returnFocus.focus(); } }
+
+		form.appendChild( h( 'h3', { id: 'v2-modal-title', 'class': 'v2-modal__title' }, [ o.title ] ) );
+		form.appendChild( o.body );
+		form.appendChild( h( 'div', { 'class': 'v2-modal__buttons' }, [ ok, no ] ) );
+		form.addEventListener( 'submit', function ( event ) {
+			var out;
+			event.preventDefault();
+			if ( ok.getAttribute( 'aria-busy' ) ) { return; }
+			out = o.onSubmit( close );
+			if ( out && out.then ) { busy( ok, true ); out.then( function () { busy( ok, false ); }, function () { busy( ok, false ); } ); }
+		} );
+		dialog.addEventListener( 'cancel', function ( event ) { event.preventDefault(); close(); } );
+		dialog.appendChild( form );
+		doc.body.appendChild( dialog );
+		if ( dialog.showModal ) { dialog.showModal(); } else { dialog.setAttribute( 'open', '' ); }
+		( form.querySelector( 'input, textarea, select' ) || no ).focus();
+		return dialog;
+	}
+
+	// -- toast --------------------------------------------------------------------------------------------------
+
+	var toasts = null;
+
+	/* A short result at the bottom of the page. tone: ok, error, info, busy. Returns { update( text, tone ), done( text ), fail( text ), close }.
+	 * ok and info leave by themselves after a few seconds, a failure stays until it is closed. */
+	function toast( text, tone, closeLabel ) {
+		var label = h( 'span', { 'class': 'v2-toast__text' }, [ text ] );
+		var closeBtn = h( 'button', { type: 'button', 'class': 'v2-toast__close', 'aria-label': closeLabel || 'OK' }, [ '×' ] );
+		var el = h( 'div', { 'class': 'v2-toast is-' + ( tone || 'info' ), role: 'error' === tone ? 'alert' : 'status' }, [ label, closeBtn ] );
+		var timer = 0;
+		var api;
+
+		if ( ! toasts || ! toasts.parentNode ) {
+			toasts = h( 'div', { 'class': 'v2-toasts', 'aria-live': 'polite' } );
+			doc.body.appendChild( toasts );
+		}
+
+		function close() { window.clearTimeout( timer ); if ( el.parentNode ) { el.parentNode.removeChild( el ); } }
+		function arm( t ) { window.clearTimeout( timer ); if ( 'error' !== t && 'busy' !== t ) { timer = window.setTimeout( close, 7000 ); } }
+		function set( t, n ) { label.textContent = t; el.className = 'v2-toast is-' + n; el.setAttribute( 'role', 'error' === n ? 'alert' : 'status' ); arm( n ); }
+
+		closeBtn.addEventListener( 'click', close );
+		toasts.appendChild( el );
+		arm( tone );
+		api = { update: function ( t, n ) { set( t, n || 'busy' ); }, done: function ( t ) { set( t, 'ok' ); }, fail: function ( t ) { set( t, 'error' ); }, close: close };
+		return api;
+	}
+
+	// -- line chart ---------------------------------------------------------------------------------------------
+
+	var NS = 'http://www.w3.org/2000/svg';
+
+	function svg( name, attrs ) {
+		var node = doc.createElementNS( NS, name );
+		Object.keys( attrs ).forEach( function ( key ) { node.setAttribute( key, attrs[ key ] ); } );
+		return node;
+	}
+
+	/* A small line chart of one or two series: { points: [{ t, a, b }], max, label, unit }. Drawn in the current text colour and the accent;
+	 * a text summary is the accessible name. No library. */
+	function lineChart( o ) {
+		var w = 400;
+		var hgt = 96;
+		var root = svg( 'svg', { viewBox: '0 0 ' + w + ' ' + hgt, 'class': 'v2-chart__svg', role: 'img', 'aria-label': o.aria || o.label, preserveAspectRatio: 'none' } );
+		var max = o.max || 0;
+		var pts = o.points || [];
+
+		function path( key, cls ) {
+			var d = '';
+			pts.forEach( function ( p, i ) {
+				var x;
+				var y;
+				if ( 'number' !== typeof p[ key ] || ! isFinite( p[ key ] ) ) { return; }
+				x = pts.length > 1 ? ( i / ( pts.length - 1 ) ) * w : 0;
+				y = hgt - 4 - ( max > 0 ? Math.min( 1, p[ key ] / max ) : 0 ) * ( hgt - 8 );
+				d += ( d ? 'L' : 'M' ) + x.toFixed( 1 ) + ' ' + y.toFixed( 1 );
+			} );
+			if ( d ) { root.appendChild( svg( 'path', { d: d, 'class': cls, fill: 'none', 'vector-effect': 'non-scaling-stroke' } ) ); }
+		}
+
+		if ( ! max ) { pts.forEach( function ( p ) { [ 'a', 'b' ].forEach( function ( k ) { if ( 'number' === typeof p[ k ] && p[ k ] > max ) { max = p[ k ]; } } ); } ); }
+		root.appendChild( svg( 'line', { x1: 0, y1: hgt - 0.5, x2: w, y2: hgt - 0.5, 'class': 'v2-chart__base', 'vector-effect': 'non-scaling-stroke' } ) );
+		path( 'b', 'v2-chart__line is-b' );
+		path( 'a', 'v2-chart__line is-a' );
+		return root;
+	}
+
+	window.bsV2UI = {
+		h: h, add: add, clear: clear, uid: uid, status: status, pageHeader: pageHeader, tabBar: tabBar, facts: facts, copyable: copyable, stat: stat, table: table,
+		button: button, busy: busy, dangerButton: dangerButton, notice: notice, empty: empty, skeleton: skeleton, section: section, field: field, choices: choices, modal: modal,
+		toast: toast, lineChart: lineChart
+	};
+}() );

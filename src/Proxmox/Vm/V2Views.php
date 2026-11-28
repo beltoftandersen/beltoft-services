@@ -54,6 +54,7 @@ final class V2Views implements View {
 			return array( 'name' => 'servers', 'arg' => '' );
 		}
 
+		// servers/<slug>/<tab> is the same server view: all tabs are in one answer, so a tab switch is made in the browser.
 		return array( 'name' => 'server', 'arg' => (string) $segments[1] );
 	}
 
@@ -192,7 +193,7 @@ final class V2Views implements View {
 	}
 
 	/**
-	 * One server's overview: what its classic Overview tab states.
+	 * One server: the facts of its Overview tab, the tab list of the classic page and one pane per tab that has a v2 view.
 	 *
 	 * @param Resource $r Server.
 	 * @return array<string, mixed>
@@ -226,10 +227,25 @@ final class V2Views implements View {
 
 		/** This filter is documented in templates/account/vm.php. */
 		$tabs = (array) apply_filters( 'beltoft_services_server_tabs', $tabs, $r->id() );
-		$out  = array();
+
+		/**
+		 * The panes of the server's tabs in the v2 dashboard, by tab slug: plain arrays, nothing live and no secret. A tab without a pane is
+		 * shown as a link to the classic page.
+		 *
+		 * @param array<string, array<string, mixed>> $panes Panes so far.
+		 * @param Resource                            $r     The server.
+		 */
+		$panes = (array) apply_filters( 'beltoft_services_v2_server_panes', array(), $r );
+		$out   = array();
 
 		foreach ( $tabs as $slug => $title ) {
-			$out[] = array( 'slug' => (string) $slug, 'title' => (string) $title, 'url' => ServerLinks::url( $license, 'overview' === $slug ? '' : (string) $slug ) );
+			$slug  = (string) $slug;
+			$out[] = array(
+				'slug'    => $slug,
+				'title'   => (string) $title,
+				'classic' => ServerLinks::url( $license, 'overview' === $slug ? '' : $slug ),
+				'pane'    => isset( $panes[ $slug ] ) && is_array( $panes[ $slug ] ),
+			);
 		}
 
 		$net = max( 0, (float) ( $plan['net_mbit'] ?? 0 ) );
@@ -249,9 +265,11 @@ final class V2Views implements View {
 				(int) ( $plan['memory_mb'] ?? 0 ),
 				Panels::disk_gb( $r )
 			),
+			'plan_name' => (string) ( \BeltoftLicenses\Account\View::product_name( $license ) ),
 			'network'   => $net > 0 ? Panels::speed_label( $net ) : '',
 			'system'    => Servers::os_label( $r ),
 			'tabs'      => $out,
+			'panes'     => array_intersect_key( $panes, $tabs ),
 			'labels'    => array(
 				'ip'      => __( 'IP address', 'beltoft-services' ),
 				'ip6'     => __( 'IPv6 address', 'beltoft-services' ),
@@ -262,6 +280,7 @@ final class V2Views implements View {
 				'copy'    => __( 'Copy', 'beltoft-services' ),
 				'copied'  => __( 'Copied', 'beltoft-services' ),
 			),
+			't'         => V2Panes::strings(),
 		);
 	}
 
@@ -283,9 +302,29 @@ final class V2Views implements View {
 			return array();
 		}
 
+		$state   = (string) $resource->get( 'state' );
+		$group   = \BeltoftServices\Account\Panel::group( $state, $resource );
+		$status  = Operations::cached_status( $resource->id() );
+		$power   = null === $status ? '' : (string) $status['power'];
+		$busy    = (bool) \BeltoftServices\Progress::build( $resource )['active'];
+		$offered = $resource->accepts_actions() && 'ready' === $state ? Actions::offered( $resource ) : array();
+		$delete  = \BeltoftServices\Usage\CustomerDelete::kind( $resource );
+
 		return array(
 			'server' => Servers::live( $resource ),
 			'cost'   => \BeltoftServices\Usage\Estimate::cost_line( $resource->id() ),
+			'head'   => array(
+				'group'      => $group,
+				'badge'      => \BeltoftServices\Account\Panel::label( $state, $resource ),
+				'message'    => \BeltoftServices\Account\Panel::message( $state, $resource ),
+				'power'      => $power,
+				'busy'       => $busy,
+				'billing'    => 'server' === $delete && 'stopped' === $power && ! $busy ? \BeltoftServices\Usage\CustomerDelete::billing_note( 'server' ) : '',
+				// What the customer may do now: the three power buttons, as the classic head draws them.
+				'actions'    => array_keys( array_intersect_key( $offered, array_flip( array( 'start', 'reboot', 'shutdown' ) ) ) ),
+				'can_reveal' => Access::revealable( $resource ),
+				'can_reset'  => array_key_exists( 'reset_password', $offered ),
+			),
 		);
 	}
 }

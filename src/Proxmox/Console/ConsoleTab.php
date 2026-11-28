@@ -66,26 +66,35 @@ final class ConsoleTab {
 			'rest' => esc_url_raw( rest_url( Routes::NAMESPACE . '/resources/' . $r->id() . '/console' ) ),
 			'nonce' => wp_create_nonce( 'wp_rest' ),
 			'novnc' => plugins_url( 'assets/novnc/core/rfb.js', BELTOFT_SERVICES_FILE ),
-			'strings' => array(
-				'open' => __( 'Open console', 'beltoft-services' ),
-				'connecting' => __( 'Connecting', 'beltoft-services' ),
-				'connected' => __( 'Connected', 'beltoft-services' ),
-				'disconnected' => __( 'The console has closed. Open it again to continue.', 'beltoft-services' ),
-				'stopped' => __( 'The console is not available while the server is stopped or paused.', 'beltoft-services' ),
-				'busy' => __( 'A console is already being opened. Please wait a moment.', 'beltoft-services' ),
-				'limit' => __( 'Too many attempts. Please wait a few minutes and try again.', 'beltoft-services' ),
-				'failed' => __( 'The console is not available right now.', 'beltoft-services' ),
-				'help' => __( 'Use the console when you cannot log in with SSH. It shows the same screen as a monitor on the server.', 'beltoft-services' ),
-				'keyboard' => __( 'Keyboard', 'beltoft-services' ),
-				/* translators: %d: number of characters typed into the console */
-				'typed' => __( 'Typed %d characters. Press Enter in the field below, or in the console, to send Enter.', 'beltoft-services' ),
-				/* translators: %d: number of characters sent to the console */
-				'sent' => __( 'Sent %d characters and Enter.', 'beltoft-services' ),
-				'fullscreen' => __( 'Full screen', 'beltoft-services' ),
-				'cad' => __( 'Ctrl+Alt+Del', 'beltoft-services' ),
-				'disconnect' => __( 'Disconnect', 'beltoft-services' ),
-			)
+			'strings' => self::strings(),
 		) );
+	}
+
+	/**
+	 * The words the console script prints (the classic page and the v2 dashboard use the same).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function strings(): array {
+		return array(
+			'open' => __( 'Open console', 'beltoft-services' ),
+			'connecting' => __( 'Connecting', 'beltoft-services' ),
+			'connected' => __( 'Connected', 'beltoft-services' ),
+			'disconnected' => __( 'The console has closed. Open it again to continue.', 'beltoft-services' ),
+			'stopped' => __( 'The console is not available while the server is stopped or paused.', 'beltoft-services' ),
+			'busy' => __( 'A console is already being opened. Please wait a moment.', 'beltoft-services' ),
+			'limit' => __( 'Too many attempts. Please wait a few minutes and try again.', 'beltoft-services' ),
+			'failed' => __( 'The console is not available right now.', 'beltoft-services' ),
+			'help' => __( 'Use the console when you cannot log in with SSH. It shows the same screen as a monitor on the server.', 'beltoft-services' ),
+			'keyboard' => __( 'Keyboard', 'beltoft-services' ),
+			/* translators: %d: number of characters typed into the console */
+			'typed' => __( 'Typed %d characters. Press Enter in the field below, or in the console, to send Enter.', 'beltoft-services' ),
+			/* translators: %d: number of characters sent to the console */
+			'sent' => __( 'Sent %d characters and Enter.', 'beltoft-services' ),
+			'fullscreen' => __( 'Full screen', 'beltoft-services' ),
+			'cad' => __( 'Ctrl+Alt+Del', 'beltoft-services' ),
+			'disconnect' => __( 'Disconnect', 'beltoft-services' ),
+		);
 	}
 
 	private static function resource_for_license( int $license_id ): ?Resource {

@@ -1,99 +1,36 @@
-/* The v2 dashboard shell: the frame (bar, rail, content column) and the loading skeleton. Rows, cards, states, bars and buttons come from
- * assets/account.css through the same class names the classic templates print. Only this file's :root block holds colour values. */
-:root {
-	/* The v9 dark palette (the site's Bricks variables --fp9-*, values from COLOURS.md); the site's own value wins when it is loaded. */
-	--v2-bg: var(--fp9-bg, #06050d);
-	--v2-card: var(--fp9-card, #0b0a18);
-	--v2-surface2: var(--fp9-surface2, #17152e);
-	--v2-surface3: var(--fp9-surface3, #1e1b3d);
-	--v2-ink: var(--fp9-ink, #f5f4fb);
-	--v2-accent: var(--fp9-cyan, #c9beff);
-	--v2-on-accent: var(--fp9-onbtn, #06050d);
-	--v2-bar: var(--fp9-bar, #1e1940);
-	--v2-line: var(--fp9-line4, #5c568f);
-	--v2-dim: var(--fp9-dim, #2a2550);
-	--v2-sel: var(--fp9-sel, #272252);
-	--v2-ok: var(--fp9-ok, #3fa77a);
-	--v2-fail: var(--fp9-fail, #ff9a9a);
-	--v2-warn: var(--fp9-warn, #e8c27a);
-	/* The plugin's account variables, with the v9 values of /root/beltoft-site-scripts/home/v9/pages/account.css. */
-	--bs-ink: var(--v2-ink);
-	--bs-muted: var(--v2-ink);
-	--bs-line: var(--v2-line);
-	--bs-surface: var(--v2-surface2);
-	--bs-warm: var(--v2-surface3);
-	--bs-dark: var(--v2-accent);
-	--bs-on-dark: var(--v2-on-accent);
-	--bs-input-border: var(--v2-dim);
-	--bs-focus: var(--v2-accent);
-	--bs-radius: 4px;
-	--bs-radius-lg: 4px;
-	--bs-status-fail: var(--v2-fail);
-	--bs-status-ok: var(--v2-accent);
-	--bs-status-warn: var(--v2-warn);
-	--bs-fail-tint: color-mix(in srgb, var(--v2-fail) 8%, transparent);
-	--bs-list-gap: 12px;
-	--bs-list-pad-y: 14px;
-	--bs-list-pad-x: 16px;
-	--bs-list-border: 1px solid var(--v2-line);
-	--bs-list-radius: 4px;
-	--bs-list-bg: var(--v2-surface2);
-	--bs-list-hover-bg: var(--v2-surface3);
-	--bs-choice-sel-bg: var(--v2-sel);
-	--bs-choice-sel-border: var(--v2-accent);
-	--bs-choice-sel-ring: inset 0 0 0 2px var(--v2-accent);
-	--bs-choice-check-ink: var(--v2-on-accent);
-	--bs-card-pad: 24px;
-	--v2-gutter: 40px;
-}
-
-html { background: var(--v2-bg); color-scheme: dark; }
-body.bs-v2 { margin: 0; background: var(--v2-bg); color: var(--v2-ink); font-family: Inter, system-ui, sans-serif; font-size: var(--bs-fs-body); line-height: var(--bs-lh-text); }
+/* The v2 dashboard shell: the frame (bar, rail, content column). Colours, sizes and motion come from assets/v2/tokens.css; the parts of a view
+ * are in assets/v2/components.css. The overview's own blocks use the classic class names, drawn by assets/account.css. */
+html { background: var(--v2-ground); color-scheme: dark; }
+body.bs-v2 { margin: 0; background: var(--v2-ground); color: var(--v2-text); font-family: var(--v2-font); font-size: var(--v2-fs-body); line-height: var(--bs-lh-text); }
 .bs-v2 *, .bs-v2 *::before, .bs-v2 *::after { box-sizing: border-box; }
-.bs-v2 a { color: var(--v2-ink); }
-.bs-v2 h1, .bs-v2 h2, .bs-v2 h3 { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; color: var(--v2-ink); }
-.bs-v2 :focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
+.bs-v2 a { color: var(--v2-text); }
+.bs-v2 h1, .bs-v2 h2, .bs-v2 h3, .bs-v2 h4 { font-family: var(--v2-font-head); color: var(--v2-text); }
+.bs-v2 :focus-visible { outline: var(--v2-focus); outline-offset: var(--v2-focus-offset); }
 
-.bs-v2 a.bs-v2__skip { position: absolute; left: -9999px; top: 8px; z-index: 10; padding: 8px 12px; background: var(--v2-accent); color: var(--v2-on-accent); }
-.bs-v2 a.bs-v2__skip:focus { left: 8px; }
+.bs-v2 a.bs-v2__skip { position: absolute; left: -9999px; top: var(--v2-s2); z-index: 30; padding: var(--v2-s2) var(--v2-s3); background: var(--v2-accent); color: var(--v2-on-accent); }
+.bs-v2 a.bs-v2__skip:focus { left: var(--v2-s2); }
 
-.bs-v2__bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding: 0 var(--v2-gutter); background: var(--v2-bg); border-bottom: 1px solid var(--v2-dim); }
-.bs-v2__brand { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-size: var(--bs-fs-heading); font-weight: var(--bs-fw-strong); text-decoration: none; }
-.bs-v2__who { display: flex; align-items: center; gap: 16px; font-size: var(--bs-fs-small); }
-.bs-v2__who a { text-decoration: none; opacity: .85; }
-.bs-v2__who a:hover { text-decoration: underline; opacity: 1; }
+.bs-v2__bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--v2-s4); min-height: var(--v2-bar-h); padding: 0 var(--v2-edge); background: var(--v2-ground); border-bottom: 1px solid var(--v2-line-soft); }
+.bs-v2__brand { font-family: var(--v2-font-head); font-size: var(--v2-fs-title); font-weight: var(--v2-fw-strong); text-decoration: none; }
+.bs-v2__who { display: flex; align-items: center; gap: var(--v2-s4); font-size: var(--v2-fs-small); }
+.bs-v2__who a { text-decoration: none; color: var(--v2-text-muted); }
+.bs-v2__who a:hover { color: var(--v2-text); text-decoration: underline; }
 
-.bs-v2__layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 40px; max-width: 1280px; margin: 0 auto; padding: 32px var(--v2-gutter) 64px; }
-.bs-v2__rail { display: flex; flex-direction: column; gap: 4px; align-self: start; position: sticky; top: 88px; }
-.bs-v2__rail a { display: block; padding: 8px 12px; border-radius: var(--bs-radius); font-weight: var(--bs-fw-medium); text-decoration: none; }
-.bs-v2__rail a:hover { background: var(--v2-bar); }
-.bs-v2__rail a[aria-current="page"] { background: var(--v2-bar); color: var(--v2-accent); }
-.bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: 16px; font-size: var(--bs-fs-small); border-top: 1px solid var(--v2-dim); padding-top: 16px; border-radius: 0; opacity: .85; }
+.bs-v2__layout { display: grid; grid-template-columns: var(--v2-rail) minmax(0, 1fr); gap: var(--v2-s6) var(--v2-s6); padding: var(--v2-s6) var(--v2-edge) calc(var(--v2-s6) * 2); }
+.bs-v2__rail { display: flex; flex-direction: column; gap: var(--v2-s1); align-self: start; position: sticky; top: calc(var(--v2-bar-h) + var(--v2-s5)); }
+.bs-v2__rail a { display: block; padding: var(--v2-s2) var(--v2-s3); border-radius: var(--v2-radius); font-weight: var(--v2-fw-medium); text-decoration: none; color: var(--v2-text-muted); transition: background var(--v2-fast) var(--v2-ease), color var(--v2-fast) var(--v2-ease); }
+.bs-v2__rail a:hover { background: var(--v2-raised); color: var(--v2-text); }
+.bs-v2__rail a[aria-current="page"] { background: var(--v2-raised); color: var(--v2-accent); }
+.bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: var(--v2-s4); padding-top: var(--v2-s4); border-top: 1px solid var(--v2-line-soft); border-radius: 0; font-size: var(--v2-fs-small); }
 
-.bs-v2__main { min-width: 0; max-width: 880px; outline: 0; }
-.bs-v2__title { margin: 0 0 var(--bs-space-5); font-size: var(--bs-fs-title); font-weight: var(--bs-fw-strong); line-height: var(--bs-lh-title); outline: 0; }
-.bs-v2__title:empty { display: none; }
-.bs-v2__back { margin: 0 0 var(--bs-space-3); font-size: var(--bs-fs-small); }
-.bs-v2__back a { text-decoration: none; }
-.bs-v2__actions { margin: var(--bs-space-5) 0 0; }
-.bs-v2__more { margin: var(--bs-space-5) 0 0; font-size: var(--bs-fs-small); }
-.bs-v2__error { padding: var(--bs-space-5); border: var(--bs-list-border); border-radius: var(--bs-list-radius); background: var(--bs-list-bg); }
-.bs-v2__server > .beltoft-services-servers { margin-bottom: var(--bs-space-3); }
-.bs-v2 a.button.bs-btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--bs-btn-h); padding: 0 var(--bs-space-4); border: 1px solid var(--bs-dark); border-radius: var(--bs-radius); background: var(--bs-dark); color: var(--bs-on-dark); font-weight: var(--bs-fw-medium); text-decoration: none; }
-.bs-v2 button.bs-btn { min-height: var(--bs-btn-h); padding: 0 var(--bs-space-4); border: 1px solid var(--bs-dark); border-radius: var(--bs-radius); background: var(--bs-dark); color: var(--bs-on-dark); font: inherit; font-weight: var(--bs-fw-medium); cursor: pointer; }
-
-/* Loading: three blocks the height of a row; no announcement (aria-hidden), no movement for people who ask for none. */
-.bs-v2__skeleton { display: grid; gap: var(--bs-list-gap); }
-.bs-v2__skeleton i { display: block; height: 72px; border: var(--bs-list-border); border-radius: var(--bs-list-radius); background: linear-gradient(90deg, var(--v2-surface2) 0%, var(--v2-surface3) 50%, var(--v2-surface2) 100%); background-size: 200% 100%; animation: bs-v2-shimmer 1.4s ease-in-out infinite; }
-@keyframes bs-v2-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-@media (prefers-reduced-motion: reduce) { .bs-v2__skeleton i { animation: none; } }
+.bs-v2__main { min-width: 0; max-width: var(--v2-content); outline: 0; }
+.bs-v2__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; outline: 0; }
+.bs-v2__more { margin: var(--v2-s5) 0 0; font-size: var(--v2-fs-small); }
+.bs-v2__error { padding: var(--v2-s5); border: 1px solid var(--v2-line); border-radius: var(--v2-radius); background: var(--v2-raised); }
+.bs-v2 .button.bs-btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--v2-control); padding: 0 var(--v2-s4); border: 1px solid var(--v2-accent); border-radius: var(--v2-radius); background: var(--v2-accent); color: var(--v2-on-accent); font: var(--v2-fw-medium) var(--v2-fs-body) var(--v2-font); text-decoration: none; cursor: pointer; }
 
 @media (max-width: 900px) {
-	:root { --v2-gutter: 28px; }
-	.bs-v2__layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 16px; }
-	.bs-v2__rail { position: static; flex-direction: row; flex-wrap: wrap; gap: 4px 8px; }
-	.bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: 0; border-top: 0; padding-top: 8px; }
-}
-@media (max-width: 600px) {
-	:root { --v2-gutter: 20px; }
+	.bs-v2__layout { grid-template-columns: minmax(0, 1fr); gap: var(--v2-s4); padding-top: var(--v2-s4); }
+	.bs-v2__rail { position: static; flex-direction: row; flex-wrap: wrap; gap: var(--v2-s1) var(--v2-s2); }
+	.bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: 0; border-top: 0; padding-top: var(--v2-s2); }
 }

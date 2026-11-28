@@ -306,6 +306,28 @@ final class Panels {
 	 * @param Resource $r Resource.
 	 */
 	public static function account( Resource $r ): void {
+		$state = self::state( $r );
+		$page  = \BeltoftServices\Account\ServerLinks::page();
+		$page  = $page && (int) $page['license']['id'] === (int) ( $r->license()['id'] ?? 0 ) ? $page : null;
+
+		$state['page']      = $page;
+		$state['can_reset'] = null !== $page && $state['can_reset'];
+
+		( static function ( array $vars ): void {
+			// phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- Template variables, a fixed list built above.
+			extract( $vars, EXTR_SKIP );
+			include BELTOFT_SERVICES_PATH . 'templates/account/vm.php';
+		} )( $state );
+	}
+
+	/**
+	 * The values of the account panel (what the template reads, except the page being printed): the one source of the classic page and of
+	 * the v2 dashboard, so both state the same facts.
+	 *
+	 * @param Resource $r Resource.
+	 * @return array<string, mixed>
+	 */
+	public static function state( Resource $r ): array {
 		$plan   = (array) $r->get( 'plan' );
 		$record = VmRecords::for_resource( $r->id() );
 		$ip     = (string) $r->get( 'ip' );
@@ -316,11 +338,8 @@ final class Panels {
 		$chosen = $chosen > 0 ? $chosen : (int) ( $plan['template'] ?? 0 );
 		// A template that is no longer listed cannot be preselected: the cluster's default is.
 		$select = isset( $list[ $chosen ] ) || null === $record ? $chosen : Clusters::default_template( $record['cluster'] );
-		$page   = \BeltoftServices\Account\ServerLinks::page();
-		$page   = $page && (int) $page['license']['id'] === (int) ( $r->license()['id'] ?? 0 ) ? $page : null;
 		$state  = array(
-			'page'       => $page,
-			'can_reset'  => null !== $page && $r->accepts_actions() && array_key_exists( 'reset_password', Actions::offered( $r ) ),
+			'can_reset'  => $r->accepts_actions() && array_key_exists( 'reset_password', Actions::offered( $r ) ),
 			'ip'         => false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ? $ip : '',
 			'ip6'        => self::ip6( $r ),
 			'ipv4'       => self::ipv4_panel( $r ),
@@ -362,11 +381,7 @@ final class Panels {
 			),
 		);
 
-		( static function ( array $vars ): void {
-			// phpcs:ignore WordPress.PHP.DontExtract.extract_extract -- Template variables, a fixed list built above.
-			extract( $vars, EXTR_SKIP );
-			include BELTOFT_SERVICES_PATH . 'templates/account/vm.php';
-		} )( $state );
+		return $state;
 	}
 
 	/**

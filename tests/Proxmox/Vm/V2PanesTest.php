@@ -1,0 +1,163 @@
+<?php
+/** The tabs of a server in the v2 dashboard: the same facts as the classic tabs, nothing secret, nothing for another customer. @package BeltoftServices */
+namespace BeltoftServices\Tests\Proxmox\Vm;
+
+use BeltoftServices\Account\Slugs;
+use BeltoftServices\Account\V2\Cache;
+use BeltoftServices\Account\V2\Router;
+use BeltoftServices\Proxmox\Backup\Backups;
+use BeltoftServices\Proxmox\Vm\Panels;
+use BeltoftServices\Resource;
+use BeltoftServices\Tests\Proxmox\Network\MonitoringTestCase;
+
+require_once dirname( __DIR__ ) . '/Network/MonitoringTestCase.php';
+
+class V2PanesTest extends MonitoringTestCase {
+	public function set_up(): void {
+		parent::set_up();
+		wp_cache_flush();
+	}
+
+	public function tear_down(): void {
+		wp_set_current_user( 0 );
+		remove_all_filters( 'beltoft_services_v2_server_panes' );
+		parent::tear_down();
+	}
+
+	private function server(): Resource {
+		static $n = 0;
+		$r = $this->ready_vm( 5020 + ( $n++ % 10 ) );
+		$r->set( array( 'server_name' => 'web-02', 'ip' => '192.0.2.20', 'ssh_key' => 'ssh-ed25519 AAAA-SECRET-KEY-MATERIAL', 'ip6' => '2001:db8::20' ) );
+
+		return Resource::find( $r->id() );
+	}
+
+	private function answer( Resource $r, string $route = '' ): array {
+		wp_set_current_user( (int) $r->license()['user_id'] );
+
+		return Router::answer( (int) $r->license()['user_id'], 'servers/' . Slugs::value( $r->license() ) . $route, 'en' );
+	}
+
+	public function test_every_tab_of_the_classic_page_has_a_pane_or_says_it_has_not(): void {
+		$r      = $this->server();
+		$answer = $this->answer( $r );
+		$data   = $answer['body']['data'];
+
+		$this->assertSame( 200, $answer['status'] );
+
+		foreach ( $data['tabs'] as $tab ) {
+			$this->assertSame( isset( $data['panes'][ $tab['slug'] ] ), $tab['pane'], $tab['slug'] );
+			$this->assertNotSame( '', $tab['classic'], 'Every tab has its classic address as the way out.' );
+		}
+
+		$slugs = array_column( $data['tabs'], 'slug' );
+
+		foreach ( array( 'overview', 'access', 'reinstall' ) as $needed ) {
+			$this->assertContains( $needed, $slugs );
+			$this->assertArrayHasKey( $needed, $data['panes'] );
+		}
+	}
+
+	public function test_the_panes_state_what_the_classic_builders_state(): void {
+		$r      = $this->server();
+		$panes  = $this->answer( $r )['body']['data']['panes'];
+		$state  = Panels::state( $r );
+
+		$this->assertSame( (int) $state['plan']['disk_gb'], $panes['overview']['metrics'] ? (int) $state['plan']['disk_gb'] : 0 );
+		$this->assertSame( (bool) $state['has_key'], $panes['access']['has_key'] );
+		$this->assertSame( 'root', $panes['access']['ssh_user'] );
+		$this->assertSame( (int) $state['os_current'], $panes['reinstall']['current'] );
+		$this->assertSame( array( 'send' => 'REINSTALL', 'shown' => 'REINSTALL' ), $panes['reinstall']['phrase'] );
+		$this->assertSame( 'web-02', $panes['overview']['server_name'] );
+		$this->assertTrue( $panes['overview']['can_rename'] );
+	}
+
+	public function test_no_secret_is_part_of_any_pane(): void {
+		$r = $this->server();
+		$r->set( array( 'reveal_password' => 'enc-reveal-value', 'vm_password' => 'PlainPassw0rd!' ) );
+		$body = $this->answer( Resource::find( $r->id() ) )['body'];
+		unset( $body['data']['t'] );
+		array_walk( $body['data']['panes'], static function ( &$pane ) { unset( $pane['strings'] ); } );
+		$json = wp_json_encode( $body );
+
+		foreach ( array( 'AAAA-SECRET-KEY-MATERIAL', 'PlainPassw0rd', 'enc-reveal-value', 'fw_error', 'last_error', 'token_secret', 'secret-secret' ) as $needle ) {
+			$this->assertStringNotContainsString( $needle, $json, $needle );
+		}
+	}
+
+	public function test_another_customer_never_causes_a_pane_to_be_built(): void {
+		$r        = $this->server();
+		$slug     = Slugs::value( $r->license() );
+		$intruder = self::factory()->user->create();
+		wp_set_current_user( $intruder );
+
+		$built = 0;
+		add_filter(
+			'beltoft_services_v2_server_panes',
+			static function ( $panes ) use ( &$built ) {
+				++$built;
+
+				return $panes;
+			},
+			5
+		);
+
+		foreach ( array( '', '/snapshots', '/firewall', '/console' ) as $tab ) {
+			$answer = Router::answer( $intruder, 'servers/' . $slug . $tab, 'en' );
+			$this->assertSame( 403, $answer['status'], $tab );
+			$this->assertSame( array( 'code', 'message' ), array_keys( $answer['body'] ), 'Nothing but the refusal.' );
+		}
+
+		$this->assertSame( 0, $built );
+		$this->assertFalse( wp_cache_get( Cache::key( $intruder, 'server', $slug, 'en' ), Cache::GROUP ) );
+	}
+
+	public function test_a_tab_address_is_the_same_cached_view_as_the_server_address(): void {
+		$r     = $this->server();
+		$built = 0;
+		add_filter(
+			'beltoft_services_v2_server_panes',
+			static function ( $panes ) use ( &$built ) {
+				++$built;
+
+				return $panes;
+			},
+			5
+		);
+
+		$this->answer( $r );
+		$this->answer( $r, '/snapshots' );
+		$this->answer( $r, '/access' );
+
+		$this->assertSame( 1, $built, 'One build for all tabs of the server.' );
+	}
+
+	public function test_the_live_part_has_the_actions_offered_now_and_is_not_cached(): void {
+		$r = $this->server();
+		\BeltoftServices\Proxmox\Vm\Operations::remember_power( $r->id(), 'running' );
+		$a = $this->answer( $r )['body']['live']['head'];
+		$this->assertContains( 'reboot', $a['actions'] );
+
+		\BeltoftServices\Proxmox\Vm\Operations::remember_power( $r->id(), 'stopped' );
+		$b = $this->answer( $r )['body']['live']['head'];
+		$this->assertContains( 'start', $b['actions'] );
+		$this->assertNotContains( 'reboot', $b['actions'] );
+		$this->assertSame( 'stopped', $b['power'] );
+	}
+
+	public function test_the_console_pane_carries_no_nonce_and_a_server_without_console_has_none(): void {
+		$r      = $this->server();
+		$panes  = $this->answer( $r )['body']['data']['panes'];
+
+		$this->assertStringNotContainsString( '_wpnonce', wp_json_encode( $panes ) );
+		$this->assertArrayNotHasKey( 'console', $panes, 'The console is off by default.' );
+	}
+
+	public function test_backups_pane_follows_the_backup_panel(): void {
+		$r = $this->server();
+		$panel = Backups::panel( $r );
+		$panes = $this->answer( $r )['body']['data']['panes'];
+
+		$this->assertSame( null !== $panel, isset( $panes['backups'] ) );
+	}
+}

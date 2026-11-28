@@ -22,6 +22,13 @@ defined( 'ABSPATH' ) || exit;
 final class Shell {
 
 	/**
+	 * The style and script handles of the page, in the order they are printed (registered in html() and printed by name, so nothing else on the
+	 * site can add to the page).
+	 */
+	private const STYLES  = array( 'beltoft-services-v2-account', 'beltoft-services-v2-tokens', 'beltoft-services-v2-components', 'beltoft-services-v2' );
+	private const SCRIPTS = array( 'beltoft-services-v2-api', 'beltoft-services-v2-ui', 'beltoft-services-v2-servers', 'beltoft-services-v2-tabs', 'beltoft-services-v2-app' );
+
+	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
@@ -59,10 +66,37 @@ final class Shell {
 		static $build = null;
 
 		if ( null === $build ) {
-			$build = substr( md5( BELTOFT_SERVICES_VERSION . Assets::version( 'assets/v2/app.js' ) . Assets::version( 'assets/v2/v2.css' ) . Assets::version( 'assets/account.css' ) ), 0, 10 );
+			$files = '';
+
+			foreach ( array( 'assets/v2/app.js', 'assets/v2/ui.js', 'assets/v2/servers.js', 'assets/v2/server-tabs.js', 'assets/v2/tokens.css', 'assets/v2/components.css', 'assets/v2/v2.css', 'assets/account.css' ) as $file ) {
+				$files .= Assets::version( $file );
+			}
+
+			$build = substr( md5( BELTOFT_SERVICES_VERSION . $files . self::palette() ), 0, 10 );
 		}
 
 		return $build;
+	}
+
+	/**
+	 * The live values of the site's palette variables (Bricks > Variables, names fp9-*), as a :root rule, so the dashboard follows the site when a colour
+	 * is changed in Bricks (the shell is cached, so the change shows when the page cache is purged). Only a colour or a length is accepted.
+	 * Empty when Bricks holds none: tokens.css then uses its fallbacks.
+	 */
+	public static function palette(): string {
+		$vars = get_option( 'bricks_global_variables', array() );
+		$css  = '';
+
+		foreach ( is_array( $vars ) ? $vars : array() as $var ) {
+			$name  = is_array( $var ) ? (string) ( $var['name'] ?? '' ) : '';
+			$value = is_array( $var ) ? trim( (string) ( $var['value'] ?? '' ) ) : '';
+
+			if ( preg_match( '/^fp9-[a-z0-9-]{1,30}$/', $name ) && preg_match( '/^(?:#[0-9a-fA-F]{3,8}|\d{1,4}px)$/', $value ) ) {
+				$css .= '--' . $name . ':' . $value . ';';
+			}
+		}
+
+		return '' === $css ? '' : ':root{' . $css . '}';
 	}
 
 	/**
@@ -111,12 +145,17 @@ final class Shell {
 
 		// Registered here and printed by name, so only these four files are on the page whatever else is enqueued.
 		// A second call in one request (a test, a preview) prints the same page again.
-		wp_styles()->done  = array_diff( wp_styles()->done, array( 'beltoft-services-v2-account', 'beltoft-services-v2' ) );
-		wp_scripts()->done = array_diff( wp_scripts()->done, array( 'beltoft-services-v2-api', 'beltoft-services-v2-app' ) );
+		wp_styles()->done  = array_diff( wp_styles()->done, self::STYLES );
+		wp_scripts()->done = array_diff( wp_scripts()->done, self::SCRIPTS );
 		wp_register_style( 'beltoft-services-v2-account', $url( 'assets/account.css' ), array(), Assets::version( 'assets/account.css' ) );
-		wp_register_style( 'beltoft-services-v2', $url( 'assets/v2/v2.css' ), array( 'beltoft-services-v2-account' ), Assets::version( 'assets/v2/v2.css' ) );
+		wp_register_style( 'beltoft-services-v2-tokens', $url( 'assets/v2/tokens.css' ), array( 'beltoft-services-v2-account' ), Assets::version( 'assets/v2/tokens.css' ) );
+		wp_register_style( 'beltoft-services-v2-components', $url( 'assets/v2/components.css' ), array( 'beltoft-services-v2-tokens' ), Assets::version( 'assets/v2/components.css' ) );
+		wp_register_style( 'beltoft-services-v2', $url( 'assets/v2/v2.css' ), array( 'beltoft-services-v2-components' ), Assets::version( 'assets/v2/v2.css' ) );
 		wp_register_script( 'beltoft-services-v2-api', $url( 'assets/api.js' ), array(), Assets::version( 'assets/api.js' ), array( 'in_footer' => true ) );
-		wp_register_script( 'beltoft-services-v2-app', $url( 'assets/v2/app.js' ), array( 'beltoft-services-v2-api' ), Assets::version( 'assets/v2/app.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_register_script( 'beltoft-services-v2-ui', $url( 'assets/v2/ui.js' ), array( 'beltoft-services-v2-api' ), Assets::version( 'assets/v2/ui.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_register_script( 'beltoft-services-v2-servers', $url( 'assets/v2/servers.js' ), array( 'beltoft-services-v2-ui' ), Assets::version( 'assets/v2/servers.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_register_script( 'beltoft-services-v2-tabs', $url( 'assets/v2/server-tabs.js' ), array( 'beltoft-services-v2-servers' ), Assets::version( 'assets/v2/server-tabs.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		wp_register_script( 'beltoft-services-v2-app', $url( 'assets/v2/app.js' ), array( 'beltoft-services-v2-tabs' ), Assets::version( 'assets/v2/app.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		$title   = __( 'My Account', 'beltoft-services' );
 		$strings = array(
 			'loading'  => __( 'Loading', 'beltoft-services' ),
@@ -137,6 +176,11 @@ final class Shell {
 			'more'     => __( 'More in the current My Account: activity, orders, billing and the other services.', 'beltoft-services' ),
 			'welcome'  => __( 'Welcome', 'beltoft-services' ),
 			'other_tab' => __( 'Open this tab in the current My Account', 'beltoft-services' ),
+			'ok'       => __( 'OK', 'beltoft-services' ),
+			'server'   => __( 'Server', 'beltoft-services' ),
+			'state'    => __( 'State', 'beltoft-services' ),
+			'usage'    => __( 'Usage', 'beltoft-services' ),
+			'renews'   => __( 'Renews', 'beltoft-services' ),
 		);
 
 		ob_start();
@@ -151,7 +195,9 @@ final class Shell {
 <title><?php echo esc_html( $title ); ?></title>
 <link rel="preload" href="<?php echo esc_url( $fonts . 'Inter-400-latin.woff2' ); ?>" as="font" type="font/woff2" crossorigin>
 <style>@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;src:url("<?php echo esc_url( $fonts . 'Inter-400-latin.woff2' ); ?>") format("woff2")}@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:200 800;font-display:swap;src:url("<?php echo esc_url( $fonts . 'PlusJakartaSans-500-latin.woff2' ); ?>") format("woff2")}</style>
-<?php wp_print_styles( array( 'beltoft-services-v2-account', 'beltoft-services-v2' ) ); ?>
+<?php $palette = self::palette(); ?>
+<?php if ( '' !== $palette ) : ?><style id="bs-v2-palette"><?php echo $palette; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from names and values that matched a strict pattern. ?></style><?php endif; ?>
+<?php wp_print_styles( self::STYLES ); ?>
 </head>
 <body class="bs-v2 woocommerce-account">
 <a class="bs-v2__skip" href="#bs-v2-main"><?php esc_html_e( 'Skip to content', 'beltoft-services' ); ?></a>
@@ -175,7 +221,7 @@ final class Shell {
 	</main>
 </div>
 <script type="application/json" id="bs-v2-strings"><?php echo wp_json_encode( $strings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON in a script block. ?></script>
-<?php wp_print_scripts( array( 'beltoft-services-v2-api', 'beltoft-services-v2-app' ) ); ?>
+<?php wp_print_scripts( self::SCRIPTS ); ?>
 </body>
 </html>
 		<?php

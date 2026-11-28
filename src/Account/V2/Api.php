@@ -156,6 +156,21 @@ final class Api {
 					'nonce'  => wp_create_nonce( 'wp_rest' ),
 					'n'      => wp_create_nonce( self::NONCE ),
 					'rest'   => esc_url_raw( rest_url( Routes::NAMESPACE . '/v2/data/' ) ),
+					// What the existing account script reads (assets/api.js): the resource routes, the step-up route and the words of the code dialog.
+					'api'    => array(
+						'root'    => esc_url_raw( rest_url( Routes::NAMESPACE . '/resources/' ) ),
+						'stepUp'  => esc_url_raw( rest_url( Routes::NAMESPACE . '/step-up/send' ) ),
+						'strings' => array(
+							'stepTitle'  => __( 'Enter the code we emailed you', 'beltoft-services' ),
+							/* translators: %s: the account email address with most of the name hidden. */
+							'stepText'   => __( 'We sent a code to %s. It works once for 10 minutes.', 'beltoft-services' ),
+							'stepSent'   => __( 'Check your email.', 'beltoft-services' ),
+							'stepCode'   => __( 'Code from the email', 'beltoft-services' ),
+							'stepResend' => __( 'Send a new code', 'beltoft-services' ),
+							'stepGo'     => __( 'Continue', 'beltoft-services' ),
+							'stepCancel' => __( 'Cancel', 'beltoft-services' ),
+						),
+					),
 					'data'   => admin_url( 'admin-ajax.php?action=' . self::DATA_ACTION ),
 					'logout' => wp_logout_url( Lang::base_url( $lang ) ),
 					'usage'  => LiveUsage::config(),
