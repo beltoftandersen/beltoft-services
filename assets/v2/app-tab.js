@@ -585,4 +585,31 @@
 		return wrap;
 	};
 	panes.app.wait = logic.wait;
+
+	// A ready app on the server's overview: open it, and where its login is (the classic overview's box).
+	S.overviewTop.push( function ( d, ctx, tabLink ) {
+		var p = d.panes.app;
+		var buttons = [];
+		if ( ! p || 'ready' !== p.kind ) {
+			return null;
+		}
+		if ( p.url ) {
+			buttons.push(
+				ui.button( { label: fill( p.strings.openApp, p.name ), small: true, tone: 'primary', href: p.url, external: true } )
+			);
+		}
+		if ( p.can_reveal ) {
+			buttons.push(
+				ui.button( {
+					label: p.strings.toLogin,
+					small: true,
+					tone: 'secondary',
+					onClick: function () {
+						tabLink( 'app' );
+					}
+				} )
+			);
+		}
+		return ui.notice( 'ok', fill( p.strings.readyTitle, p.name ), buttons );
+	} );
 } )();

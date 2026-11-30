@@ -478,7 +478,7 @@
 	};
 
 	/* "Check my connection": the same test as the classic page and the checkout (a tiny page that has an IPv6 address only). */
-	function ipv6Check( test, t ) {
+	function ipv6Check( test ) {
 		var out;
 		var btn;
 		if ( ! test || ! test.url || ! window.fetch ) {
@@ -553,7 +553,7 @@
 									: null
 						  ] )
 						: null,
-					ipv6Check( p.ipv6_only.test, t )
+					ipv6Check( p.ipv6_only.test )
 				] )
 			);
 		}

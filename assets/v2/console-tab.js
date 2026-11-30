@@ -6,8 +6,6 @@
 	var S = window.bsV2Servers;
 	var h = ui.h;
 	var panes = S.panes;
-	var fill = S.fill;
-	var lines = S.lines;
 
 	// -- console --------------------------------------------------------------------------------------------------
 

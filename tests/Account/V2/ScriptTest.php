@@ -128,6 +128,14 @@ class ScriptTest extends \WP_UnitTestCase {
 			$this->assertStringNotContainsString( $name, $app, 'The engine draws what registered itself; it knows no view.' );
 		}
 
+		// The overview draws the blocks of other views through their own parts; it names none of them.
+		$overview = (string) preg_replace( '#/\*.*?\*/|//[^\n]*#s', '', (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/overview.js' ) );
+		$this->assertStringNotContainsString( 'servers', $overview );
+		$this->assertStringContainsString( "ui.parts[ 'overview.' + b.key ]", $overview );
+
+		// A read that drew nothing sets the wait anew: a view that reads itself again never stops by accident.
+		$this->assertGreaterThanOrEqual( 3, substr_count( $app, 'rearm( route )' ) );
+
 		$shell = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'src/Account/V2/Shell.php' );
 		$this->assertStringNotContainsString( 'servers', $shell, 'The page lists no script, address or word of a view; the views add them.' );
 
@@ -143,14 +151,17 @@ class ScriptTest extends \WP_UnitTestCase {
 	}
 
 	public function test_a_script_or_address_a_filter_adds_is_refused_unless_it_is_plain(): void {
-		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( '../wp-config.php', 'https://evil.example/x.js', 'assets/v2/missing.js', 'assets/v2/ui.js' ) ), 99 );
+		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( '../wp-config.php', 'https://evil.example/x.js', 'assets/v2/missing.js', 'assets/v2/ui.js', 'assets/v2/app.js', 'assets/api.js', 'assets/account.js' ) ), 99 );
 		add_filter( 'beltoft_services_v2_long_cached', static fn( $routes ) => array_merge( (array) $routes, array( 'a/b', 'UPPER', '', 'domains' ) ), 99 );
 
 		$files = \BeltoftServices\Account\V2\Shell::view_scripts();
 		$this->assertNotContains( '../wp-config.php', $files );
 		$this->assertNotContains( 'https://evil.example/x.js', $files );
 		$this->assertNotContains( 'assets/v2/missing.js', $files );
-		$this->assertContains( 'assets/v2/ui.js', $files );
+		$this->assertNotContains( 'assets/v2/ui.js', $files, 'The page\'s own scripts are loaded once by the page: a second ui.js would empty the list of views.' );
+		$this->assertNotContains( 'assets/v2/app.js', $files );
+		$this->assertNotContains( 'assets/api.js', $files );
+		$this->assertContains( 'assets/account.js', $files, 'Another script of the plugin may be added.' );
 		$this->assertSame( array( 'servers', 'domains' ), \BeltoftServices\Account\V2\Shell::long_cached() );
 
 		remove_all_filters( 'beltoft_services_v2_scripts', 99 );
@@ -164,5 +175,98 @@ class ScriptTest extends \WP_UnitTestCase {
 				$this->assertLessThanOrEqual( 160, strlen( str_replace( "\t", '    ', $line ) ), basename( $file ) . ' line ' . ( $n + 1 ) );
 			}
 		}
+	}
+
+	public function test_every_script_is_loaded_after_the_ones_it_reads_from(): void {
+		$files = \BeltoftServices\Account\V2\Shell::view_scripts();
+		$at    = static fn( string $file ): int => (int) array_search( 'assets/' . $file, $files, true );
+
+		foreach ( array(
+			array( 'v2/server-logic.js', 'v2/servers.js' ),
+			array( 'v2/servers.js', 'v2/server-tabs.js' ),
+			array( 'v2/server-tabs.js', 'v2/network-tabs.js' ),
+			array( 'fw-match.js', 'v2/network-tabs.js' ),
+			array( 'v2/server-tabs.js', 'v2/console-tab.js' ),
+			array( 'v2/server-tabs.js', 'v2/app-tab.js' ),
+			array( 'v2/app-logic.js', 'v2/app-tab.js' ),
+		) as $pair ) {
+			$this->assertContains( 'assets/' . $pair[0], $files );
+			$this->assertContains( 'assets/' . $pair[1], $files );
+			$this->assertLessThan( $at( $pair[1] ), $at( $pair[0] ), $pair[0] . ' must load before ' . $pair[1] );
+		}
+	}
+
+	public function test_what_a_script_reads_from_another_exists_there(): void {
+		$read = static fn( string $file ): string => (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/' . $file );
+		$keys = static function ( string $js, string $object ): array {
+			// The members of "window.<object> = { a: a, b: b }" and of later "<alias>.x = ..." lines.
+			preg_match( '/window\.' . $object . ' = \{(.*?)\};/s', $js, $m );
+			preg_match_all( '/^\s*([A-Za-z0-9_]+)\s*:/m', (string) ( $m[1] ?? '' ), $k );
+
+			return $k[1];
+		};
+
+		$ui     = $keys( $read( 'v2/ui.js' ), 'bsV2UI' );
+		$shared = $keys( $read( 'v2/servers.js' ), 'bsV2Servers' );
+		preg_match_all( '/^\tS\.([A-Za-z0-9_]+) = /m', $read( 'v2/server-tabs.js' ), $more );
+		$shared = array_merge( $shared, $more[1] );
+		$logic  = array(
+			'v2/servers.js'      => $keys( $read( 'v2/server-logic.js' ), 'bsV2ServerLogic' ) ?: array(),
+			'v2/server-tabs.js'  => array(),
+			'v2/app-tab.js'      => array(),
+		);
+		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/server-logic.js' ), $sl );
+		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/app-logic.js' ), $al );
+		preg_match( '/var api = \{(.*?)\};/s', $read( 'fw-match.js' ), $fl );
+		$members = static function ( string $body ): array {
+			preg_match_all( '/([A-Za-z0-9_]+)\s*:/', $body, $k );
+
+			return $k[1];
+		};
+		$logic = array(
+			'v2/servers.js'     => $members( (string) $sl[1] ),
+			'v2/server-tabs.js' => $members( (string) $sl[1] ),
+			'v2/app-tab.js'     => $members( (string) $al[1] ),
+		);
+
+		$this->assertContains( 'view', $ui );
+		$this->assertContains( 'act', $shared );
+		$this->assertContains( 'lines', $shared );
+		$this->assertContains( 'outcome', $logic['v2/servers.js'] );
+
+		foreach ( array( 'v2/overview.js', 'v2/servers.js', 'v2/server-tabs.js', 'v2/network-tabs.js', 'v2/console-tab.js', 'v2/app-tab.js' ) as $file ) {
+			// Comments name files ("the components of ui.js"): only the code is read.
+			$js = (string) preg_replace( '#/\*.*?\*/|//[^\n]*#s', '', $read( $file ) );
+			preg_match_all( '/\bui\.([A-Za-z0-9_]+)/', $js, $u );
+			$this->assertSame( array(), array_values( array_diff( array_unique( $u[1] ), $ui ) ), "$file reads a member ui.js does not have." );
+
+			if ( 'v2/servers.js' !== $file && 'v2/overview.js' !== $file ) {
+				preg_match_all( '/\bS\.([A-Za-z0-9_]+)/', $js, $x );
+				$this->assertSame( array(), array_values( array_diff( array_unique( $x[1] ), $shared ) ), "$file reads a member servers.js and server-tabs.js do not share." );
+			}
+
+			if ( isset( $logic[ $file ] ) ) {
+				preg_match_all( '/\blogic\.([A-Za-z0-9_]+)/', $js, $l );
+				$this->assertSame( array(), array_values( array_diff( array_unique( $l[1] ), $logic[ $file ] ) ), "$file reads a decision its logic file does not have." );
+			}
+		}
+
+		preg_match_all( '/\bfw\.([A-Za-z0-9_]+)/', $read( 'v2/network-tabs.js' ), $f );
+		$this->assertSame( array(), array_values( array_diff( array_unique( $f[1] ), $members( (string) $fl[1] ) ) ), 'network-tabs.js reads a member fw-match.js does not have.' );
+	}
+
+	public function test_the_words_a_tab_reads_from_the_classic_tab_exist_there(): void {
+		$read  = static fn( string $file ): string => (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
+		$words = static function ( string $js, string $prefix ): array {
+			preg_match_all( '/\b' . $prefix . '\.([A-Za-z0-9_]+)/', $js, $m );
+
+			return array_values( array_unique( $m[1] ) );
+		};
+		$net = $read( 'network-tabs' );
+
+		// fs is the firewall pane's strings, s the network and IPv6 panes', cs the console pane's.
+		$this->assertSame( array(), array_values( array_diff( $words( $net, 'fs' ), array_keys( \BeltoftServices\Proxmox\Network\FirewallTab::strings() ) ) ), 'A firewall word is missing.' );
+		$this->assertSame( array(), array_values( array_diff( $words( $net, 's' ), array_keys( \BeltoftServices\Proxmox\Network\NetworkTab::strings() + \BeltoftServices\Proxmox\Network\Ipv6Tab::strings() ) ) ), 'A network word is missing.' );
+		$this->assertSame( array(), array_values( array_diff( $words( $read( 'console-tab' ), 'cs' ), array_keys( \BeltoftServices\Proxmox\Console\ConsoleTab::strings() ) ) ), 'A console word is missing.' );
 	}
 }

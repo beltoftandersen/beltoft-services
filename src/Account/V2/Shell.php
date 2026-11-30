@@ -29,6 +29,11 @@ final class Shell {
 	private const SCRIPT  = 'beltoft-services-v2-';
 
 	/**
+	 * The page's own scripts, loaded once by html(): a view cannot add them again (a second ui.js would empty the list of views).
+	 */
+	private const OWN_SCRIPTS = array( 'assets/api.js', 'assets/v2/ui.js', 'assets/v2/app.js' );
+
+	/**
 	 * The scripts of the views and tabs, in the order they are loaded (after ui.js, before app.js). The core lists none: a feature adds
 	 * the file that draws its view or its tabs. The answer must be the same for every visitor: the page is shared.
 	 *
@@ -44,7 +49,7 @@ final class Shell {
 		$out   = array();
 
 		foreach ( $files as $file ) {
-			if ( is_string( $file ) && preg_match( '#^assets/[a-z0-9/_-]+\.js$#D', $file ) && ! in_array( $file, $out, true ) && is_readable( BELTOFT_SERVICES_PATH . $file ) ) {
+			if ( is_string( $file ) && preg_match( '#^assets/[a-z0-9/_-]+\.js$#D', $file ) && ! in_array( $file, $out, true ) && ! in_array( $file, self::OWN_SCRIPTS, true ) && is_readable( BELTOFT_SERVICES_PATH . $file ) ) {
 				$out[] = $file;
 			}
 		}
@@ -175,7 +180,7 @@ final class Shell {
 		if ( null === $build ) {
 			$files = '';
 
-			foreach ( array_merge( array( 'assets/v2/app.js', 'assets/v2/ui.js', 'assets/v2/tokens.css', 'assets/v2/components.css', 'assets/v2/v2.css', 'assets/account.css' ), self::view_scripts() ) as $file ) {
+			foreach ( array_merge( array( 'assets/api.js', 'assets/v2/app.js', 'assets/v2/ui.js', 'assets/usage-live.js', 'assets/v2/tokens.css', 'assets/v2/components.css', 'assets/v2/v2.css', 'assets/account.css' ), self::view_scripts() ) as $file ) {
 				$files .= Assets::version( $file );
 			}
 

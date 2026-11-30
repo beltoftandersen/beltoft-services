@@ -99,7 +99,7 @@ final class OverviewView implements View {
 		$out  = array(
 			'attention' => array(),
 			'sections'  => array(),
-			'servers'   => array(),
+			'blocks'    => array(),
 			'payment'   => null,
 			'welcome'   => $data['welcome'],
 		);
@@ -118,9 +118,16 @@ final class OverviewView implements View {
 
 		$limit = max( 1, (int) apply_filters( 'beltoft_services_overview_limit', Overview::LIMIT ) );
 
-		// The server rows come from a feature's view (the core names none): the registered views answer "servers_rows".
-		$out['servers'] = array_slice( (array) apply_filters( 'beltoft_services_v2_overview_servers', array(), $data['servers'] ), 0, $limit );
-		$out['server_count'] = count( (array) $data['servers'] );
+		/**
+		 * The blocks of the overview that a view of the dashboard draws itself (the server rows, with their live bars). A feature adds:
+		 * key (its script draws the rows under ui.part( 'overview.<key>' )), heading, empty, route and more (the link to its list), rows
+		 * (static, at most $limit) and count (all of the customer's, for "nothing yet").
+		 *
+		 * @param array<int, array<string, mixed>> $blocks Blocks so far.
+		 * @param array<string, mixed>             $data   OverviewData::data().
+		 * @param int                              $limit  Rows per block.
+		 */
+		$out['blocks'] = array_values( array_filter( (array) apply_filters( 'beltoft_services_v2_overview_blocks', array(), $data, $limit ), 'is_array' ) );
 
 		$out['sections'][] = $this->section( 'domains', ServiceArea::by_key( 'domains' )->label(), ServiceArea::by_key( 'domains' )->empty_line(), ServiceArea::by_key( 'domains' )->all_label(), (string) $data['domains_url'], array_slice( array_map( array( $this, 'domain_row' ), (array) $data['domains'] ), 0, $limit ) );
 
@@ -156,8 +163,13 @@ final class OverviewView implements View {
 
 	/** @inheritDoc */
 	public function live( int $user_id, string $name, string $arg, array $static ): array {
-		// The live values of the server rows, by resource id (a feature answers the filter; the core names none).
-		return array( 'servers' => (array) apply_filters( 'beltoft_services_v2_overview_live', array(), (array) ( $static['servers'] ?? array() ) ) );
+		/**
+		 * The live values of the overview's blocks, by block key (the feature that added a block answers for it).
+		 *
+		 * @param array<string, mixed>             $live   Live values so far.
+		 * @param array<int, array<string, mixed>> $blocks The blocks of build().
+		 */
+		return array( 'blocks' => (array) apply_filters( 'beltoft_services_v2_overview_live', array(), (array) ( $static['blocks'] ?? array() ) ) );
 	}
 
 	/**

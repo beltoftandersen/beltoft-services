@@ -113,7 +113,6 @@ final class V2Panes {
 				? __( 'This server is managed: we keep it up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' )
 				: __( 'We keep the server up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' ) ) : null,
 			'ipv4'    => is_array( $ipv4 ) && $state['forms'] ? self::ipv4( $ipv4 ) : null,
-			'cost'    => Text::plain_text( (string) $state['cost'] ),
 			'metrics' => $state['metrics'] ? array(
 				'states'       => array_map( 'strval', (array) $state['usage_states'] ),
 				'alerts_shown' => (bool) $state['usage_alerts_shown'],

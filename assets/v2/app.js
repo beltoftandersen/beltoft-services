@@ -334,15 +334,34 @@
 	/* Reads the view of the route again (after an action, while a job runs) and draws it, unless the customer is typing. */
 	function reload( route ) {
 		var key = dataRoute( route );
-		return fetchView( key ).then( function ( body ) {
-			if ( ! body || body.code ) {
-				return;
+		return fetchView( key ).then(
+			function ( body ) {
+				if ( ! body || body.code ) {
+					rearm( route );
+					return;
+				}
+				remember( route, body );
+				if ( currentRoute() === route && ! busyView() ) {
+					paint( route, body, 'refresh', now(), false );
+				} else {
+					rearm( route );
+				}
+			},
+			function () {
+				rearm( route );
 			}
-			remember( route, body );
-			if ( currentRoute() === route && ! busyView() ) {
-				paint( route, body, 'refresh', now(), false );
-			}
-		} );
+		);
+	}
+
+	/* A read that drew nothing (the customer was typing, the call was refused or failed) must not end the wait of a view that reads
+	 * itself again: the wait is set anew from the last answer the page holds. */
+	function rearm( route ) {
+		var body = memory[ dataRoute( route ) ];
+		var def = body ? viewOf( body, route ) : null;
+		window.clearTimeout( pollTimer );
+		if ( def && currentRoute() === route ) {
+			schedule( def, route, body );
+		}
 	}
 
 	function go( route, push ) {

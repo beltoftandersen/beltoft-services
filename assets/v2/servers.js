@@ -12,6 +12,8 @@
 	var ui = window.bsV2UI;
 	var h = ui.h;
 	var panes = {};
+	/* The boxes other features put at the top of a server's overview: function ( data, ctx, tabLink ) -> node or null. */
+	var overviewTop = [];
 
 	// The decisions (words of a refusal, the end of a job, when to read again) are in server-logic.js; this file draws.
 	var logic = window.bsV2ServerLogic;
@@ -962,7 +964,6 @@
 			return 'disk' !== b.key || null !== b.percent;
 		} );
 		var wrap = h( 'div', { class: 'v2-overview' } );
-		var app = d.panes.app;
 		var glance = [];
 
 		function tabLink( to ) {
@@ -1009,36 +1010,13 @@
 		}
 		right = box || live.cost ? ui.section( t.usage, box, live.cost || null ) : null;
 
-		// A ready app: open it, and where its login is (the classic overview's box).
-		if ( app && 'ready' === app.kind ) {
-			wrap.appendChild(
-				ui.notice(
-					'ok',
-					fill( app.strings.readyTitle, app.name ),
-					[
-						app.url
-							? ui.button( {
-									label: fill( app.strings.openApp, app.name ),
-									small: true,
-									tone: 'primary',
-									href: app.url,
-									external: true
-							  } )
-							: null,
-						app.can_reveal
-							? ui.button( {
-									label: app.strings.toLogin,
-									small: true,
-									tone: 'secondary',
-									onClick: function () {
-										tabLink( 'app' );
-									}
-							  } )
-							: null
-					].filter( Boolean )
-				)
-			);
-		}
+		// What another feature puts at the top of the overview (a ready app: open it, and where its login is).
+		overviewTop.forEach( function ( part ) {
+			var node = part( d, ctx, tabLink );
+			if ( node ) {
+				wrap.appendChild( node );
+			}
+		} );
 
 		wrap.appendChild( h( 'div', { class: 'v2-grid' }, [ left, right ] ) );
 
@@ -1146,6 +1124,7 @@
 	}
 
 	window.bsV2Servers = {
+		overviewTop: overviewTop,
 		words: words,
 		renderList: renderList,
 		renderServer: renderServer,

@@ -118,4 +118,89 @@ same( app.removing( made, { supported: true, mode: 'change', zone: 'example.com'
 same( app.removing( { made: true, current: 'example.com' }, { supported: true, mode: 'change', zone: 'example.com', sub: '@' } ), false, '@ is the domain itself' );
 same( app.removing( made, { supported: false, mode: 'keep' } ), true, 'an app without a domain removes the record' );
 
-console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
+// -- the one action helper (servers.js act), with a stubbed page ------------------------------------------------
+// servers.js is loaded as it is; the components, the REST calls and the job follower are stubs that record what happens.
+const vm = require( 'vm' );
+const fs = require( 'fs' );
+
+function page( script ) {
+	const log = { toasts: [], calls: [], reloads: 0, stepUps: 0, closed: 0 };
+	const toast = ( text, tone ) => {
+		const t = { first: text, tone, end: null };
+		log.toasts.push( t );
+		return {
+			update: ( x, k ) => { t.end = [ 'update', x, k ]; },
+			fail: ( x ) => { t.end = [ 'fail', x ]; },
+			done: ( x ) => { t.end = [ 'done', x ]; },
+			close: () => { t.end = [ 'close' ]; }
+		};
+	};
+	const window = {
+		bsV2UI: { h: () => ( {} ), view: () => {}, part: () => {}, toast, clear: () => {}, add: () => {} },
+		bsV2ServerLogic: server,
+		beltoftApi: {
+			call: ( path, o ) => { log.calls.push( { path, method: o.method, body: o.body } ); return Promise.resolve( script.replies.shift() ); },
+			follow: ( queued, o ) => { log.follow = o; return Promise.resolve( script.result ); },
+			stepUp: () => { log.stepUps += 1; return Promise.resolve( script.code ); }
+		},
+		setTimeout: ( fn ) => { fn(); return 0; },
+		location: {}
+	};
+	vm.runInNewContext( fs.readFileSync( plugin + 'assets/v2/servers.js', 'utf8' ), { window, document: {}, Promise, Object, String, JSON, Date, Math, Array } );
+	const ctx = { holder: {}, reload: () => { log.reloads += 1; return Promise.resolve(); } };
+	const d = { id: 7, t: { queued: 'Q', ok: 'OK', done: 'D', failed: 'F', expired: 'E', tooMany: 'T', refused: 'R' } };
+	return { act: ( action, args, o ) => window.bsV2Servers.act( ctx, d, action, args, o ), log, window };
+}
+
+async function actions() {
+	let p = page( { replies: [ { status: 202, data: { status: 'resources/7' } } ], result: { ok: true, text: 'Job says.' } } );
+	let ok = await p.act( 'reboot', {}, { start: 'Restarting', done: 'Restarted.' } );
+	same( [ ok, p.log.calls[ 0 ].path, p.log.calls[ 0 ].method, p.log.calls[ 0 ].body, p.log.toasts[ 0 ].first, p.log.toasts[ 0 ].end, p.log.reloads ],
+		[ true, '7/actions/reboot', 'POST', { args: {} }, 'Restarting', [ 'done', 'Restarted.' ], 1 ], 'a job that worked: its route, the caller\'s words, one reload' );
+	same( p.log.follow.rounds, 150, 'a job is followed for ten minutes unless told otherwise' );
+
+	p = page( { replies: [ { status: 202, data: {} } ], result: null } );
+	ok = await p.act( 'restore', { volid: 'x' }, {} );
+	same( [ ok, p.log.toasts[ 0 ].end, p.log.reloads ], [ false, [ 'update', 'Q', 'info' ], 1 ], 'a wait that ran out claims nothing and still reads the view' );
+
+	p = page( { replies: [ { status: 202, data: {} } ], result: { ok: false, text: 'The disk is full.' } } );
+	ok = await p.act( 'snapshot_take', {}, { done: 'Taken.' } );
+	same( [ ok, p.log.toasts[ 0 ].end ], [ false, [ 'fail', 'The disk is full.' ] ], 'a job that failed says why, never the done text' );
+
+	p = page( { replies: [ { status: 422, data: { message: 'Not a key.' } } ] } );
+	let closed = 0;
+	ok = await p.act( 'replace_ssh_key', { key: 'x' }, { close: () => { closed += 1; } } );
+	same( [ ok, p.log.toasts[ 0 ].end, closed, p.log.follow ], [ false, [ 'fail', 'Not a key.' ], 0, undefined ], 'a refused call: the server\'s words, the form stays open, nothing is followed' );
+
+	p = page( { replies: [ { status: 403, data: { code: 'step_up' } }, { status: 202, data: {} } ], result: { ok: true, text: '' }, code: '123456' } );
+	ok = await p.act( 'reset_password', {}, { step: 'reset_password', done: 'Reset.' } );
+	same( [ ok, p.log.stepUps, p.log.calls.length, p.log.calls[ 1 ].body, p.log.toasts[ 0 ].end ], [ true, 1, 2, { args: {}, step_code: '123456' }, [ 'done', 'Reset.' ] ], 'a route that wants a code is asked again with it' );
+
+	p = page( { replies: [ { status: 403, data: { code: 'step_up' } } ], code: '' } );
+	ok = await p.act( 'reset_password', {}, { step: 'reset_password' } );
+	same( [ ok, p.log.calls.length, p.log.toasts[ 0 ].end ], [ false, 1, [ 'close' ] ], 'no code given: nothing is sent again and nothing is claimed' );
+
+	p = page( { replies: [ { status: 403, data: { code: 'step_up' } } ] } );
+	ok = await p.act( 'reboot', {}, {} );
+	same( [ ok, p.log.stepUps, p.log.toasts[ 0 ].end ], [ false, 0, [ 'fail', 'R' ] ], 'a 403 on an action that asked for no code is a refusal' );
+
+	p = page( { replies: [ { status: 200, data: { redirect: 'https://shop.example/checkout' } } ] } );
+	ok = await p.act( 'reinstall', { confirm: 'REINSTALL' }, {} );
+	same( [ ok, p.window.location.href, p.log.follow ], [ false, 'https://shop.example/checkout', undefined ], 'a paid choice goes to checkout and follows no job' );
+
+	p = page( { replies: [ { status: 202, data: { message: 'The disk is being removed.' } } ] } );
+	let after = null;
+	ok = await p.act( '', {}, { path: '9/delete', body: { confirm: 'DELETE' }, follow: false, after: ( x ) => { after = x; } } );
+	same( [ ok, p.log.calls[ 0 ].path, p.log.calls[ 0 ].body, p.log.toasts[ 0 ].end, after, p.log.reloads, p.log.follow ],
+		[ true, '9/delete', { confirm: 'DELETE' }, [ 'done', 'The disk is being removed.' ], true, 0, undefined ], 'a queued delete: its own route and body, the answer\'s message, the caller\'s next step instead of a reload' );
+
+	p = page( { replies: [ { status: 202, data: {} } ], result: { ok: true, text: 'IPv6 was added and the server restarted.' } } );
+	closed = 0;
+	ok = await p.act( 'ipv6_add', {}, { done: 'Done.', jobWords: true, rounds: 120, interval: 5000, keep: true, close: () => { closed += 1; } } );
+	same( [ ok, p.log.toasts[ 0 ].end, p.log.follow.rounds, p.log.follow.interval, p.log.reloads, closed ],
+		[ true, [ 'done', 'IPv6 was added and the server restarted.' ], 120, 5000, 0, 1 ], 'the job\'s own words, the caller\'s wait, no reload when told to keep, the form closed' );
+}
+
+actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
+	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
+} );

@@ -38,7 +38,6 @@ final class V2Words {
 			'working'       => __( 'Working…', 'beltoft-services' ),
 			'busy'          => __( 'Busy', 'beltoft-services' ),
 			'running'       => __( 'Running', 'beltoft-services' ),
-			'stopped'       => __( 'Stopped', 'beltoft-services' ),
 			'start'         => __( 'Start', 'beltoft-services' ),
 			'reboot'        => __( 'Reboot', 'beltoft-services' ),
 			'shutdown'      => __( 'Shut down', 'beltoft-services' ),
@@ -46,12 +45,10 @@ final class V2Words {
 			'serverName'    => __( 'Server name', 'beltoft-services' ),
 			'nameHelp'      => __( "Used as the server's hostname, for example web-01. Lowercase letters, digits and hyphens. The change shows on the server after the next reboot.", 'beltoft-services' ),
 			'hostnameNote'  => __( "The new name is used as the hostname after the next reboot. Your SSH client may warn that the server's host key changed.", 'beltoft-services' ),
-			'rebootTitle'   => __( 'Reboot your server?', 'beltoft-services' ),
 			'rebootYes'     => __( 'Reboot now', 'beltoft-services' ),
 			'rebootText'    => __( 'The server restarts and is unavailable for a short while. Anything running on it stops.', 'beltoft-services' ),
 			'rebootStart'   => __( 'Rebooting your server.', 'beltoft-services' ),
 			'rebootDone'    => __( 'Your server has restarted.', 'beltoft-services' ),
-			'shutdownTitle' => __( 'Shut down your server?', 'beltoft-services' ),
 			'shutdownYes'   => __( 'Shut down now', 'beltoft-services' ),
 			'shutdownText'  => __( 'The server stops and stays off until you start it again. Anything running on it stops.', 'beltoft-services' ),
 			'shutdownStart' => __( 'Shutting down your server.', 'beltoft-services' ),
@@ -61,7 +58,6 @@ final class V2Words {
 			'renameDone'    => __( 'The name is saved.', 'beltoft-services' ),
 			'keyStart'      => __( 'Saving the SSH key.', 'beltoft-services' ),
 			'keyDone'       => __( 'The SSH key is saved.', 'beltoft-services' ),
-			'resetTitle'    => __( 'Reset the password?', 'beltoft-services' ),
 			'resetYes'      => __( 'Reset password', 'beltoft-services' ),
 			'resetText'     => __( 'A new password is set on the server. Anything that uses the old password stops working.', 'beltoft-services' ),
 			'resetStart'    => __( 'Resetting the password.', 'beltoft-services' ),
@@ -73,13 +69,6 @@ final class V2Words {
 			'gone'          => __( 'The password has already been shown or is no longer available.', 'beltoft-services' ),
 			/* translators: %s: the word to type */
 			'typeConfirm'   => __( 'Type %s to confirm', 'beltoft-services' ),
-			'stepTitle'     => __( 'Enter the code we emailed you', 'beltoft-services' ),
-			/* translators: %s: the account email address with most of the name hidden. */
-			'stepText'      => __( 'We sent a code to %s. It works once for 10 minutes.', 'beltoft-services' ),
-			'stepSent'      => __( 'Check your email.', 'beltoft-services' ),
-			'stepCode'      => __( 'Code from the email', 'beltoft-services' ),
-			'stepResend'    => __( 'Send a new code', 'beltoft-services' ),
-			'stepGo'        => __( 'Continue', 'beltoft-services' ),
 
 			// Overview, IPv4, monitoring and the delete block.
 			'sections'      => __( 'Server sections', 'beltoft-services' ),
@@ -229,7 +218,6 @@ final class V2Words {
 			'reinstallDone' => __( 'Your server is reinstalled.', 'beltoft-services' ),
 
 			// Firewall, network, IPv6, console and app.
-			'appClassic'    => __( 'The login, the change of domain and the licence tier of the app are in the current My Account.', 'beltoft-services' ),
 		);
 	}
 }

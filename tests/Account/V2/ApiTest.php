@@ -174,11 +174,11 @@ class ApiTest extends MonitoringTestCase {
 		$body = $this->get( '' )->get_data();
 
 		$this->assertSame( 'overview', $body['name'] );
-		$this->assertSame( 1, $body['data']['server_count'] );
-		$this->assertSame( $r->id(), $body['data']['servers'][0]['id'] );
-		$this->assertSame( 'servers/' . $this->slug( $r ), $body['data']['servers'][0]['route'] );
-		$this->assertArrayNotHasKey( 'bars', $body['data']['servers'][0], 'The static part holds no live values.' );
-		$this->assertArrayHasKey( $r->id(), $body['live']['servers'] );
+		$this->assertSame( 1, $body['data']['blocks'][0]['count'] );
+		$this->assertSame( $r->id(), $body['data']['blocks'][0]['rows'][0]['id'] );
+		$this->assertSame( 'servers/' . $this->slug( $r ), $body['data']['blocks'][0]['rows'][0]['route'] );
+		$this->assertArrayNotHasKey( 'bars', $body['data']['blocks'][0]['rows'][0], 'The static part holds no live values.' );
+		$this->assertArrayHasKey( $r->id(), $body['live']['blocks']['servers'] );
 		$keys = array_column( $body['data']['sections'], 'key' );
 		$this->assertContains( 'domains', $keys );
 	}

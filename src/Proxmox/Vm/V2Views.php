@@ -40,7 +40,7 @@ final class V2Views implements View {
 			},
 			10
 		);
-		add_filter( 'beltoft_services_v2_overview_servers', array( __CLASS__, 'overview_rows' ), 10, 2 );
+		add_filter( 'beltoft_services_v2_overview_blocks', array( __CLASS__, 'overview_blocks' ), 10, 3 );
 		add_filter( 'beltoft_services_v2_overview_live', array( __CLASS__, 'overview_live' ), 10, 2 );
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 10 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 10 );
@@ -206,27 +206,59 @@ final class V2Views implements View {
 	}
 
 	/**
-	 * Answers beltoft_services_v2_overview_servers: the overview's server rows without their live values.
+	 * Answers beltoft_services_v2_overview_blocks: the server rows of the overview, without their live values.
 	 *
-	 * @param mixed $rows     Rows so far.
-	 * @param mixed $computed The rows OverviewData built.
+	 * @param mixed $blocks Blocks so far.
+	 * @param mixed $data   OverviewData::data().
+	 * @param mixed $limit  Rows per block.
 	 * @return array<int, array<string, mixed>>
 	 */
-	public static function overview_rows( $rows, $computed = array() ): array {
-		return array_merge( is_array( $rows ) ? $rows : array(), self::static_rows( is_array( $computed ) ? $computed : array() ) );
+	public static function overview_blocks( $blocks, $data = array(), $limit = 0 ): array {
+		$blocks = is_array( $blocks ) ? $blocks : array();
+		$rows   = is_array( $data ) && is_array( $data['servers'] ?? null ) ? $data['servers'] : array();
+
+		$blocks[] = array(
+			'key'     => 'servers',
+			'heading' => __( 'Servers', 'beltoft-services' ),
+			'empty'   => __( 'You have no servers yet.', 'beltoft-services' ),
+			'route'   => 'servers',
+			'more'    => __( 'All servers', 'beltoft-services' ),
+			'rows'    => self::static_rows( (int) $limit > 0 ? array_slice( $rows, 0, (int) $limit ) : $rows ),
+			'count'   => count( $rows ),
+		);
+
+		return $blocks;
 	}
 
 	/**
-	 * Answers beltoft_services_v2_overview_live: the live values of the server rows shown.
+	 * Answers beltoft_services_v2_overview_live: the live values of the server rows shown, under the block's key.
 	 *
-	 * @param mixed $live Live values so far, by resource id.
-	 * @param mixed $rows The static rows.
-	 * @return array<int, array<string, mixed>>
+	 * @param mixed $live   Live values so far, by block key.
+	 * @param mixed $blocks The blocks of the overview.
+	 * @return array<string, mixed>
 	 */
-	public static function overview_live( $live, $rows = array() ): array {
+	public static function overview_live( $live, $blocks = array() ): array {
 		$live = is_array( $live ) ? $live : array();
 
-		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+		foreach ( is_array( $blocks ) ? $blocks : array() as $block ) {
+			if ( is_array( $block ) && 'servers' === ( $block['key'] ?? '' ) ) {
+				$live['servers'] = self::rows_live( (array) ( $block['rows'] ?? array() ) );
+			}
+		}
+
+		return $live;
+	}
+
+	/**
+	 * The live values of server rows, by resource id.
+	 *
+	 * @param array<int, array<string, mixed>> $rows Static rows.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function rows_live( array $rows ): array {
+		$live = array();
+
+		foreach ( $rows as $row ) {
 			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
 
 			if ( $resource && ! Resource::gone( $resource ) ) {
@@ -352,7 +384,7 @@ final class V2Views implements View {
 				$rows[] = $row;
 			}
 
-			return array( 'rows' => self::overview_live( array(), $rows ) );
+			return array( 'rows' => self::rows_live( $rows ) );
 		}
 
 		$resource = $this->owned_server( $user_id, $arg );

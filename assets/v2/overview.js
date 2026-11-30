@@ -1,6 +1,6 @@
 /* The overview of the v2 dashboard: what needs the customer, the servers, one section per kind of service, the next payment. Drawn only
- * with the components of ui.js. The rows of a kind of service another script owns come from its part (ui.parts): the server rows are
- * drawn by servers.js.
+ * with the components of ui.js. A block that a view of the dashboard draws itself comes with its key, and the script of that view draws its rows
+ * (ui.part( 'overview.<key>' )); this file names no view.
  */
 ( function () {
 	'use strict';
@@ -89,12 +89,14 @@
 	function render( body, ctx ) {
 		var data = body.data;
 		var words = ctx.shell;
-		var live = ( body.live && body.live.servers ) || {};
+		var blocks = data.blocks || [];
+		var live = ( body.live && body.live.blocks ) || {};
 		var wrap = h( 'div', { class: 'v2-page v2-overview-page' } );
 		var cols = h( 'div', { class: 'v2-cols' } );
-		var servers = ui.parts[ 'overview.servers' ];
-		var empty =
-			! data.server_count &&
+		var nothing =
+			! blocks.some( function ( b ) {
+				return b.count;
+			} ) &&
 			! data.sections.some( function ( s ) {
 				return s.rows.length;
 			} );
@@ -102,17 +104,22 @@
 		if ( data.attention && data.attention.length ) {
 			ui.add( wrap, attention( data.attention ) );
 		}
-		if ( data.welcome && data.welcome.cards && empty ) {
+		if ( data.welcome && data.welcome.cards && nothing ) {
 			wrap.appendChild( welcome( data, words ) );
 		}
 
-		if ( servers ) {
+		// A block is drawn by the script of the view it belongs to (ui.part( 'overview.<key>' )); this file names none.
+		blocks.forEach( function ( b ) {
+			var part = ui.parts[ 'overview.' + b.key ];
+			if ( ! part ) {
+				return;
+			}
 			cols.appendChild(
-				ui.section( words.servers, data.servers.length ? servers( data.servers, live, ctx ) : ui.empty( words.empty ), null, [
-					link( ctx.routeUrl( 'servers' ), words.back, true )
+				ui.section( b.heading, b.rows.length ? part( b.rows, live[ b.key ] || {}, ctx ) : ui.empty( b.empty ), null, [
+					link( ctx.routeUrl( b.route ), b.more, true )
 				] )
 			);
-		}
+		} );
 		data.sections.forEach( function ( s ) {
 			cols.appendChild(
 				ui.section(
