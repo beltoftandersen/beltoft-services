@@ -11,6 +11,7 @@
 	var h = ui.h;
 	var panes = S.panes;
 	var fill = S.fill;
+	var logic = window.bsV2ServerLogic;
 
 	function paragraphs( list ) { return ( list || [] ).map( function ( text ) { return h( 'p', {}, [ text ] ); } ); }
 
@@ -261,10 +262,7 @@
 			if ( os ) {
 				// An app was chosen: when the system chosen is not one it runs on, the first one it runs on is chosen.
 				var follow = function () {
-					var wanted = app.families();
-					var to = null;
-					if ( ! wanted.length || wanted.indexOf( family() ) >= 0 ) { return; }
-					wanted.forEach( function ( name ) { p.options.forEach( function ( o ) { if ( ! to && o.family === name ) { to = o; } } ); } );
+					var to = logic.systemFor( app.families(), family(), p.options );
 					if ( to ) { os.set( to.id ); app.redraw(); }
 				};
 				app.onChange( follow );
@@ -272,8 +270,7 @@
 				follow();
 				// A system was chosen: when the chosen app does not run on it, no app is chosen and the page says why.
 				os.node.addEventListener( 'change', function () {
-					var wanted = app.families();
-					if ( wanted.length && family() && wanted.indexOf( family() ) < 0 ) { app.drop(); } else { app.redraw(); }
+					if ( logic.runsOn( app.families(), family() ) ) { app.redraw(); } else { app.drop(); }
 				} );
 			}
 		}

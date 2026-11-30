@@ -9,6 +9,7 @@
 	var fill = S.fill;
 	var lines = S.lines;
 	var paragraphs = S.paragraphs;
+	var logic = window.bsV2AppLogic;
 
 	/* The app choice of a reinstall: tiles, the version, the tier of a paid app and the domain. args() is what the reinstall action takes
 	 * (the same field names as the classic form). A paid app is sent to checkout by the route (the answer has a redirect). */
@@ -32,12 +33,7 @@
 		// Is the record we made for the current name removed by this choice? The rule of the classic form.
 		function removing() {
 			var it = item();
-			var dom = a.domain;
-			var supported = ! it.none && it.domain;
-			var m = mode ? mode.value() : '';
-			var part = sub ? sub.input.value.trim().toLowerCase() : '';
-			var target = zone ? ( part && '@' !== part ? part + '.' : '' ) + zone.input.value : '';
-			return !! ( dom && dom.made && ( ! supported || ( 'keep' !== m && ! ( 'change' === m && target === dom.current ) ) ) );
+			return !! a.domain && logic.removing( a.domain, { supported: ! it.none && !! it.domain, mode: mode ? mode.value() : '', zone: zone ? zone.input.value : '', sub: sub ? sub.input.value : '' } );
 		}
 
 		function sync() { removal.hidden = ! removing(); }
@@ -54,8 +50,7 @@
 
 			// Only the versions that run on the chosen system (an app can have one version per system).
 			var fam = env && env.family ? env.family() : '';
-			var fit = it.versions.filter( function ( v ) { return ! fam || ! v.families || ! v.families.length || v.families.indexOf( fam ) >= 0; } );
-			if ( ! fit.length ) { fit = it.versions; }
+			var fit = logic.fitting( it.versions, fam );
 			only = ! it.none && 1 === fit.length && fit[ 0 ].value ? fit[ 0 ].value : '';
 			if ( ! it.none && fit.length > 1 ) {
 				versionSel = ui.field( { kind: 'select', label: s.version, options: fit.map( function ( v ) { return { value: v.value, label: v.label, disabled: v.disabled }; } ), value: it.value } );
@@ -231,14 +226,6 @@
 		return ui.section( s.loginTitle, [ h( 'p', {}, [ show ] ), out, lines( s.loginOnce ) ] );
 	}
 
-	// The App tab waits for an install or a domain change: the same pace the classic page reloads at.
-	function appWait( p ) {
-		var chg = p.domain_block ? p.domain_block.state : '';
-		if ( p.dns ) { return 60000; }
-		if ( 'installing' === p.kind || 'waiting' === p.kind ) { return 20000; }
-		return 'applying' === chg ? 15000 : ( 'waiting' === chg ? 60000 : 0 );
-	}
-
 	panes.app = function ( p, d, live, ctx ) {
 		var s = p.strings;
 		var wrap = h( 'div', {} );
@@ -278,4 +265,4 @@
 		wrap.appendChild( lines( s.keepUpToDate ) );
 		return wrap;
 	};
-	panes.app.wait = appWait;}() );
+	panes.app.wait = logic.wait;}() );

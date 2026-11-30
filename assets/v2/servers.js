@@ -13,11 +13,9 @@
 	var h = ui.h;
 	var panes = {};
 
-	function fill( text, a, b ) {
-		var n = 0;
-		var parts = [ a, b ];
-		return String( text || '' ).replace( /%(\d\$)?[sd]/g, function () { var part = parts[ n ]; n += 1; return undefined === part ? '' : String( part ); } );
-	}
+	// The decisions (words of a refusal, the end of a job, when to read again) are in server-logic.js; this file draws.
+	var logic = window.bsV2ServerLogic;
+	var fill = logic.fill;
 
 	// -- calling the routes ---------------------------------------------------------------------------------------
 
@@ -25,14 +23,7 @@
 		return window.beltoftApi.call( path, { method: method || 'GET', body: body, holder: ctx.holder } );
 	}
 
-	/* The words for a refused call: the server's own text for a 422 or a 409, else a fixed line (fallback: the caller's own last line). */
-	function problem( d, reply, fallback ) {
-		if ( reply.expired ) { return d.t.expired; }
-		if ( 429 === reply.status ) { return d.t.tooMany; }
-		if ( 403 === reply.status ) { return d.t.refused; }
-		if ( reply.data && 'string' === typeof reply.data.message && ( 422 === reply.status || 409 === reply.status ) ) { return reply.data.message; }
-		return fallback || d.t.failed;
-	}
+	function problem( d, reply, fallback ) { return logic.problem( d.t, reply, fallback ); }
 
 	/* The one way an action is run. A toast says it is working; the call is made; a step-up code is asked for when the route wants one; the
 	 * job is followed and the toast ends with the outcome the job recorded (never a success it did not record); the view is read again.
@@ -63,15 +54,9 @@
 		function pause( ms ) { return new Promise( function ( resolve ) { window.setTimeout( resolve, ms ); } ); }
 
 		function outcome( result ) {
-			if ( null === result ) {
-				// The wait ran out: that is not an answer, so nothing is claimed.
-				toast.update( t.queued, 'info' );
-			} else if ( ! result.ok ) {
-				toast.fail( result.text || opts.failed || t.failed );
-			} else {
-				toast.done( ( opts.jobWords && result.text ) || opts.done || t.done );
-			}
-			return !! ( result && result.ok );
+			var end = logic.outcome( result, opts, t );
+			if ( 'info' === end.tone ) { toast.update( end.text, 'info' ); } else if ( 'fail' === end.tone ) { toast.fail( end.text ); } else { toast.done( end.text ); }
+			return end.ok;
 		}
 
 		function answered( reply ) {
@@ -217,7 +202,7 @@
 		window.beltoftApi.call( ctx.usage.url + ( ctx.usage.url.indexOf( '?' ) > -1 ? '&' : '?' ) + 'ids=' + encodeURIComponent( id ), { holder: ctx.usage } ).then( function ( reply ) { if ( reply.ok ) { ctx.reload(); } }, function () {} );
 	}
 
-	function tabOf( route ) { var parts = route.split( '/' ); return parts.length > 2 ? parts[ 2 ] : 'overview'; }
+	var tabOf = logic.tabOf;
 
 	function renderServer( body, ctx, tab ) {
 		var d = body.data;
@@ -519,13 +504,8 @@
 
 	/* A pane may say how long the page waits before it reads the server again by itself: panes.<slug>.wait = function ( pane ) -> ms. */
 	function wait( body, route ) {
-		var live = body.live || {};
 		var tab = tabOf( route );
-		var pane = body.data && body.data.panes ? body.data.panes[ tab ] : null;
-		if ( 'server' !== body.name ) { return 0; }
-		// A server that is working is read again every few seconds, so its state settles without a click.
-		if ( ( live.head && live.head.busy ) || ( live.server && 'busy' === live.server.tone ) ) { return 5000; }
-		return pane && panes[ tab ] && panes[ tab ].wait ? panes[ tab ].wait( pane ) : 0;
+		return logic.wait( body, tab, panes[ tab ] && panes[ tab ].wait ? panes[ tab ].wait : null );
 	}
 
 	/* A pane the customer is in the middle of (an open console, a firewall list that is not sent yet, a password on screen) is left as it is
@@ -542,7 +522,7 @@
 		segment: 'servers',
 		names: [ 'servers', 'server' ],
 		// servers/<slug>/<tab> reads servers/<slug>: every tab is in that answer, so a tab switch is made from memory.
-		dataRoute: function ( route ) { return route.split( '/' ).slice( 0, 2 ).join( '/' ); },
+		dataRoute: logic.dataRoute,
 		title: function ( body, words ) { return 'server' === body.name ? body.data.name : words.servers; },
 		render: function ( body, ctx, route ) { return 'server' === body.name ? renderServer( body, ctx, tabOf( route ) ) : renderList( body, ctx ); },
 		partial: partial,

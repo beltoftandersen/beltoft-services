@@ -23,7 +23,7 @@ final class V2Panes {
 	 */
 	public static function register(): void {
 		add_filter( 'beltoft_services_v2_server_panes', array( __CLASS__, 'panes' ), 20, 2 );
-		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( 'assets/v2/network-tabs.js' ) ), 20 );
+		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( 'assets/fw-match.js', 'assets/v2/network-tabs.js' ) ), 20 );
 	}
 
 	/**

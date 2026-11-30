@@ -12,49 +12,8 @@
 	var fill = S.fill;
 	var lines = S.lines;
 
-	/* Is the address inside one of the sources (an address or a range, IPv4 or IPv6)? The same rule as the classic firewall page. */
-	function ipToInt( ip ) { var q = ip.split( '.' ); return ( ( +q[ 0 ] << 24 ) >>> 0 ) + ( +q[ 1 ] << 16 ) + ( +q[ 2 ] << 8 ) + ( +q[ 3 ] ); }
-
-	function groups6( ip ) {
-		var halves = ip.split( '::' );
-		var head;
-		var tail;
-		var gap;
-		if ( halves.length > 2 || ! /^[0-9a-f:]+$/i.test( ip ) ) { return null; }
-		head = halves[ 0 ] ? halves[ 0 ].split( ':' ) : [];
-		tail = 2 === halves.length && halves[ 1 ] ? halves[ 1 ].split( ':' ) : [];
-		gap = 8 - head.length - tail.length;
-		if ( ( 1 === halves.length && 8 !== head.length ) || ( 2 === halves.length && gap < 1 ) ) { return null; }
-		return head.concat( new Array( 2 === halves.length ? gap : 0 ).fill( '0' ), tail ).map( function ( g ) { return parseInt( g || '0', 16 ); } );
-	}
-
-	function covers( sources, ip ) {
-		var mine;
-		if ( ! ip ) { return false; }
-		mine = ip.indexOf( ':' ) >= 0 ? groups6( ip ) : null;
-		return sources.some( function ( source ) {
-			var bits = source.split( '/' );
-			var net;
-			var left;
-			var i;
-			var mask;
-			var len;
-			var mask4;
-			if ( bits[ 0 ].indexOf( ':' ) >= 0 || ip.indexOf( ':' ) >= 0 ) {
-				net = bits[ 0 ].indexOf( ':' ) >= 0 ? groups6( bits[ 0 ] ) : null;
-				left = bits[ 1 ] ? +bits[ 1 ] : 128;
-				if ( ! mine || ! net ) { return false; }
-				for ( i = 0; i < 8 && left > 0; i++, left -= 16 ) {
-					mask = left >= 16 ? 0xFFFF : ( 0xFFFF << ( 16 - left ) ) & 0xFFFF;
-					if ( ( mine[ i ] & mask ) !== ( net[ i ] & mask ) ) { return false; }
-				}
-				return true;
-			}
-			len = bits[ 1 ] ? +bits[ 1 ] : 32;
-			mask4 = 0 === len ? 0 : ( 0xFFFFFFFF << ( 32 - len ) ) >>> 0;
-			return ( ipToInt( ip ) & mask4 ) >>> 0 === ( ipToInt( bits[ 0 ] ) & mask4 ) >>> 0;
-		} );
-	}
+	// The firewall's arithmetic is the classic page's (assets/fw-match.js): one copy for both.
+	var fw = window.beltoftFwMatch;
 
 	// -- firewall -------------------------------------------------------------------------------------------------
 
@@ -71,9 +30,9 @@
 		function poll( ms ) { window.clearTimeout( state.timer ); state.timer = window.setTimeout( function () { if ( box.isConnected ) { load(); } }, ms || 4000 ); }
 		function working() { return state.data && ( state.data.working || 'applying' === state.data.state ) && 'failed' !== state.data.state; }
 		// The rules that open SSH, and whether one of them lets the customer in from the address the page is read from.
-		function sshRules() { return state.draft.rules.filter( function ( r ) { return 'tcp' === r.proto && r.from <= 22 && r.to >= 22; } ); }
-		function sshOk() { return sshRules().some( function ( r ) { var src = r.sources || []; return ! src.length || covers( src, state.data.my_ip ); } ); }
-		function ruleName( r ) { return String( r.proto ).toUpperCase() + ' ' + ( r.from === r.to ? r.from : r.from + '-' + r.to ); }
+		function sshRules() { return fw.sshRules( state.draft.rules ); }
+		function sshOk() { return fw.sshOk( state.draft.rules, state.data.my_ip ); }
+		var ruleName = fw.ruleName;
 
 		function portText( r ) { return r.port || ( 'icmp' === r.proto ? 'ICMP' : ( r.from === r.to ? String( r.from ) : r.from + '-' + r.to ) + '/' + String( r.proto ).toUpperCase() ); }
 
@@ -109,15 +68,7 @@
 			return '';
 		}
 
-		function parsePort( text ) {
-			var m = /^\s*(\d{1,5})\s*(?:[-:]\s*(\d{1,5}))?\s*$/.exec( text );
-			var a;
-			var b;
-			if ( ! m ) { return null; }
-			a = parseInt( m[ 1 ], 10 );
-			b = m[ 2 ] ? parseInt( m[ 2 ], 10 ) : a;
-			return a >= 1 && a <= 65535 && ( ! m[ 2 ] || ( b > a && b <= 65535 ) ) ? { from: a, to: b } : null;
-		}
+		var parsePort = fw.parsePort;
 
 		function ruleForm() {
 			var proto = ui.field( { kind: 'select', label: t.protocol, options: [ { value: 'tcp', label: 'TCP' }, { value: 'udp', label: 'UDP' } ] } );

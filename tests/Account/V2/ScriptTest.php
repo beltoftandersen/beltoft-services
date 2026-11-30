@@ -104,12 +104,13 @@ class ScriptTest extends \WP_UnitTestCase {
 
 		// Firewall: an apply that failed can be sent again, and the SSH warning is worked out before anything is sent.
 		$this->assertStringContainsString( "&& 'failed' !== state.data.state", $tabs );
-		$this->assertStringContainsString( 'function sshOk()', $tabs );
+		$this->assertStringContainsString( 'fw.sshOk( state.draft.rules, state.data.my_ip )', $tabs );
 		$this->assertStringContainsString( 'fs.notIncluded', $tabs );
 
 		// A first private network is a new one; a wait that ran out is never called a failure.
 		$this->assertStringContainsString( "else if ( name ) { args.net = 'new'; }", $tabs );
-		$this->assertStringContainsString( "toast.update( t.queued, 'info' );", $main );
+		// How a job ends (a wait that ran out claims nothing) is decided in server-logic.js and run by LogicScriptTest.
+		$this->assertStringContainsString( 'logic.outcome( result, opts, t )', $main );
 		$this->assertStringNotContainsString( 'beltoftApi.follow', $tabs, 'A job is followed by act() only.' );
 
 		// A form closes before the view is read again, a long job is followed for ten minutes, a running job locks the other buttons.

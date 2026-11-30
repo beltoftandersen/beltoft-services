@@ -133,7 +133,8 @@ final class FirewallTab {
 		}
 
 		wp_enqueue_style( self::HANDLE, plugins_url( 'assets/firewall.css', BELTOFT_SERVICES_FILE ), array(), \BeltoftServices\Assets::version( 'assets/firewall.css' ) );
-		wp_enqueue_script( self::HANDLE, plugins_url( 'assets/firewall.js', BELTOFT_SERVICES_FILE ), array( $parent, \BeltoftServices\Status::HANDLE, \BeltoftServices\Status::API_HANDLE ), \BeltoftServices\Assets::version( 'assets/firewall.js' ), true );
+		wp_register_script( self::HANDLE . '-match', plugins_url( 'assets/fw-match.js', BELTOFT_SERVICES_FILE ), array(), \BeltoftServices\Assets::version( 'assets/fw-match.js' ), true );
+		wp_enqueue_script( self::HANDLE, plugins_url( 'assets/firewall.js', BELTOFT_SERVICES_FILE ), array( $parent, \BeltoftServices\Status::HANDLE, \BeltoftServices\Status::API_HANDLE, self::HANDLE . '-match' ), \BeltoftServices\Assets::version( 'assets/firewall.js' ), true );
 		wp_localize_script( self::HANDLE, 'beltoftServicesFirewall', array( 'strings' => self::strings() ) );
 	}
 

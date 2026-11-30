@@ -23,7 +23,7 @@ final class V2Pane {
 	 */
 	public static function register(): void {
 		add_filter( 'beltoft_services_v2_server_panes', array( __CLASS__, 'panes' ), 40, 2 );
-		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( 'assets/v2/app-tab.js' ) ), 40 );
+		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( 'assets/v2/app-logic.js', 'assets/v2/app-tab.js' ) ), 40 );
 		add_filter( 'beltoft_services_v2_reinstall_pane', array( __CLASS__, 'reinstall' ), 10, 2 );
 	}
 
