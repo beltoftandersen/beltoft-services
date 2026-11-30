@@ -375,13 +375,16 @@
 			kids.push( app.node );
 			if ( os ) {
 				// An app was chosen: when the system chosen is not one it runs on, the first one it runs on is chosen.
-				app.onChange( function () {
+				var follow = function () {
 					var wanted = app.families();
 					var to = null;
 					if ( ! wanted.length || wanted.indexOf( family() ) >= 0 ) { return; }
 					wanted.forEach( function ( name ) { p.options.forEach( function ( o ) { if ( ! to && o.family === name ) { to = o; } } ); } );
 					if ( to ) { os.set( to.id ); app.redraw(); }
-				} );
+				};
+				app.onChange( follow );
+				// The form opens on a pair that fits: the app the server has now decides the system, as on the classic form.
+				follow();
 				// A system was chosen: when the chosen app does not run on it, no app is chosen and the page says why.
 				os.node.addEventListener( 'change', function () {
 					var wanted = app.families();
