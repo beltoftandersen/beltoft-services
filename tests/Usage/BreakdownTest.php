@@ -99,7 +99,7 @@ class BreakdownTest extends UsageTestCase {
 		$this->assertSame( 0.0, $parts['ip'] );
 		$this->assertSame( 0.0, $parts['storage'] );
 		$this->assertSame( 45.0, $parts['max'] );
-		$this->assertSame( array( array( 'Standard plan', '€45 / month' ) ), Breakdown::rows( $parts, 'Standard' ) );
+		$this->assertSame( array( array( 'Standard plan', '€45 per month' ) ), Breakdown::rows( $parts, 'Standard' ) );
 	}
 
 	public function test_a_plan_with_extra_storage_is_the_plan_plus_the_storage(): void {
@@ -114,8 +114,8 @@ class BreakdownTest extends UsageTestCase {
 		$this->assertSame( '€0.0671', Rates::money( $parts['hourly'], 4 ) );
 		$this->assertSame(
 			array(
-				array( 'Standard plan', '€45 / month' ),
-				array( 'Extra storage, 50 GB', '+€4 / month' ),
+				array( 'Standard plan', '€45 per month' ),
+				array( 'Extra storage, 50 GB', '+€4 per month' ),
 			),
 			Breakdown::rows( $parts, 'Standard' )
 		);
@@ -130,10 +130,10 @@ class BreakdownTest extends UsageTestCase {
 	}
 
 	public function test_amounts_are_whole_euros_or_two_decimals(): void {
-		$this->assertSame( '€45 / month', Rates::per_month_line( 45.0 ) );
-		$this->assertSame( '€16.50 / month', Rates::per_month_line( 16.5 ) );
-		$this->assertSame( '+€5 / month', Rates::plus_per_month_line( 5.0 ) );
-		$this->assertSame( '+€3.30 / month', Rates::plus_per_month_line( 3.3 ) );
+		$this->assertSame( '€45 per month', Rates::per_month_line( 45.0 ) );
+		$this->assertSame( '€16.50 per month', Rates::per_month_line( 16.5 ) );
+		$this->assertSame( '+€5 per month', Rates::plus_per_month_line( 5.0 ) );
+		$this->assertSame( '+€3.30 per month', Rates::plus_per_month_line( 3.3 ) );
 		$this->assertSame( '+€4 per month', Rates::plus_per_month( 4.0 ) );
 	}
 
@@ -154,8 +154,8 @@ class BreakdownTest extends UsageTestCase {
 
 		$this->assertSame( array( 15.0, 3.0, 18.0 ), array( $with['plan'], $with['backups'], $with['max'] ) );
 		$this->assertSame( array( 15.0, 0.0, 15.0 ), array( $none['plan'], $none['backups'], $none['max'] ) );
-		$this->assertSame( array( array( 'Plan', '€15 / month' ), array( 'Daily backups', '+€3 / month' ) ), Breakdown::rows( $with ) );
-		$this->assertSame( array( array( 'Plan', '€15 / month' ) ), Breakdown::rows( $none ) );
+		$this->assertSame( array( array( 'Plan', '€15 per month' ), array( 'Daily backups', '+€3 per month' ) ), Breakdown::rows( $with ) );
+		$this->assertSame( array( array( 'Plan', '€15 per month' ) ), Breakdown::rows( $none ) );
 	}
 
 	public function test_the_name_cell_is_the_product_name_the_plan_and_the_amounts(): void {
@@ -167,9 +167,9 @@ class BreakdownTest extends UsageTestCase {
 		$this->assertStringContainsString( 'Managed SQL Server Express', $html );
 		$this->assertStringContainsString( 'Standard, 2 vCPU, 4 GB memory, 40 GB data disk', $html );
 		$this->assertStringContainsString( 'Standard plan', $html );
-		$this->assertStringContainsString( '€45 / month', $html );
+		$this->assertStringContainsString( '€45 per month', $html );
 		$this->assertStringContainsString( 'Extra storage, 50 GB', $html );
-		$this->assertStringContainsString( '+€4 / month', $html );
+		$this->assertStringContainsString( '+€4 per month', $html );
 		$this->assertStringContainsString( 'Max per month', $html );
 		$this->assertStringContainsString( '€49', $html );
 		$this->assertStringContainsString( 'That is €0.0671 per hour, billed for the hours used.', $html );
@@ -206,9 +206,9 @@ class BreakdownTest extends UsageTestCase {
 		$item = array( 'data' => $v['u-50-0'], 'quantity' => 1 );
 		$rows = array(
 			array( 'key' => 'Operating system', 'value' => 'Ubuntu 24.04 LTS' ),
-			array( 'key' => 'Public IPv4 address', 'value' => '+€0.0068 / hour' ),
-			array( 'key' => 'Extra storage', 'value' => '+50 GB (+€0.0055 / hour)' ),
-			array( 'key' => 'Daily backups', 'value' => '+€0.0041 / hour' ),
+			array( 'key' => 'Public IPv4 address', 'value' => '+€0.0068 per hour' ),
+			array( 'key' => 'Extra storage', 'value' => '+50 GB (+€0.0055 per hour)' ),
+			array( 'key' => 'Daily backups', 'value' => '+€0.0041 per hour' ),
 		);
 
 		$keys = array_column( (array) apply_filters( 'woocommerce_get_item_data', $rows, $item ), 'key' );
@@ -271,7 +271,7 @@ class BreakdownTest extends UsageTestCase {
 	public function test_the_server_label_shows_the_monthly_maximum(): void {
 		$v = $this->usage_product( '0' ) + $this->monthly_vps();
 
-		$this->assertSame( 'Daily backups, +€3 per month', BackupField::label( $v['u-None'], $v['u-Daily'], '+€0.0041 / hour' ) );
+		$this->assertSame( 'Daily backups, +€3 per month', BackupField::label( $v['u-None'], $v['u-Daily'], '+€0.0041 per hour' ) );
 		$this->assertSame( 'Daily backups (+€3.00)', BackupField::label( $v['m-None'], $v['m-Daily'], '+€3.00' ) );
 	}
 
@@ -283,15 +283,15 @@ class BreakdownTest extends UsageTestCase {
 		WC()->cart->calculate_totals();
 		$name = wc_get_product( $v['u-Daily']->get_parent_id() )->get_name();
 
-		$html = '<div id="bricks-woo-checkout-order-summary" class="x"><div class="brxe-33b40c brxe-div"><div class="brxe-d4a5aa brxe-div"><div class="brxe-f8a552 brxe-div"><div class="brxe-4b1d33 brxe-text-basic">' . $name . ' pay as you go, daily backups</div><div class="brxe-807587 brxe-text-basic">€0.0247 / hour</div><small class="brxe-1b2247 brxe-text-basic">2 vCPU</small><div class="brxe-sumos1 brxe-text-basic checkout-summary-os">Operating system: Ubuntu 24.04 LTS</div></div><div class="brxe-781d12 brxe-div"><div class="brxe-57f1f8 brxe-text-basic">max €18 / month</div></div></div></div><div id="brxe-7e1d8f" class="brxe-divider horizontal"></div></div>';
+		$html = '<div id="bricks-woo-checkout-order-summary" class="x"><div class="brxe-33b40c brxe-div"><div class="brxe-d4a5aa brxe-div"><div class="brxe-f8a552 brxe-div"><div class="brxe-4b1d33 brxe-text-basic">' . $name . ' pay as you go, daily backups</div><div class="brxe-807587 brxe-text-basic">€0.0247 per hour</div><small class="brxe-1b2247 brxe-text-basic">2 vCPU</small><div class="brxe-sumos1 brxe-text-basic checkout-summary-os">Operating system: Ubuntu 24.04 LTS</div></div><div class="brxe-781d12 brxe-div"><div class="brxe-57f1f8 brxe-text-basic">max €18 per month</div></div></div></div><div id="brxe-7e1d8f" class="brxe-divider horizontal"></div></div>';
 		$out  = (string) apply_filters( 'bricks/frontend/render_data', $html );
 
 		$this->assertStringContainsString( 'beltoft-services-payg-row', $out );
 		$this->assertStringContainsString( 'Daily backups', $out );
-		$this->assertStringContainsString( '+€3 / month', $out );
+		$this->assertStringContainsString( '+€3 per month', $out );
 		$this->assertStringContainsString( 'Operating system: Ubuntu 24.04 LTS', $out );
 		$this->assertStringContainsString( 'Max per month', $out );
-		$this->assertStringNotContainsString( 'max €18 / month', $out );
+		$this->assertStringNotContainsString( 'max €18 per month', $out );
 		$this->assertStringNotContainsString( '/ hour', $out );
 		$this->assertStringNotContainsString( 'pay as you go, daily', $out );
 		$this->assertGreaterThan( strpos( $out, 'beltoft-services-payg__plan' ), strpos( $out, 'Operating system' ), 'The operating system follows the plan line.' );

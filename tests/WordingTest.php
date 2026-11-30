@@ -36,4 +36,35 @@ class WordingTest extends TestCase {
 		$this->assertStringContainsString( '0.0226', \BeltoftServices\Usage\Rates::money( 0.0226, 4 ) );
 		$this->assertSame( \BeltoftServices\Usage\Rates::cap_shown( 55.0 ), TaxNote::plain( 55.0, null ) );
 	}
+
+	public function test_the_order_summary_and_add_on_lines_say_per_month_and_per_hour(): void {
+		$month = \BeltoftServices\Usage\Rates::per_month_line( 45.0 );
+		$plus  = \BeltoftServices\Usage\Rates::plus_per_month_line( 5.0 );
+
+		$this->assertStringEndsWith( ' per month', $month );
+		$this->assertStringContainsString( '45', $month );
+		$this->assertStringStartsWith( '+', $plus );
+		$this->assertStringEndsWith( ' per month', $plus );
+	}
+
+	public function test_no_customer_price_text_is_left_with_a_slash_before_the_period(): void {
+		$files = array( 'src/Usage/Rates.php', 'src/Usage/Summary.php', 'src/Proxmox/Backup/Backups.php', 'src/Proxmox/Disk/DiskField.php', 'src/Support/PriorityField.php', 'src/Proxmox/Managed/ManagedField.php', 'src/Support/Priority.php' );
+
+		foreach ( $files as $file ) {
+			$code = (string) file_get_contents( dirname( __DIR__ ) . '/' . $file );
+			$code = preg_replace( '#/\*.*?\*/|//[^\n]*#s', '', $code );
+
+			$this->assertDoesNotMatchRegularExpression( "#__\( '[^']*(/ month|/ hour|a month)#", $code, $file );
+			$this->assertStringNotContainsString( "' / ' .", $code, $file );
+		}
+	}
+
+	public function test_no_domain_price_text_is_left_with_a_slash_before_the_year(): void {
+		foreach ( array( 'src/Domains/DomainQuery.php', 'src/Domains/OrderDomain.php', 'assets/domain-search.js' ) as $file ) {
+			$code = (string) file_get_contents( dirname( __DIR__ ) . '/' . $file );
+
+			$this->assertStringNotContainsString( "%s / year'", $code, $file );
+			$this->assertStringContainsString( "%s per year'", $code, $file );
+		}
+	}
 }

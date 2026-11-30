@@ -266,7 +266,7 @@ final class Rates {
 	}
 
 	/**
-	 * "€45 / month": a monthly amount in whole euros (see cap_money()) in the order summary.
+	 * "€45 per month": a monthly amount in whole euros (see cap_money()) in the order summary.
 	 *
 	 * @param float            $amount Monthly amount.
 	 * @param \WC_Product|null $tax    Product for the tax display, null for the amount as given.
@@ -274,11 +274,11 @@ final class Rates {
 	 */
 	public static function per_month_line( float $amount, ?\WC_Product $tax = null, ?float $shown = null ): string {
 		/* translators: %s: monthly amount such as €45 */
-		return sprintf( __( '%s / month', 'beltoft-services' ), null !== $shown ? self::cap_shown( $shown ) : self::cap_money( $amount, $tax ) );
+		return sprintf( __( '%s per month', 'beltoft-services' ), null !== $shown ? self::cap_shown( $shown ) : self::cap_money( $amount, $tax ) );
 	}
 
 	/**
-	 * "+€5 / month": an add-on's monthly amount in the order summary.
+	 * "+€5 per month": an add-on's monthly amount in the order summary.
 	 *
 	 * @param float            $amount Monthly amount.
 	 * @param \WC_Product|null $tax    Product for the tax display, null for the amount as given.
@@ -286,7 +286,7 @@ final class Rates {
 	 */
 	public static function plus_per_month_line( float $amount, ?\WC_Product $tax = null, ?float $shown = null ): string {
 		/* translators: %s: monthly amount such as €5 */
-		return sprintf( __( '+%s / month', 'beltoft-services' ), null !== $shown ? self::cap_shown( $shown ) : self::cap_money( $amount, $tax ) );
+		return sprintf( __( '+%s per month', 'beltoft-services' ), null !== $shown ? self::cap_shown( $shown ) : self::cap_money( $amount, $tax ) );
 	}
 
 	/**

@@ -105,7 +105,7 @@ final class PaidAppReinstallTest extends PaidAppCase {
 		$this->assertMatchesRegularExpression( '#<fieldset[^>]*data-reinstall-tiers="docker"[^>]*hidden#', $html );
 		$this->assertStringContainsString( 'name="app_tier" value="basic"', $html );
 		$this->assertStringContainsString( 'name="app_tier" value="pro"', $html );
-		$this->assertStringContainsString( 'excl. VAT', $html );
+		$this->assertStringContainsString( 'per month excluding VAT', $html );
 		$this->assertStringContainsString( 'monthly licence', $html );
 		$this->assertStringNotContainsString( '—', $html, 'No em dash in customer text.' );
 		$this->assertStringContainsString( 'value="wordpress', $html, 'A free app is offered as before.' );

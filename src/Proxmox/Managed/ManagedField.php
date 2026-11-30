@@ -70,7 +70,7 @@ final class ManagedField {
 		}
 
 		/* translators: %s: the monthly price, such as 299 kr. */
-		$label = sprintf( __( 'Managed, %s a month', 'beltoft-services' ), $price );
+		$label = sprintf( __( 'Managed, %s per month', 'beltoft-services' ), $price );
 
 		$html = CheckBox::html( 'beltoft_services_managed', self::AJAX, self::NONCE, self::chosen() > 0, $label, $help );
 

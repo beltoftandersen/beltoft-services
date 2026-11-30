@@ -162,13 +162,13 @@ class PriceDisplayTest extends UsageTestCase {
 		$p    = $v['m-None'];
 		$part = array( 'plan' => 45.0, 'ip' => 0, 'storage' => 0, 'backups' => 3.0 );
 
-		$this->assertSame( array( array( 'Plan', '€45 / month' ), array( 'Daily backups', '+€3 / month' ) ), Breakdown::rows( $part ) );
+		$this->assertSame( array( array( 'Plan', '€45 per month' ), array( 'Daily backups', '+€3 per month' ) ), Breakdown::rows( $part ) );
 
 		update_option( 'woocommerce_tax_display_cart', 'incl' );
 
-		$this->assertSame( array( array( 'Plan', '€45 / month' ), array( 'Daily backups', '+€3 / month' ) ), Breakdown::rows( $part ), 'No product: as given.' );
-		$this->assertSame( array( array( 'Plan', '€45 / month' ), array( 'Daily backups', '+€3 / month' ) ), Breakdown::rows( $part, '', $p ), 'The shop display is still excluding.' );
-		$this->assertSame( array( array( 'Plan', '€56.25 / month' ), array( 'Daily backups', '+€3.75 / month' ) ), TaxNote::in_cart( fn() => Breakdown::rows( $part, '', $p ) ) );
+		$this->assertSame( array( array( 'Plan', '€45 per month' ), array( 'Daily backups', '+€3 per month' ) ), Breakdown::rows( $part ), 'No product: as given.' );
+		$this->assertSame( array( array( 'Plan', '€45 per month' ), array( 'Daily backups', '+€3 per month' ) ), Breakdown::rows( $part, '', $p ), 'The shop display is still excluding.' );
+		$this->assertSame( array( array( 'Plan', '€56.25 per month' ), array( 'Daily backups', '+€3.75 per month' ) ), TaxNote::in_cart( fn() => Breakdown::rows( $part, '', $p ) ) );
 	}
 
 	public function test_a_backups_price_difference_is_plain_text_in_the_display(): void {
@@ -243,8 +243,8 @@ class PriceDisplayTest extends UsageTestCase {
 
 		$rows = DomainQuery::rows( array( array( 'domain' => 'a.com', 'status' => 'free', 'price' => 12 ) ), 'a' );
 
-		$this->assertSame( $money . ' / year', $rows[0]['price'] );
-		$this->assertSame( 'Renews at ' . $money . ' / year', $rows[0]['renewal_price'] );
+		$this->assertSame( $money . ' per year', $rows[0]['price'] );
+		$this->assertSame( 'Renews at ' . $money . ' per year', $rows[0]['renewal_price'] );
 		$this->assertStringNotContainsString( 'x€', file_get_contents( BELTOFT_SERVICES_PATH . 'src/Domains/DomainQuery.php' ) );
 		$this->assertStringNotContainsString( '€', file_get_contents( BELTOFT_SERVICES_PATH . 'assets/domain-search.js' ) );
 	}
@@ -262,9 +262,9 @@ class PriceDisplayTest extends UsageTestCase {
 
 		update_option( 'woocommerce_tax_display_cart', 'excl' );
 		$item = array( 'data' => $v['u-None'] );
-		$this->assertSame( '€0.0226 / hour', \BeltoftServices\Usage\Summary::cart_price( '', $item ), 'The cart shows the cart display: excluding.' );
+		$this->assertSame( '€0.0226 per hour', \BeltoftServices\Usage\Summary::cart_price( '', $item ), 'The cart shows the cart display: excluding.' );
 		update_option( 'woocommerce_tax_display_cart', 'incl' );
-		$this->assertSame( '€0.0283 / hour', \BeltoftServices\Usage\Summary::cart_price( '', $item ) );
-		$this->assertSame( 'max €20.63 / month', \BeltoftServices\Usage\Summary::cart_subtotal( '', $item ) );
+		$this->assertSame( '€0.0283 per hour', \BeltoftServices\Usage\Summary::cart_price( '', $item ) );
+		$this->assertSame( 'max €20.63 per month', \BeltoftServices\Usage\Summary::cart_subtotal( '', $item ) );
 	}
 }

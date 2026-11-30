@@ -177,7 +177,7 @@ final class OrderDomain {
 			'unknown'     => __( 'Availability could not be confirmed.', 'beltoft-services' ),
 			'noResults'   => __( 'No results found.', 'beltoft-services' ),
 			/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */
-			'perYear'     => __( '%s / year', 'beltoft-services' ),
+			'perYear'     => __( '%s per year', 'beltoft-services' ),
 			'priceInclVat' => __( 'Prices are per year, including VAT. The renewal price is the same as the first year.', 'beltoft-services' ),
 			'priceExclVat' => __( 'Prices are per year, excluding VAT. The renewal price is the same as the first year.', 'beltoft-services' ),
 			'transferInstead' => __( 'Transfer it instead', 'beltoft-services' ),

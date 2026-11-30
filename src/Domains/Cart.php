@@ -69,11 +69,11 @@ final class Cart {
 		add_filter( 'wcs_cart_totals_order_total_html', array( __CLASS__, 'free_transfer_totals' ), 20, 2 );
 	}
 
-	/** The price text of a free transfer line: "Free transfer, then 20 / year". */
+	/** The price text of a free transfer line: "Free transfer, then 20 per year". */
 	public static function free_transfer_price( $price, $item = array() ) {
 		if ( ! is_array( $item ) || ! self::is_free_transfer_item( $item ) || ! isset( $item['data'] ) || ! class_exists( \WC_Subscriptions_Product::class ) ) { return $price; }
 		$string = \WC_Subscriptions_Product::get_price_string( $item['data'], array( 'price' => wc_price( wc_get_price_to_display( $item['data'] ) ), 'subscription_length' => false, 'sign_up_fee' => false, 'trial_length' => false ) );
-		/* translators: %s: the yearly price with its period, such as 20 / year */
+		/* translators: %s: the yearly price with its period, such as 20 per year */
 		return sprintf( __( 'Free transfer, then %s', 'beltoft-services' ), (string) $string );
 	}
 

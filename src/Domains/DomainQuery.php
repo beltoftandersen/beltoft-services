@@ -120,8 +120,8 @@ final class DomainQuery {
 				'tld'           => (string) substr( $domain, (int) strpos( $domain, '.' ) + 1 ),
 				'status'        => $free ? 'available' : ( 'taken' === $status ? 'taken' : 'unknown' ),
 				'available'     => $free ? 1 : 0,
-				'price'         => '' !== $shown ? sprintf( /* translators: %s: price with its currency symbol, such as the euro symbol and 12 */ __( '%s / year', 'beltoft-services' ), $shown ) : '',
-				'renewal_price' => $free && '' !== $shown ? sprintf( /* translators: %s: price with its currency symbol, such as the euro symbol and 12 */ __( 'Renews at %s / year', 'beltoft-services' ), $shown ) : '',
+				'price'         => '' !== $shown ? sprintf( /* translators: %s: price with its currency symbol, such as the euro symbol and 12 */ __( '%s per year', 'beltoft-services' ), $shown ) : '',
+				'renewal_price' => $free && '' !== $shown ? sprintf( /* translators: %s: price with its currency symbol, such as the euro symbol and 12 */ __( 'Renews at %s per year', 'beltoft-services' ), $shown ) : '',
 				'note'          => $free ? (string) ( $item['note'] ?? '' ) : '',
 				'status_text'   => self::status_text( $status ),
 				'primary'       => 0 === count( $rows ) ? 1 : 0,
@@ -129,9 +129,9 @@ final class DomainQuery {
 				'add_url'       => $free ? self::add_url( $domain ) : '',
 			) + ( '' !== $markup ? array(
 				/* translators: %s: price with its currency symbol, such as the euro symbol and 12 */
-				'price_markup'   => sprintf( __( '%s / year', 'beltoft-services' ), $markup ),
+				'price_markup'   => sprintf( __( '%s per year', 'beltoft-services' ), $markup ),
 				/* translators: %s: price with its currency symbol, such as the euro symbol and 12 */
-				'renewal_markup' => $free ? sprintf( __( 'Renews at %s / year', 'beltoft-services' ), $markup ) : '',
+				'renewal_markup' => $free ? sprintf( __( 'Renews at %s per year', 'beltoft-services' ), $markup ) : '',
 			) : array() );
 		}
 		return $rows;

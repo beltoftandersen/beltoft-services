@@ -108,9 +108,16 @@ final class Priority {
 		return array(
 			'active'  => false,
 			'promise' => self::promise(),
-			'price'   => (string) $product->get_price_html(),
+			'price'   => \BeltoftServices\Proxmox\Vm\ServerPicker::price_text( (float) wc_get_price_excluding_tax( $product ), self::period( $product ), $product ),
 			'url'     => add_query_arg( 'add-to-cart', $product->get_id(), wc_get_checkout_url() ),
 		);
+	}
+
+	/** The period of the product as the site writes it ("month"), '' when it is no subscription. */
+	private static function period( \WC_Product $product ): string {
+		return function_exists( 'wcs_get_subscription_period_strings' ) && class_exists( '\\WC_Subscriptions_Product' ) && \WC_Subscriptions_Product::is_subscription( $product )
+			? (string) wcs_get_subscription_period_strings( max( 1, (int) \WC_Subscriptions_Product::get_interval( $product ) ), (string) \WC_Subscriptions_Product::get_period( $product ) )
+			: '';
 	}
 
 	/** The published product that sells priority support, or null. */

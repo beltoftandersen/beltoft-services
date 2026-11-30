@@ -152,10 +152,10 @@
 
       if (item.status === 'free' && item.price !== null && item.price !== undefined) {
         const price = element('div', 'beltoft-domain-result__price', '');
-        price.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('%s / year', 'beltoft-services'), priceMarkup(item));
+        price.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('%s per year', 'beltoft-services'), priceMarkup(item));
         // The renewal price is the same as the first year's; saying so under the price answers the question before it is asked.
         const renewal = element('span', 'beltoft-domain-result__renewal', '');
-        renewal.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('Renews at %s / year', 'beltoft-services'), priceMarkup(item));
+        renewal.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('Renews at %s per year', 'beltoft-services'), priceMarkup(item));
         price.appendChild(renewal);
         row.appendChild(price);
       }
@@ -454,11 +454,11 @@
             transferPrice.textContent = __('Free transfer', 'beltoft-services');
             card.insertBefore(transferPrice, actions);
             const renews = element('span', 'beltoft-domain-result__note', '');
-            renews.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('Renews at %s / year', 'beltoft-services'), priceMarkup(item));
+            renews.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('Renews at %s per year', 'beltoft-services'), priceMarkup(item));
             information.appendChild(renews);
             information.appendChild(element('span', 'beltoft-domain-result__note', taxMode === 'incl' ? __('The transfer is free. The first yearly payment is due when the domain is up for renewal. Price including VAT.', 'beltoft-services') : __('The transfer is free. The first yearly payment is due when the domain is up for renewal. Price excluding VAT.', 'beltoft-services')));
           } else {
-            transferPrice.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('%s / year', 'beltoft-services'), priceMarkup(item));
+            transferPrice.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('%s per year', 'beltoft-services'), priceMarkup(item));
             card.insertBefore(transferPrice, actions);
             information.appendChild(element('span', 'beltoft-domain-result__note', taxMode === 'incl' ? __('The transfer is charged as one year and adds that year to the registration. Price including VAT.', 'beltoft-services') : __('The transfer is charged as one year and adds that year to the registration. Price excluding VAT.', 'beltoft-services')));
           }
@@ -472,7 +472,7 @@
         information.appendChild(element('span', 'beltoft-domain-result__status', __('Not registered, so there is nothing to transfer. You can register it instead.', 'beltoft-services')));
         if (hasPrice) {
           const registerPrice = element('div', 'beltoft-domain-result__price', '');
-          registerPrice.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('%s / year', 'beltoft-services'), priceMarkup(item));
+          registerPrice.innerHTML = sprintf(/* translators: %s: the price with its currency symbol, such as the euro symbol and 12 */ __('%s per year', 'beltoft-services'), priceMarkup(item));
           card.insertBefore(registerPrice, actions);
         }
         actions.appendChild(registerButton(root, item.domain, out));

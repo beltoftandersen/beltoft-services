@@ -171,8 +171,8 @@ final class PaidAppUsageTest extends PaidAppCase {
 		$tier = AppLicence::tier( 'docker', 'pro' );
 		$this->assertSame( $this->tiers['pro']->get_id(), AppLicence::line_variation( $tier, false )->get_id() );
 		$this->assertSame( $this->tiers['pro']->get_id(), AppLicence::line_variation( $tier, true )->get_id(), 'A licence is a whole month in advance, also on a pay-as-you-go server.' );
-		$this->assertSame( '$12 / month excl. VAT, charged in advance', AppLicence::price_text( $tier, true ) );
-		$this->assertSame( '$12 / month excl. VAT', AppLicence::price_text( $tier, false ) );
+		$this->assertSame( '$12 per month excluding VAT, charged in advance', AppLicence::price_text( $tier, true ) );
+		$this->assertSame( '$12 per month excluding VAT', AppLicence::price_text( $tier, false ) );
 		$this->assertCount( 2, AppLicence::tiers( 'docker' ), 'The usage siblings are no tiers of their own.' );
 	}
 

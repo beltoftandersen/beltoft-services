@@ -114,7 +114,7 @@ class CacheablePriceTest extends UsageTestCase {
 
 		$rows = DomainQuery::rows( $found['results'], 'a.com' );
 		$this->assertStringContainsString( '119', $rows[0]['price_markup'] );
-		$this->assertStringContainsString( '/ year', $rows[0]['price_markup'] );
+		$this->assertStringContainsString( 'per year', $rows[0]['price_markup'] );
 	}
 
 	public function test_with_no_listener_and_one_currency_every_converted_output_is_what_it_was(): void {

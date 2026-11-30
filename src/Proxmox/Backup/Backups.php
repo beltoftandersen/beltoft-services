@@ -858,7 +858,7 @@ final class Backups {
 			$rate = null === $was || null === $now ? 0.0 : \BeltoftServices\Usage\Rates::hourly( $now - $was, \BeltoftServices\Usage\Rates::premium( $to->get_parent_id() ) );
 
 			/* translators: %s: price per hour such as €0.0041 */
-			return sprintf( __( '%s / hour', 'beltoft-services' ), ( $rate < 0 ? '-' : '+' ) . \BeltoftServices\Usage\Rates::money( abs( $rate ), 4, '', $to ) );
+			return sprintf( __( '%s per hour', 'beltoft-services' ), ( $rate < 0 ? '-' : '+' ) . \BeltoftServices\Usage\Rates::money( abs( $rate ), 4, '', $to ) );
 		}
 
 		$diff = (float) wc_get_price_excluding_tax( $to ) - (float) wc_get_price_excluding_tax( $from );
@@ -869,7 +869,7 @@ final class Backups {
 			$every  = (int) \WC_Subscriptions_Product::get_interval( $to );
 
 			if ( '' !== $period && function_exists( 'wcs_get_subscription_period_strings' ) ) {
-				$text .= ' / ' . (string) wcs_get_subscription_period_strings( max( 1, $every ), $period );
+				$text .= ' ' . sprintf( /* translators: %s: period such as month */ __( 'per %s', 'beltoft-services' ), (string) wcs_get_subscription_period_strings( max( 1, $every ), $period ) );
 			}
 		}
 

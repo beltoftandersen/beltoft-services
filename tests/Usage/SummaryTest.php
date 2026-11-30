@@ -69,10 +69,10 @@ class SummaryTest extends UsageTestCase {
 
 		// Summary's own texts (other lines and the order views); a server or database line itself is shown by Breakdown.
 		$this->assertStringContainsString( '0.0205', Summary::cart_price( '€0.00', $item ) );
-		$this->assertStringContainsString( '/ hour', Summary::cart_price( '€0.00', $item ) );
+		$this->assertStringContainsString( 'per hour', Summary::cart_price( '€0.00', $item ) );
 		$this->assertStringContainsString( 'max', Summary::cart_subtotal( '€0.00', $item ) );
-		$this->assertStringContainsString( '15 /', Summary::cart_subtotal( '€0.00', $item ) );
-		$this->assertStringContainsString( '/ month', Summary::cart_subtotal( '€0.00', $item ) );
+		$this->assertStringContainsString( '15 per', Summary::cart_subtotal( '€0.00', $item ) );
+		$this->assertStringContainsString( 'per month', Summary::cart_subtotal( '€0.00', $item ) );
 		$this->assertSame( '', apply_filters( 'woocommerce_cart_item_price', '€0.00', $item, $key ), 'The breakdown carries the price.' );
 		$this->assertSame( '', apply_filters( 'woocommerce_cart_item_subtotal', '€0.00', $item, $key ) );
 		$this->assertEquals( 0, WC()->cart->get_total( 'edit' ) );

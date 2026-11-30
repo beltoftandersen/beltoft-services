@@ -16,6 +16,7 @@ use BeltoftServices\Proxmox\Addon\AddonLink;
 use BeltoftServices\Proxmox\Backup\Backups;
 use BeltoftServices\Proxmox\Disk\DiskCascade;
 use BeltoftServices\Proxmox\Vm\ProxmoxDriver;
+use BeltoftServices\Proxmox\Vm\ServerPicker;
 use BeltoftServices\Resource;
 use BeltoftServices\Usage\Rates;
 
@@ -214,13 +215,13 @@ final class AppLicence {
 
 	/**
 	 * What a tier costs as the customer reads it on the order forms: the monthly price, and for a pay-as-you-go server that
-	 * the month is charged in advance ("14.29 / month excl. VAT, charged in advance").
+	 * the month is charged in advance ("14 kr. per month excluding VAT, charged in advance").
 	 *
 	 * @param array<string, mixed> $tier  A tier from tiers().
 	 * @param bool                 $usage Whether the server is billed pay as you go.
 	 */
 	public static function price_text( array $tier, bool $usage ): string {
-		/* translators: %s: the monthly price of a licence tier such as "14.29 / month excl. VAT". */
+		/* translators: %s: the monthly price of a licence tier such as "14 kr. per month excluding VAT". */
 		return $usage ? sprintf( __( '%s, charged in advance', 'beltoft-services' ), (string) $tier['price'] ) : (string) $tier['price'];
 	}
 
@@ -271,16 +272,16 @@ final class AppLicence {
 	}
 
 	/**
-	 * "10,00 kr. / month excl. VAT".
+	 * What a tier costs the way the site writes a price: "159 kr. per month including VAT" (the picker's helper, so the words and decimals match).
 	 *
 	 * @param \WC_Product_Variation $variation Variation.
 	 */
 	private static function price( \WC_Product_Variation $variation ): string {
 		$period = function_exists( 'wcs_get_subscription_period_strings' ) && \WC_Subscriptions_Product::is_subscription( $variation )
-			? ' / ' . (string) wcs_get_subscription_period_strings( max( 1, (int) \WC_Subscriptions_Product::get_interval( $variation ) ), (string) \WC_Subscriptions_Product::get_period( $variation ) )
+			? (string) wcs_get_subscription_period_strings( max( 1, (int) \WC_Subscriptions_Product::get_interval( $variation ) ), (string) \WC_Subscriptions_Product::get_period( $variation ) )
 			: '';
 
-		return rtrim( sprintf( '%s%s %s', \BeltoftServices\Billing\TaxNote::text( (float) wc_get_price_excluding_tax( $variation ), null, $variation, '', false ), $period, \BeltoftServices\Billing\TaxNote::pick( $variation, __( 'excl. VAT', 'beltoft-services' ), __( 'incl. VAT', 'beltoft-services' ), '' ) ) );
+		return ServerPicker::price_text( (float) wc_get_price_excluding_tax( $variation ), $period, $variation );
 	}
 
 	// -- The licence of a server's app ----------------------------------------------------------
