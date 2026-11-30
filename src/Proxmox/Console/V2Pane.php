@@ -25,6 +25,7 @@ final class V2Pane {
 	public static function register(): void {
 		add_filter( 'beltoft_services_v2_server_panes', array( __CLASS__, 'panes' ), 30, 2 );
 		add_filter( 'beltoft_services_v2_server_live', array( __CLASS__, 'live' ), 10, 2 );
+		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( 'assets/v2/console-tab.js' ) ), 30 );
 	}
 
 	/**
@@ -50,6 +51,7 @@ final class V2Pane {
 			'script'  => plugins_url( 'assets/console.js', BELTOFT_SERVICES_FILE ) . '?ver=' . \BeltoftServices\Assets::version( 'assets/console.js' ),
 			'pending' => (bool) $r->get( 'display_pending_at' ),
 			'strings' => ConsoleTab::strings(),
+			't'       => self::words(),
 		);
 
 		return $panes;
@@ -70,5 +72,20 @@ final class V2Pane {
 		}
 
 		return $live;
+	}
+
+	/**
+	 * The words of this tab that are not part of the classic tab's own strings (pane.t; the page reads them over the shared words).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function words(): array {
+		return array(
+			'console' => __( 'Console', 'beltoft-services' ),
+			'consolePending' => __( 'The console shows the server screen after the next restart.', 'beltoft-services' ),
+			'consoleType' => __( 'Type or paste text here, then press Enter', 'beltoft-services' ),
+			'keyboardInput' => __( 'Keyboard input', 'beltoft-services' ),
+			'paste' => __( 'Paste', 'beltoft-services' ),
+		);
 	}
 }

@@ -530,5 +530,8 @@
 		return renderList( { data: { rows: rows, buttons: [] }, live: { rows: live } }, ctx ).querySelector( '.v2-table' );
 	} );
 
-	window.bsV2Servers = { renderList: renderList, renderServer: renderServer, header: header, panes: panes, act: act, call: call, problem: problem, fill: fill, link: link, usage: usage };
+	/* The words of a tab: the shared ones of the server (data.t) with the tab's own over them (pane.t). */
+	function words( d, p ) { return Object.assign( {}, d.t, p && p.t ? p.t : {} ); }
+
+	window.bsV2Servers = { words: words, renderList: renderList, renderServer: renderServer, header: header, panes: panes, act: act, call: call, problem: problem, fill: fill, link: link, usage: usage };
 }() );

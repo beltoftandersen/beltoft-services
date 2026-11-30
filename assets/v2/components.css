@@ -177,7 +177,8 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-mono); }
 /* tiles: things you can add, each a link with its price */
 .v2-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10em, 1fr)); gap: var(--v2-s3); }
 .v2-tile { display: flex; flex-direction: column; gap: var(--v2-s1); padding: var(--v2-s3) var(--v2-s4); border: 1px solid var(--v2-line-soft); border-radius: var(--v2-radius); color: var(--v2-text); text-decoration: none; transition: border-color var(--v2-fast) var(--v2-ease), background var(--v2-fast) var(--v2-ease); }
-.v2-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--v2-s5); align-items: start; }
+.v2-cols { columns: 2; column-gap: var(--v2-s5); }
+.v2-cols > .v2-section { break-inside: avoid; }
 .v2-figure { display: flex; flex-direction: column; gap: var(--v2-s1); margin: 0 0 var(--v2-s3); }
 .v2-figure strong { font-size: var(--v2-fs-title); font-weight: var(--v2-fw-strong); font-variant-numeric: tabular-nums; }
 .v2-glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); gap: var(--v2-s3); margin: var(--v2-s4) 0; }
@@ -229,7 +230,8 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-mono); }
 .v2-console [hidden] { display: none; }
 
 @media (max-width: 900px) {
-	.v2-grid, .v2-charts, .v2-cols { grid-template-columns: minmax(0, 1fr); }
+	.v2-grid, .v2-charts { grid-template-columns: minmax(0, 1fr); }
+	.v2-cols { columns: 1; }
 }
 
 /* a table becomes a list on a phone: one compact row each, the title with its small action beside it, the other values as small lines */

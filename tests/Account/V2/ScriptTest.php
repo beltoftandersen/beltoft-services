@@ -7,7 +7,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		return (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app.js' );
 	}
 
-	private const FILES = array( 'app', 'ui', 'servers', 'server-tabs' );
+	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab' );
 
 	public function test_no_text_of_the_server_is_put_in_as_html(): void {
 		foreach ( self::FILES as $file ) {
@@ -27,21 +27,47 @@ class ScriptTest extends \WP_UnitTestCase {
 		}
 	}
 
-	public function test_every_word_the_views_use_exists_in_the_server_strings(): void {
-		$js = '';
+	/** The scripts of the server page and the words each may use besides the shared ones (the feature's own, sent with its panes). */
+	private const TAB_SCRIPTS = array(
+		'servers'      => array(),
+		'server-tabs'  => array(),
+		'network-tabs' => array( \BeltoftServices\Proxmox\Network\V2Panes::class, 'words' ),
+		'console-tab'  => array( \BeltoftServices\Proxmox\Console\V2Pane::class, 'words' ),
+		'app-tab'      => array(),
+	);
 
-		foreach ( array( 'servers', 'server-tabs' ) as $file ) {
-			$js .= (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
+	public function test_every_word_a_script_uses_is_sent_by_the_server_and_a_feature_owns_its_words(): void {
+		$shared = \BeltoftServices\Proxmox\Vm\V2Panes::strings();
+
+		foreach ( self::TAB_SCRIPTS as $file => $own ) {
+			$js    = (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
+			$words = $shared + ( $own ? (array) call_user_func( $own ) : array() );
+			preg_match_all( '/\bt\.([A-Za-z0-9_]+)/', $js, $m );
+
+			$this->assertSame( array(), array_values( array_diff( array_unique( $m[1] ), array_keys( $words ) ) ), "$file.js uses a word the server does not send." );
+
+			if ( $own ) {
+				$this->assertSame( array(), array_values( array_intersect( array_keys( (array) call_user_func( $own ) ), array_keys( $shared ) ) ), "A word of $file.js is in two places." );
+			}
 		}
 
-		preg_match_all( '/\bt\.([A-Za-z0-9_]+)/', $js, $m );
-		$words = \BeltoftServices\Proxmox\Vm\V2Panes::strings();
+		// The machine's word list holds no word only another feature's script uses.
+		$machine = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/servers.js' ) . (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/server-tabs.js' ) . (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app-tab.js' );
+		preg_match_all( '/\bt\.([A-Za-z0-9_]+)/', $machine . (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/network-tabs.js' ) . (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/console-tab.js' ), $all );
+		preg_match_all( '/\bt\.([A-Za-z0-9_]+)/', $machine, $mine );
+		$foreign = array_diff( array_intersect( array_keys( $shared ), array_unique( $all[1] ) ), array_unique( $mine[1] ) );
+		$shared_by_two = array( 'actions', 'address', 'cancel', 'done', 'failed', 'nameOptional', 'network', 'ok', 'queued', 'status' );
 
-		$this->assertSame( array(), array_values( array_diff( array_unique( $m[1] ), array_keys( $words ) ) ), 'A view uses a word the server does not send.' );
+		$this->assertSame( array(), array_values( array_diff( $foreign, $shared_by_two ) ), 'A word only another feature uses belongs to that feature.' );
 	}
 
 	public function test_the_views_call_only_routes_that_exist(): void {
-		$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/servers.js' ) . (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/server-tabs.js' );
+		$js = '';
+
+		foreach ( array_keys( self::TAB_SCRIPTS ) as $file ) {
+			$js .= (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
+		}
+
 		preg_match_all( "/call\( ctx, (?:d\.id|x\.id) \+ '\/([a-z-]+)/", $js, $m );
 		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal' );
 
@@ -64,7 +90,7 @@ class ScriptTest extends \WP_UnitTestCase {
 	public function test_a_pane_in_use_is_held_and_the_rules_of_the_classic_page_are_kept(): void {
 		$root = BELTOFT_SERVICES_PATH . 'assets/v2/';
 		$app  = (string) file_get_contents( $root . 'app.js' );
-		$tabs = (string) file_get_contents( $root . 'server-tabs.js' );
+		$tabs = (string) file_get_contents( $root . 'server-tabs.js' ) . (string) file_get_contents( $root . 'network-tabs.js' ) . (string) file_get_contents( $root . 'app-tab.js' );
 		$main = (string) file_get_contents( $root . 'servers.js' );
 
 		// A background refresh draws only the head while a console is open, a firewall list is not sent or a password is on screen.
