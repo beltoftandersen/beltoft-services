@@ -37,7 +37,7 @@ class ScriptTest extends \WP_UnitTestCase {
 	);
 
 	public function test_every_word_a_script_uses_is_sent_by_the_server_and_a_feature_owns_its_words(): void {
-		$shared = \BeltoftServices\Proxmox\Vm\V2Panes::strings();
+		$shared = \BeltoftServices\Proxmox\Vm\V2Words::strings();
 
 		foreach ( self::TAB_SCRIPTS as $file => $own ) {
 			$js    = (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );

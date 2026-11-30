@@ -339,7 +339,7 @@ final class V2Views implements View {
 				'copy'    => __( 'Copy', 'beltoft-services' ),
 				'copied'  => __( 'Copied', 'beltoft-services' ),
 			),
-			't'         => V2Panes::strings(),
+			't'         => V2Words::strings(),
 		);
 	}
 
@@ -384,7 +384,7 @@ final class V2Views implements View {
 		 */
 		return (array) apply_filters( 'beltoft_services_v2_server_live', array(
 			'server' => Servers::live( $resource ),
-			'cost'   => V2Panes::plain_text( (string) \BeltoftServices\Usage\Estimate::cost_line( $resource->id() ) ),
+			'cost'   => \BeltoftServices\Account\V2\Text::plain_text( (string) \BeltoftServices\Usage\Estimate::cost_line( $resource->id() ) ),
 			'head'   => array(
 				'group'      => $group,
 				'badge'      => \BeltoftServices\Account\Panel::label( $state, $resource ),
