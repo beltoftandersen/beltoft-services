@@ -193,7 +193,9 @@
 	// Is the customer in the middle of something (a field has the focus, a question or a form is open)? Then a refresh does not redraw the view.
 	function busyView() {
 		var el = doc.activeElement;
-		return !! ( doc.querySelector( 'dialog[open]' ) || view.querySelector( '.v2-confirm__ask' ) || ( el && view.contains( el ) && /^(INPUT|TEXTAREA|SELECT)$/.test( el.tagName ) ) );
+		// A question whose answer is being carried out is no longer a question: the view may be drawn with the outcome.
+		var asking = Array.prototype.some.call( view.querySelectorAll( '.v2-confirm__ask' ), function ( box ) { return ! box.querySelector( '[aria-busy]' ); } );
+		return !! ( doc.querySelector( 'dialog[open]' ) || asking || ( el && view.contains( el ) && /^(INPUT|TEXTAREA|SELECT)$/.test( el.tagName ) && ! ( el.closest( '.v2-confirm__ask' ) && el.closest( '.v2-confirm__ask' ).querySelector( '[aria-busy]' ) ) ) );
 	}
 
 	var pollTimer = 0;

@@ -60,4 +60,33 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertStringContainsString( 'beltoft_services_v2_nonce', $js );
 		$this->assertStringContainsString( 'usage-live.js', $js );
 	}
+
+	public function test_a_pane_in_use_is_held_and_the_rules_of_the_classic_page_are_kept(): void {
+		$root = BELTOFT_SERVICES_PATH . 'assets/v2/';
+		$app  = (string) file_get_contents( $root . 'app.js' );
+		$tabs = (string) file_get_contents( $root . 'server-tabs.js' );
+		$main = (string) file_get_contents( $root . 'servers.js' );
+
+		// A background refresh draws only the head while a console is open, a firewall list is not sent or a password is on screen.
+		$this->assertStringContainsString( "[data-v2-hold], [data-console-screen]:not([hidden])", $app );
+		$this->assertStringContainsString( 'S.header( body, ctx() )', $app );
+		$this->assertGreaterThanOrEqual( 3, substr_count( $tabs, "'data-v2-hold'" ) );
+
+		// The button that showed a password hides itself: it must still be there when the answer comes.
+		$this->assertStringNotContainsString( 'show = null;', $tabs );
+
+		// Firewall: an apply that failed can be sent again, and the SSH warning is worked out before anything is sent.
+		$this->assertStringContainsString( "&& 'failed' !== state.data.state", $tabs );
+		$this->assertStringContainsString( 'function sshOk()', $tabs );
+		$this->assertStringContainsString( 'fs.notIncluded', $tabs );
+
+		// A first private network is a new one; a wait that ran out is never called a failure.
+		$this->assertStringContainsString( "else if ( name ) { args.net = 'new'; }", $tabs );
+		$this->assertStringContainsString( "if ( null === result ) { toast.update( d.t.queued, 'info' ); }", $tabs );
+
+		// A form closes before the view is read again, a long job is followed for ten minutes, a running job locks the other buttons.
+		$this->assertStringContainsString( 'if ( ok && opts.close ) { opts.close(); }', $main );
+		$this->assertStringContainsString( 'rounds: 150', $main );
+		$this->assertStringContainsString( 'data-v2-locked', $main );
+	}
 }

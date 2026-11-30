@@ -153,6 +153,72 @@ class V2PanesTest extends MonitoringTestCase {
 		$this->assertArrayNotHasKey( 'console', $panes, 'The console is off by default.' );
 	}
 
+	public function test_the_console_is_a_tab_while_the_server_is_stopped_and_the_live_part_says_it_cannot_be_opened(): void {
+		$this->settings( array( 'console' => 1 ) );
+		$r = $this->server();
+		\BeltoftServices\Proxmox\Vm\Operations::remember_power( $r->id(), 'stopped' );
+
+		$body = $this->answer( $r )['body'];
+
+		// The view is cached per customer and a power change is no write: the tab is there, the live part says what holds now.
+		$this->assertContains( 'console', array_column( $body['data']['tabs'], 'slug' ) );
+		$this->assertSame( array( 'overview', 'console' ), array_slice( array_column( $body['data']['tabs'], 'slug' ), 0, 2 ), 'The console sits after the overview, as on the classic page.' );
+		$this->assertArrayHasKey( 'console', $body['data']['panes'] );
+		$this->assertStringContainsString( 'stopped', (string) $body['live']['unavailable']['console'] );
+
+		\BeltoftServices\Proxmox\Vm\Operations::remember_power( $r->id(), 'running' );
+		$again = $this->answer( $r )['body'];
+
+		$this->assertArrayNotHasKey( 'unavailable', $again['live'], 'The same cached view, a new live part.' );
+	}
+
+	public function test_the_live_head_carries_the_progress_block_only_while_something_runs(): void {
+		$r = $this->server();
+		\BeltoftServices\Proxmox\Vm\Operations::remember_power( $r->id(), 'running' );
+
+		$this->assertNull( $this->answer( $r )['body']['live']['head']['progress'] );
+
+		\BeltoftServices\Progress::mark( Resource::find( $r->id() ), 'reinstall' );
+		$head  = $this->answer( $r )['body']['live']['head'];
+		$build = \BeltoftServices\Progress::build( Resource::find( $r->id() ) );
+
+		$this->assertTrue( $head['busy'] );
+		$this->assertSame( (string) $build['text'], $head['progress']['text'], 'The words of the classic progress block.' );
+		$this->assertSame( array_column( (array) $build['steps'], 'label' ), array_column( $head['progress']['steps'], 'label' ) );
+		$this->assertStringNotContainsString( 'box', wp_json_encode( array_keys( $head['progress'] ) ), 'No markup is part of it.' );
+	}
+
+	public function test_the_overview_has_what_its_script_draws_cards_charts_and_the_delete_question(): void {
+		$r     = $this->server();
+		$panes = $this->answer( $r )['body']['data']['panes'];
+
+		$this->assertSame( \BeltoftServices\Monitoring\Charts::strings()['in'], $panes['overview']['metrics']['chart']['in'] );
+		$this->assertNotSame( '', $panes['overview']['metrics']['chart']['cacheNote'] );
+
+		if ( isset( $panes['disks'] ) ) {
+			$this->assertNotSame( '', $panes['disks']['glance'] );
+		}
+
+		$this->assertIsArray( $panes['reinstall']['options'] );
+
+		foreach ( $panes['reinstall']['options'] as $option ) {
+			$this->assertArrayHasKey( 'family', $option, 'An app is matched to a system by its family.' );
+		}
+	}
+
+	public function test_a_server_that_takes_no_actions_is_offered_no_managed_add_on(): void {
+		$r = $this->server();
+		$r->set( array( 'state' => 'paused' ) );
+
+		$panes = $this->answer( Resource::find( $r->id() ) );
+
+		if ( 200 === $panes['status'] ) {
+			$this->assertNull( $panes['body']['data']['panes']['overview']['managed'], 'The classic page prints the Managed block only with its forms.' );
+		} else {
+			$this->assertSame( 403, $panes['status'] );
+		}
+	}
+
 	public function test_backups_pane_follows_the_backup_panel(): void {
 		$r = $this->server();
 		$panel = Backups::panel( $r );
