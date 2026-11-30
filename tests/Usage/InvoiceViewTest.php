@@ -101,6 +101,19 @@ class InvoiceViewTest extends GiftCreditTestCase {
 		);
 	}
 
+	public function test_an_old_order_is_taken_apart_with_either_wording_of_the_cap(): void {
+		$order = $this->usage_invoice();
+		$fee   = InvoiceView::fees( $order )[0];
+		$fee->delete_meta_data( InvoiceView::META_NAME );
+		$fee->delete_meta_data( InvoiceView::META_DETAIL );
+		$fee->set_name( 'Server web1, September 2026: 200 hours at €0.0616 per hour (excl. VAT), capped at €10.00 per month' );
+
+		$this->assertSame(
+			array( 'name' => 'Server web1', 'detail' => 'September 2026: 200 hours at €0.0616 per hour, capped at €10.00' ),
+			InvoiceView::parts( $fee )
+		);
+	}
+
 	public function test_totals_of_a_card_paid_invoice(): void {
 		$order = $this->usage_invoice();
 		$order->set_status( 'processing' );

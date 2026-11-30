@@ -589,7 +589,7 @@ final class DnsWatch {
 
 		if ( $lost ) {
 			DnsWatchJobs::look( $f, $id, DnsWatchSettings::look_seconds( $f->id() ) );
-			DnsWatchJobs::confirm( $f, $id, DnsWatchSettings::confirm_seconds( $f->id() ) );
+			DnsWatchJobs::confirm_new_loss( $f, $id, DnsWatchSettings::confirm_seconds( $f->id() ) );
 		}
 	}
 

@@ -296,7 +296,7 @@ final class Renewal {
 					$hours,
 					$rate,
 					self::unit_name( 'hour' ),
-					$line['capped'] ? sprintf( /* translators: %s: amount with currency. */ __( ', capped at %s a month', 'beltoft-services' ), Rates::money( (float) $line['cap'], 2, $currency ) ) : ''
+					$line['capped'] ? sprintf( /* translators: %s: amount with currency. */ __( ', capped at %s per month', 'beltoft-services' ), Rates::money( (float) $line['cap'], 2, $currency ) ) : ''
 				)
 			);
 			// For an accounting system that prints hours and the price per hour as columns: the hours and the price of one hour (a

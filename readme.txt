@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.72.3
+Stable tag: 0.72.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,9 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.72.4 =
+* The DNS watch confirms a new loss after its own wait also when an older confirmation job is queued for later (after many failed lookups the next one was an hour away, so the loss was confirmed and mailed late). The usage invoice line says "capped at ... per month"; invoices made earlier, with "a month", are read as before.
 
 = 0.72.3 =
 * Wording follows the website in the classic My Account, the emails and the order forms: a server size reads "4 GB RAM", not "4096 MB RAM"; a whole price has no decimals ("299 kr.", not "299,00 kr.") and any other price keeps the shop's decimals; periods read "per month" ("pr. måned") instead of "a month"; the Managed price on the server overview says per month and whether VAT is included; the paid-app licence lines read "159 kr. pr. måned inkl. moms, betales forud" instead of "159 kr. / måned inkl. moms, betales forud". The Priority support box reads "49 kr. per month including VAT"; the order summary, backup and disk price lines and the checkout labels for Managed and Priority support say "per month" and "per hour" instead of "/ month", "/ hour" and "a month" ("pr. måned", "pr. time"); disk sizes name the VAT mode in full. One helper each: ServerPicker::plan_line() for the size, TaxNote::decimals_for() for the decimals.

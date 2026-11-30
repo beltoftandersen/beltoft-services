@@ -48,7 +48,7 @@ class WordingTest extends TestCase {
 	}
 
 	public function test_no_customer_price_text_is_left_with_a_slash_before_the_period(): void {
-		$files = array( 'src/Usage/Rates.php', 'src/Usage/Summary.php', 'src/Proxmox/Backup/Backups.php', 'src/Proxmox/Disk/DiskField.php', 'src/Support/PriorityField.php', 'src/Proxmox/Managed/ManagedField.php', 'src/Support/Priority.php' );
+		$files = array( 'src/Usage/Rates.php', 'src/Usage/Summary.php', 'src/Usage/Renewal.php', 'src/Proxmox/Backup/Backups.php', 'src/Proxmox/Disk/DiskField.php', 'src/Support/PriorityField.php', 'src/Proxmox/Managed/ManagedField.php', 'src/Support/Priority.php' );
 
 		foreach ( $files as $file ) {
 			$code = (string) file_get_contents( dirname( __DIR__ ) . '/' . $file );

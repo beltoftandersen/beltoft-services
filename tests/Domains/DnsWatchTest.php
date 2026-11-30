@@ -608,4 +608,27 @@ final class DnsWatchTest extends TestCase {
 
 		$this->assertGreaterThan( 0, (int) $this->fresh( $r )->get( 'fk_dns_lost_at' ), 'After the wait it is confirmed.' );
 	}
+
+	public function test_a_new_loss_is_confirmed_after_its_own_wait_also_when_an_older_confirm_job_is_an_hour_away(): void {
+		// Many failed lookups left the confirm job an hour out; the record came back and is lost again now.
+		$r    = $this->service( 'ok', array( 'fk_dns_since' => time() - 5 * DAY_IN_SECONDS ) );
+		$hook = 'beltoft_services_test_fake_confirm';
+		as_schedule_single_action( time() + HOUR_IN_SECONDS, $hook, array( $r->id() ), \BeltoftServices\Jobs::GROUP );
+		DnsWatchFakeFeature::$present = array( 'a', 'c' );
+
+		DnsWatch::recheck( $this->feature, $r->id() );
+
+		$when = as_next_scheduled_action( $hook, array( $r->id() ), \BeltoftServices\Jobs::GROUP );
+		$this->assertEqualsWithDelta( time() + DnsWatchSettings::confirm_seconds( 'fake' ), $when, 5, 'The far-off job is moved to the end of the new wait.' );
+		$this->assertCount( 1, as_get_scheduled_actions( array( 'hook' => $hook, 'args' => array( $r->id() ), 'status' => \ActionScheduler_Store::STATUS_PENDING ), 'ids' ), 'One job, not two.' );
+	}
+
+	public function test_a_confirm_job_that_runs_sooner_is_left_where_it_is(): void {
+		$hook = 'beltoft_services_test_fake_confirm';
+		as_schedule_single_action( time() + 30, $hook, array( 990001 ), \BeltoftServices\Jobs::GROUP );
+
+		\BeltoftServices\Domains\DnsWatchJobs::confirm_new_loss( $this->feature, 990001, 10 * MINUTE_IN_SECONDS );
+
+		$this->assertEqualsWithDelta( time() + 30, as_next_scheduled_action( $hook, array( 990001 ), \BeltoftServices\Jobs::GROUP ), 5 );
+	}
 }
