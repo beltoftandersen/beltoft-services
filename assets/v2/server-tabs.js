@@ -61,7 +61,7 @@
 				take = ui.button( { label: t.takeSnapshot, tone: 'primary', onClick: function () {
 					var f = ui.field( { label: t.nameOptional, name: 'label', maxlength: p.max_label } );
 					ui.modal( { title: t.takeSnapshot, body: f.node, submit: t.takeSnapshot, cancel: t.cancel, returnFocus: take, onSubmit: function ( close ) {
-						return S.act( ctx, d, 'snapshot_take', { label: f.input.value }, { start: t.queued, done: t.done } ).then( function ( ok ) { if ( ok ) { close(); } } );
+						return S.act( ctx, d, 'snapshot_take', { label: f.input.value }, { start: t.queued, done: t.done, close: close } );
 					} } );
 				} } );
 				wrap.appendChild( h( 'p', { 'class': 'v2-actions' }, [ take ] ) );
@@ -102,7 +102,7 @@
 
 		if ( p.can_restore ) {
 			pick = ui.field( { kind: 'select', label: t.backup, name: 'volid', options: p.list.map( function ( b ) { return { value: b.volid, label: b.when }; } ) } );
-			restore = ui.dangerButton( { label: t.restoreNow, tone: 'primary', confirmTone: 'danger', text: [ t.restoreAsk, t.restoreAsk2, p.restore_warning ? t.restoreSnaps : '', p.extra_disks ? t.restoreDisksAsk : '' ].filter( Boolean ).join( ' ' ), phrase: p.phrase, t: t, onConfirm: function ( word ) {
+			restore = ui.dangerButton( { label: t.restoreNow, tone: 'primary', confirmTone: 'danger', text: function () { var o = pick.input.options[ pick.input.selectedIndex ]; return [ o ? o.text + '.' : '', t.restoreAsk, t.restoreAsk2, p.restore_warning ? t.restoreSnaps : '', p.extra_disks ? t.restoreDisksAsk : '' ].filter( Boolean ).join( ' ' ); }, phrase: p.phrase, t: t, onConfirm: function ( word ) {
 				return S.act( ctx, d, 'restore', { volid: pick.input.value, confirm: word }, { start: t.restoreStart, done: t.restoreDone } );
 			} } );
 			wrap.appendChild( ui.section( t.restoreFromBackup, [ lines( t.restoreText ), p.restore_warning ? ui.notice( 'warn', p.restore_warning ) : null, p.extra_disks ? lines( t.restoreDisks ) : null, pick.node, h( 'p', {}, [ restore ] ) ] ) );
@@ -123,12 +123,13 @@
 
 		if ( x.paused ) { kids.push( ui.notice( 'warn', m.paused ) ); }
 		if ( guide ) {
+			if ( x.needs_reboot ) { kids.push( h( 'p', {}, [ t.diskRestart ] ) ); }
+			kids.push( h( 'p', {}, [ t.diskEmpty ] ) );
 			kids.push( h( 'details', { 'class': 'v2-details', id: x.guide.id }, [ h( 'summary', {}, [ t.setUpDisk ] ),
-				x.needs_reboot ? h( 'p', {}, [ t.diskRestart ] ) : null, h( 'p', {}, [ t.diskEmpty ] ),
 				h( 'p', { 'class': 'v2-strong' }, [ guide.warning ] ), h( 'p', {}, [ guide.intro ] ),
 				h( 'ol', { 'class': 'v2-steps' }, ( guide.steps || [] ).map( function ( s ) { return h( 'li', {}, [ s.text, h( 'pre', { 'class': 'v2-code' }, [ h( 'code', {}, [ s.code ] ) ] ) ] ); } ) ),
-				( guide.grow || [] ).map( function ( s ) { return h( 'div', {}, [ h( 'p', {}, [ s.text ] ), h( 'pre', { 'class': 'v2-code' }, [ h( 'code', {}, [ s.code ] ) ] ) ] ); } ),
-				h( 'p', { 'class': 'v2-muted' }, [ t.disksNotBackedUp ] ) ] ) );
+				( guide.grow || [] ).map( function ( s ) { return h( 'div', {}, [ h( 'p', {}, [ s.text ] ), h( 'pre', { 'class': 'v2-code' }, [ h( 'code', {}, [ s.code ] ) ] ) ] ); } ) ] ) );
+			kids.push( h( 'p', { 'class': 'v2-muted' }, [ t.disksNotBackedUp ] ) );
 		}
 
 		if ( x.grow_url ) { actions.push( ui.button( { label: t.makeLarger, small: true, href: x.grow_url } ) ); if ( x.grow_price ) { actions.push( h( 'span', { 'class': 'v2-muted' }, [ fill( t.price, x.grow_price ) ] ) ); } }
@@ -174,6 +175,21 @@
 		return wrap;
 	};
 
+	/* "Check my connection": the same test as the classic page and the checkout (a tiny page that has an IPv6 address only). */
+	function ipv6Check( test, t ) {
+		var out;
+		var btn;
+		if ( ! test || ! test.url || ! window.fetch ) { return null; }
+		out = h( 'span', { 'class': 'v2-muted', role: 'status' } );
+		btn = ui.button( { label: test.label, small: true, tone: 'secondary', onClick: function () {
+			var ctl = window.AbortController ? new window.AbortController() : null;
+			var timer = ctl ? window.setTimeout( function () { ctl.abort(); }, test.timeout || 5000 ) : 0;
+			out.textContent = test.checking;
+			return window.fetch( test.url, { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: ctl ? ctl.signal : undefined } ).then( function () { return test.yes; }, function () { return window.navigator && false === window.navigator.onLine ? test.unknown : test.no; } ).then( function ( text ) { window.clearTimeout( timer ); out.textContent = text; } );
+		} } );
+		return h( 'p', { 'class': 'v2-actions' }, [ btn, out ] );
+	}
+
 	// -- access ---------------------------------------------------------------------------------------------------
 
 	panes.access = function ( p, d, live, ctx ) {
@@ -184,18 +200,19 @@
 		var kids = [];
 		var show;
 
-		if ( p.ipv6_only && ! p.ipv6_only.busy && ! p.ipv6_only.sold_out && p.ipv6_only.add_url ) {
-			wrap.appendChild( ui.section( null, [ h( 'p', { 'class': 'v2-muted' }, t.ipv6OnlyText.split( '%s' ).reduce( function ( out, part, i ) { return out.concat( i ? [ h( 'a', { href: 'https://test-ipv6.com/', target: '_blank', rel: 'noopener noreferrer' }, [ 'test-ipv6.com' ] ) ] : [], [ part ] ); }, [] ) ), h( 'p', { 'class': 'v2-actions' }, [ ui.button( { label: t.buyIpv4, tone: 'primary', href: p.ipv6_only.add_url } ), p.ipv6_only.add_price ? h( 'span', { 'class': 'v2-muted' }, [ fill( t.price, p.ipv6_only.add_price ) ] ) : null ] ) ] ) );
+		if ( p.ipv6_only ) {
+			wrap.appendChild( ui.section( null, [ h( 'p', { 'class': 'v2-muted' }, t.ipv6OnlyText.split( '%s' ).reduce( function ( out, part, i ) { return out.concat( i ? [ h( 'a', { href: 'https://test-ipv6.com/', target: '_blank', rel: 'noopener noreferrer' }, [ 'test-ipv6.com' ] ) ] : [], [ part ] ); }, [] ) ), ! p.ipv6_only.busy && ! p.ipv6_only.sold_out && p.ipv6_only.add_url ? h( 'p', { 'class': 'v2-actions' }, [ ui.button( { label: t.buyIpv4, tone: 'primary', href: p.ipv6_only.add_url } ), p.ipv6_only.add_price ? h( 'span', { 'class': 'v2-muted' }, [ fill( t.price, p.ipv6_only.add_price ) ] ) : null ] ) : null, ipv6Check( p.ipv6_only.test, t ) ] ) );
 		}
 
 		if ( head.can_reveal ) {
 			show = ui.button( { label: t.showPasswordOnce, tone: 'primary', onClick: function () {
 				var toast = ui.toast( t.revealStart, 'busy', t.ok );
 				return S.call( ctx, d.id + '/reveal', 'POST', {} ).then( function ( reply ) {
-					if ( ! reply.ok || 'string' !== typeof reply.data.password ) { toast.fail( 409 === reply.status ? t.gone : S.problem( d, reply ) ); return; }
+					if ( ! reply.ok || 'string' !== typeof reply.data.password ) { toast.fail( 409 === reply.status ? t.gone : S.problem( d, reply ) ); if ( 409 === reply.status ) { show.hidden = true; } return; }
 					toast.done( t.revealDone );
 					ui.clear( out );
 					out.appendChild( ui.copyable( reply.data.password, t ) );
+					out.setAttribute( 'data-v2-hold', '' );
 					show.hidden = true;
 				} );
 			} } );
@@ -204,17 +221,16 @@
 
 		if ( p.can_reset && head.can_reset ) {
 			kids.push( h( 'p', {}, [ ui.dangerButton( { label: t.resetYes, tone: 'secondary', confirmTone: 'danger', confirmLabel: t.resetYes, text: t.resetText, t: t, onConfirm: function () {
-				return S.act( ctx, d, 'reset_password', {}, { start: t.resetStart, done: t.resetDone, step: p.reset_step } );
+				return S.act( ctx, d, 'reset_password', {}, { start: t.resetStart, done: t.resetDone + ' ' + t.newPassword, step: p.reset_step } );
 			} } ) ] ), lines( t.resetNote ) );
 		}
 
 		if ( kids.length ) { wrap.appendChild( ui.section( t.passwordTitle, kids ) ); }
 
-		show = null;
 		wrap.appendChild( ui.section( p.has_key ? t.replaceKey : t.addKey, [ lines( t.keyHelp ), h( 'p', {}, [ ui.button( { label: p.has_key ? t.replaceKey : t.addKey, tone: 'secondary', onClick: function ( btn ) {
 			var f = ui.field( { kind: 'textarea', label: t.sshPublicKey, name: 'key', rows: 3, maxlength: 8192, spellcheck: false, hint: t.keyHint } );
 			ui.modal( { title: p.has_key ? t.replaceKey : t.addKey, body: f.node, submit: t.save, cancel: t.cancel, returnFocus: btn, onSubmit: function ( close ) {
-				return S.act( ctx, d, 'replace_ssh_key', { key: f.input.value }, { start: t.keyStart, done: t.keyDone } ).then( function ( ok ) { if ( ok ) { close(); } } );
+				return S.act( ctx, d, 'replace_ssh_key', { key: f.input.value }, { start: t.keyStart, done: t.keyDone, close: close } );
 			} } );
 		} } ) ] ) ] ) );
 
@@ -223,7 +239,7 @@
 
 	/* The app choice of a reinstall: tiles, the version, the tier of a paid app and the domain. args() is what the reinstall action takes
 	 * (the same field names as the classic form). A paid app is sent to checkout by the route (the answer has a redirect). */
-	function appChoice( a ) {
+	function appChoice( a, env ) {
 		var s = a.strings;
 		var node = h( 'div', {} );
 		var picked = a.items.filter( function ( x ) { return x.checked; } )[ 0 ] || a.items[ 0 ];
@@ -235,6 +251,23 @@
 		var zone = null;
 		var sub = null;
 		var own = null;
+		var only = '';
+		var said = h( 'p', { 'class': 'v2-muted', role: 'status', hidden: true } );
+		var removal = h( 'p', { 'class': 'v2-muted', hidden: true } );
+		var listeners = [];
+
+		// Is the record we made for the current name removed by this choice? The rule of the classic form.
+		function removing() {
+			var it = item();
+			var dom = a.domain;
+			var supported = ! it.none && it.domain;
+			var m = mode ? mode.value() : '';
+			var part = sub ? sub.input.value.trim().toLowerCase() : '';
+			var target = zone ? ( part && '@' !== part ? part + '.' : '' ) + zone.input.value : '';
+			return !! ( dom && dom.made && ( ! supported || ( 'keep' !== m && ! ( 'change' === m && target === dom.current ) ) ) );
+		}
+
+		function sync() { removal.hidden = ! removing(); }
 
 		function item() { return a.items[ parseInt( radios.value() || '0', 10 ) ] || picked; }
 
@@ -246,8 +279,13 @@
 			versionSel = tierSel = mode = zone = sub = own = null;
 			ui.clear( dyn );
 
-			if ( ! it.none && it.versions.length > 1 ) {
-				versionSel = ui.field( { kind: 'select', label: s.version, options: it.versions.map( function ( v ) { return { value: v.value, label: v.label, disabled: v.disabled }; } ), value: it.value } );
+			// Only the versions that run on the chosen system (an app can have one version per system).
+			var fam = env && env.family ? env.family() : '';
+			var fit = it.versions.filter( function ( v ) { return ! fam || ! v.families || ! v.families.length || v.families.indexOf( fam ) >= 0; } );
+			if ( ! fit.length ) { fit = it.versions; }
+			only = ! it.none && 1 === fit.length && fit[ 0 ].value ? fit[ 0 ].value : '';
+			if ( ! it.none && fit.length > 1 ) {
+				versionSel = ui.field( { kind: 'select', label: s.version, options: fit.map( function ( v ) { return { value: v.value, label: v.label, disabled: v.disabled }; } ), value: it.value } );
 				dyn.appendChild( versionSel.node );
 			}
 			if ( grp && it.paid ) {
@@ -269,27 +307,50 @@
 				dyn.appendChild( fields );
 				mode.node.addEventListener( 'change', show );
 				show();
-				if ( dom.made ) { dyn.appendChild( lines( fill( s.removal, dom.current ) ) ); }
+				mode.node.addEventListener( 'change', sync );
+				fields.addEventListener( 'input', sync );
+				fields.addEventListener( 'change', sync );
 			}
+			sync();
 		}
 
+		removal.textContent = a.domain && a.domain.made ? fill( s.removal, a.domain.current ) : '';
 		node.appendChild( radios.node );
+		node.appendChild( said );
 		node.appendChild( dyn );
+		node.appendChild( removal );
 		if ( a.retired ) { node.appendChild( lines( s.retired ) ); }
-		radios.node.addEventListener( 'change', draw );
+		radios.node.addEventListener( 'change', function () { said.hidden = true; draw(); listeners.forEach( function ( fn ) { fn(); } ); } );
 		draw();
 
 		return { node: node, args: function () {
 			var it = item();
-			var out = { app_version: it.none ? 'none' : ( versionSel ? versionSel.input.value : it.value ) };
+			var out = { app_version: it.none ? 'none' : ( versionSel ? versionSel.input.value : ( only || it.value ) ) };
 			if ( tierSel ) { out.app_tier = tierSel.value(); }
 			if ( mode ) {
 				out.app_domain_mode = mode.value();
 				if ( 'change' === out.app_domain_mode ) { out.app_zone = zone ? zone.input.value : ''; out.app_sub = sub.input.value; }
 				if ( 'own' === out.app_domain_mode ) { out.app_own = own.input.value; }
+			} else if ( a.domain ) {
+				// No app, or one without a domain: the name is given up, as the classic form posts it.
+				out.app_domain_mode = 'none';
 			}
 			return out;
-		}, summary: function () { var it = item(); return it.none ? s.noneInstalled : fill( s.installed, it.name ); } };
+		}, summary: function () { var it = item(); return ( it.none ? s.noneInstalled : fill( s.installed, it.name ) ) + ( removing() ? ' ' + removal.textContent : '' ); },
+		// The systems the chosen app runs on (none: any), a redraw for another system, and "no app" with the reason when the system does not fit.
+		families: function () { var it = item(); return it.none ? [] : ( it.families || [] ); },
+		redraw: draw,
+		onChange: function ( fn ) { listeners.push( fn ); },
+		drop: function () {
+			var it = item();
+			var none = -1;
+			a.items.forEach( function ( x, i ) { if ( x.none ) { none = i; } } );
+			if ( none < 0 ) { return; }
+			radios.set( String( none ) );
+			draw();
+			said.textContent = it.dropped || '';
+			said.hidden = ! it.dropped;
+		} };
 	}
 
 	// -- reinstall ------------------------------------------------------------------------------------------------
@@ -307,7 +368,27 @@
 			os = ui.choices( { legend: t.operatingSystem, options: p.options.map( function ( o ) { return { value: o.id, label: o.label }; } ), value: p.current } );
 			kids.push( os.node );
 		}
-		if ( p.extra && p.extra.app ) { app = appChoice( p.extra.app ); kids.push( app.node ); }
+		function family() { var on = os ? p.options.filter( function ( o ) { return String( o.id ) === String( os.value() ); } )[ 0 ] : null; return on ? on.family || '' : ''; }
+
+		if ( p.extra && p.extra.app ) {
+			app = appChoice( p.extra.app, { family: family } );
+			kids.push( app.node );
+			if ( os ) {
+				// An app was chosen: when the system chosen is not one it runs on, the first one it runs on is chosen.
+				app.onChange( function () {
+					var wanted = app.families();
+					var to = null;
+					if ( ! wanted.length || wanted.indexOf( family() ) >= 0 ) { return; }
+					wanted.forEach( function ( name ) { p.options.forEach( function ( o ) { if ( ! to && o.family === name ) { to = o; } } ); } );
+					if ( to ) { os.set( to.id ); app.redraw(); }
+				} );
+				// A system was chosen: when the chosen app does not run on it, no app is chosen and the page says why.
+				os.node.addEventListener( 'change', function () {
+					var wanted = app.families();
+					if ( wanted.length && family() && wanted.indexOf( family() ) < 0 ) { app.drop(); } else { app.redraw(); }
+				} );
+			}
+		}
 		if ( p.snapshots > 0 ) { confirm.push( 1 === p.snapshots ? t.snapshotGoneOne : fill( t.snapshotGoneMany, p.snapshots ) ); }
 		confirm.push( p.has_key ? t.reinstallPasswordKey : t.reinstallPassword, t.ipStays );
 
@@ -322,6 +403,50 @@
 		return wrap;
 	};
 
+	/* Is the address inside one of the sources (an address or a range, IPv4 or IPv6)? The same rule as the classic firewall page. */
+	function ipToInt( ip ) { var q = ip.split( '.' ); return ( ( +q[ 0 ] << 24 ) >>> 0 ) + ( +q[ 1 ] << 16 ) + ( +q[ 2 ] << 8 ) + ( +q[ 3 ] ); }
+
+	function groups6( ip ) {
+		var halves = ip.split( '::' );
+		var head;
+		var tail;
+		var gap;
+		if ( halves.length > 2 || ! /^[0-9a-f:]+$/i.test( ip ) ) { return null; }
+		head = halves[ 0 ] ? halves[ 0 ].split( ':' ) : [];
+		tail = 2 === halves.length && halves[ 1 ] ? halves[ 1 ].split( ':' ) : [];
+		gap = 8 - head.length - tail.length;
+		if ( ( 1 === halves.length && 8 !== head.length ) || ( 2 === halves.length && gap < 1 ) ) { return null; }
+		return head.concat( new Array( 2 === halves.length ? gap : 0 ).fill( '0' ), tail ).map( function ( g ) { return parseInt( g || '0', 16 ); } );
+	}
+
+	function covers( sources, ip ) {
+		var mine;
+		if ( ! ip ) { return false; }
+		mine = ip.indexOf( ':' ) >= 0 ? groups6( ip ) : null;
+		return sources.some( function ( source ) {
+			var bits = source.split( '/' );
+			var net;
+			var left;
+			var i;
+			var mask;
+			var len;
+			var mask4;
+			if ( bits[ 0 ].indexOf( ':' ) >= 0 || ip.indexOf( ':' ) >= 0 ) {
+				net = bits[ 0 ].indexOf( ':' ) >= 0 ? groups6( bits[ 0 ] ) : null;
+				left = bits[ 1 ] ? +bits[ 1 ] : 128;
+				if ( ! mine || ! net ) { return false; }
+				for ( i = 0; i < 8 && left > 0; i++, left -= 16 ) {
+					mask = left >= 16 ? 0xFFFF : ( 0xFFFF << ( 16 - left ) ) & 0xFFFF;
+					if ( ( mine[ i ] & mask ) !== ( net[ i ] & mask ) ) { return false; }
+				}
+				return true;
+			}
+			len = bits[ 1 ] ? +bits[ 1 ] : 32;
+			mask4 = 0 === len ? 0 : ( 0xFFFFFFFF << ( 32 - len ) ) >>> 0;
+			return ( ipToInt( ip ) & mask4 ) >>> 0 === ( ipToInt( bits[ 0 ] ) & mask4 ) >>> 0;
+		} );
+	}
+
 	// -- firewall -------------------------------------------------------------------------------------------------
 
 	panes.firewall = function ( p, d, live, ctx ) {
@@ -335,7 +460,11 @@
 		function snap() { return JSON.stringify( { on: state.draft.on, rules: state.draft.rules.map( key ) } ); }
 		function dirty() { return state.draft && snap() !== state.saved; }
 		function poll( ms ) { window.clearTimeout( state.timer ); state.timer = window.setTimeout( function () { if ( box.isConnected ) { load(); } }, ms || 4000 ); }
-		function working() { return state.data && ( state.data.working || 'applying' === state.data.state ); }
+		function working() { return state.data && ( state.data.working || 'applying' === state.data.state ) && 'failed' !== state.data.state; }
+		// The rules that open SSH, and whether one of them lets the customer in from the address the page is read from.
+		function sshRules() { return state.draft.rules.filter( function ( r ) { return 'tcp' === r.proto && r.from <= 22 && r.to >= 22; } ); }
+		function sshOk() { return sshRules().some( function ( r ) { var src = r.sources || []; return ! src.length || covers( src, state.data.my_ip ); } ); }
+		function ruleName( r ) { return String( r.proto ).toUpperCase() + ' ' + ( r.from === r.to ? r.from : r.from + '-' + r.to ); }
 
 		function portText( r ) { return r.port || ( 'icmp' === r.proto ? 'ICMP' : ( r.from === r.to ? String( r.from ) : r.from + '-' + r.to ) + '/' + String( r.proto ).toUpperCase() ); }
 
@@ -343,7 +472,7 @@
 			return S.call( ctx, d.id + '/firewall' ).then( function ( reply ) {
 				var first = null === state.data;
 				if ( ! reply.ok ) {
-					if ( first ) { ui.clear( box ); box.appendChild( ui.notice( 'error', fs.loadFailed ) ); } else { poll( 15000 ); }
+					if ( first ) { ui.clear( box ); box.appendChild( ui.notice( 'error', fs.loadFailed ) ); } else { if ( state.toast ) { state.toast.fail( fs.error ); state.toast = null; } poll( 15000 ); }
 					return;
 				}
 				state.data = reply.data;
@@ -358,7 +487,7 @@
 			return S.call( ctx, d.id + '/firewall', 'PUT', body ).then( function ( reply ) {
 				if ( reply.ok ) { state.data = null; state.saved = ''; state.confirmOff = false; state.needAck = false; state.toast = ui.toast( fs.applying, 'busy', fs.ok ); return load(); }
 				if ( 409 === reply.status && reply.data && 'beltoft_services_ssh_closed' === reply.data.code ) { state.needAck = true; draw(); }
-				ui.toast( S.problem( d, reply ).replace( t.failed, fs.error ), 'error', fs.ok );
+				ui.toast( reply.data && 'string' === typeof reply.data.message && ! reply.expired && 429 !== reply.status ? reply.data.message : S.problem( d, reply ).replace( t.failed, fs.error ), 'error', fs.ok );
 				return null;
 			} );
 		}
@@ -372,13 +501,13 @@
 		}
 
 		function parsePort( text ) {
-			var m = /^\s*(\d{1,5})\s*(?:-\s*(\d{1,5}))?\s*$/.exec( text );
+			var m = /^\s*(\d{1,5})\s*(?:[-:]\s*(\d{1,5}))?\s*$/.exec( text );
 			var a;
 			var b;
 			if ( ! m ) { return null; }
 			a = parseInt( m[ 1 ], 10 );
 			b = m[ 2 ] ? parseInt( m[ 2 ], 10 ) : a;
-			return a >= 1 && b >= a && b <= 65535 ? { from: a, to: b } : null;
+			return a >= 1 && a <= 65535 && ( ! m[ 2 ] || ( b > a && b <= 65535 ) ) ? { from: a, to: b } : null;
 		}
 
 		function ruleForm() {
@@ -397,7 +526,8 @@
 				var rule;
 				var problem = '';
 				if ( ! range ) { err.textContent = fs.badPort; return null; }
-				rule = { proto: proto.input.value, from: range.from, to: range.to, sources: 'some' === who.input.value ? src.input.value.split( /[\s,]+/ ).filter( Boolean ) : [], label: name.input.value, origin: 'customer' };
+				rule = { proto: proto.input.value, from: range.from, to: range.to, sources: 'some' === who.input.value ? src.input.value.split( /[\s,]+/ ).filter( Boolean ) : [], label: name.input.value.trim(), origin: 'customer' };
+				if ( ! rule.label ) { rule.label = ruleName( rule ); }
 				if ( 'some' === who.input.value && ! rule.sources.length ) { err.textContent = fs.noAddress; return null; }
 				problem = addRule( rule );
 				if ( problem ) { err.textContent = problem; return null; }
@@ -411,10 +541,16 @@
 		function draw() {
 			var dr = state.draft;
 			var dt = state.data;
-			var kids = [];
 			var apply;
+			var busy = working();
+			var failed = dt && 'failed' === dt.state;
+			var ssh;
+			var limited;
+			var ack;
 
 			ui.clear( box );
+			// A draft that is not sent yet is kept when the page reads the server again (app.js leaves a held pane alone).
+			if ( dt.managed && dirty() ) { box.setAttribute( 'data-v2-hold', '' ); } else { box.removeAttribute( 'data-v2-hold' ); }
 
 			if ( ! dt.managed ) {
 				// Not set up from here yet: say what the server does now and offer the two ways to start; both are sent at once, as the classic page does.
@@ -429,21 +565,21 @@
 
 			box.appendChild( h( 'div', { 'class': 'v2-switchrow' }, [
 				ui.status( dr.on ? 'ok' : 'bad', dr.on ? fs.on : fs.off ),
-				dr.on ? ui.dangerButton( { label: fs.turnOff, tone: 'secondary', confirmLabel: fs.turnOff, text: fs.offBody, t: { cancel: fs.cancel }, onConfirm: function () { dr.on = false; state.confirmOff = true; draw(); } } ) : ui.button( { label: fs.turnOn, tone: 'primary', onClick: function () { dr.on = true; draw(); } } )
+				dr.on ? ui.dangerButton( { label: fs.turnOff, tone: 'secondary', confirmLabel: fs.turnOff, text: fs.offBody, t: { cancel: fs.cancel }, onConfirm: function () { dr.on = false; state.confirmOff = true; window.setTimeout( draw, 0 ); } } ) : ui.button( { label: fs.turnOn, tone: 'primary', disabled: busy, onClick: function () { dr.on = true; draw(); } } )
 			] ) );
 			if ( ! dr.on ) { box.appendChild( ui.notice( 'warn', fs.offWarning ) ); }
 
 			box.appendChild( dr.rules.length ? ui.table( { label: t.openPorts, columns: [
-				{ label: t.what, node: function ( r ) { return r.label || ( 'app' === r.origin ? fs.forApp : '' ); } },
+				{ label: t.what, node: function ( r ) { return h( 'span', { 'class': 'v2-cell-name' }, [ r.label || ruleName( r ), 'app' === r.origin ? h( 'span', { 'class': 'v2-muted' }, [ fs.forApp ] ) : null ] ); } },
 				{ label: t.port, node: function ( r ) { return h( 'code', {}, [ portText( r ) ] ); } },
 				{ label: t.whoCanConnect, node: function ( r ) { return r.sources && r.sources.length ? r.sources.join( ', ' ) : fs.anyone; } },
-				{ sr: t.actions, align: 'end', node: function ( r ) { return ui.button( { label: fs.remove, small: true, tone: 'secondary', onClick: function () { dr.rules = dr.rules.filter( function ( o ) { return o !== r; } ); draw(); } } ); } }
+				{ sr: t.actions, align: 'end', node: function ( r ) { return ui.button( { label: fs.remove, small: true, tone: 'secondary', disabled: busy, onClick: function () { dr.rules = dr.rules.filter( function ( o ) { return o !== r; } ); draw(); } } ); } }
 			], rows: dr.rules } ) : ui.empty( fs.noRules ) );
 
 			box.appendChild( h( 'div', { 'class': 'v2-toolbar' }, [
-				ui.button( { label: t.addRule, tone: 'secondary', onClick: ruleForm } ),
+				ui.button( { label: t.addRule, tone: 'secondary', disabled: busy, onClick: ruleForm } ),
 				h( 'span', { 'class': 'v2-presets' }, [ [ 'SSH', 'tcp', 22, 'SSH' ], [ t.presetWeb, 'tcp', 80, 'HTTP', 443, 'HTTPS' ], [ t.presetPing, 'icmp', 0, 'Ping' ] ].map( function ( pr ) {
-					return ui.button( { label: pr[ 0 ], small: true, tone: 'secondary', onClick: function () {
+					return ui.button( { label: pr[ 0 ], small: true, tone: 'secondary', disabled: busy, onClick: function () {
 						var rules = 'icmp' === pr[ 1 ] ? [ { proto: 'icmp', from: 0, to: 0, sources: [], label: pr[ 3 ], origin: 'customer' } ] : [ { proto: pr[ 1 ], from: pr[ 2 ], to: pr[ 2 ], sources: [], label: pr[ 3 ], origin: 'customer' } ].concat( pr[ 4 ] ? [ { proto: pr[ 1 ], from: pr[ 4 ], to: pr[ 4 ], sources: [], label: pr[ 5 ], origin: 'customer' } ] : [] );
 						var bad = '';
 						rules.forEach( function ( r ) { bad = addRule( r ) || bad; } );
@@ -453,17 +589,25 @@
 				} ) )
 			] ) );
 
-			if ( state.needAck ) {
-				box.appendChild( ui.notice( 'warn', fs.noSsh ) );
-				box.appendChild( h( 'p', {}, [ h( 'label', {}, [ h( 'input', { type: 'checkbox', checked: state.ack ? true : null, id: ui.uid( 'v2-ack' ) } ), ' ' + fs.ackNoSsh ] ) ] ) );
-				box.querySelector( 'input[type=checkbox]' ).addEventListener( 'change', function ( e ) { state.ack = e.target.checked; } );
-			}
+			// The warning is worked out as the list changes, before anything is sent: no rule lets the customer in over SSH from here.
+			if ( dr.on && ( ! sshOk() || state.needAck ) ) {
+				ssh = sshRules();
+				limited = ssh.length && ! ssh.some( function ( r ) { return ! ( r.sources || [] ).length; } );
+				box.appendChild( ui.notice( 'warn', limited && dt.my_ip ? fill( fs.notIncluded, dt.my_ip ) : fs.noSsh, limited && dt.my_ip ? [ ui.button( { label: fs.addMine, small: true, tone: 'secondary', onClick: function () {
+					ssh.forEach( function ( r ) { var src = r.sources || []; if ( src.length && src.length < 5 && src.indexOf( dt.my_ip ) < 0 ) { src.push( dt.my_ip ); r.sources = src; } } );
+					draw();
+				} } ) ] : null ) );
+				ack = h( 'input', { type: 'checkbox', checked: state.ack ? true : null, id: ui.uid( 'v2-ack' ) } );
+				ack.addEventListener( 'change', function () { state.ack = ack.checked; } );
+				box.appendChild( h( 'p', {}, [ h( 'label', { 'for': ack.id }, [ ack, ' ' + fs.ackNoSsh ] ) ] ) );
+			} else { state.ack = false; }
 
-			apply = ui.button( { label: fs.apply, tone: 'primary', disabled: ! dirty() || working(), onClick: send } );
-			box.appendChild( h( 'div', { 'class': 'v2-toolbar' }, [ apply, dirty() ? h( 'span', { 'class': 'v2-muted' }, [ fs.unsaved ] ) : null, working() ? ui.status( 'busy', fs.applying ) : null ] ) );
+			// After an apply that failed the same list can be sent again.
+			apply = ui.button( { label: fs.apply, tone: 'primary', disabled: busy || ( ! dirty() && ! failed ), onClick: send } );
+			box.appendChild( h( 'div', { 'class': 'v2-toolbar' }, [ apply, dirty() && ! busy ? h( 'span', { 'class': 'v2-muted' }, [ fs.unsaved ] ) : null, busy ? ui.status( 'busy', fs.applying ) : ( failed ? ui.status( 'bad', fs.failed ) : null ) ] ) );
 			box.appendChild( ui.section( t.alwaysInPlace, h( 'ul', { 'class': 'v2-list' }, p.fixed.map( function ( l ) { return h( 'li', {}, [ l ] ); } ) ) ) );
 			box.appendChild( ui.section( t.portNotAnswering, lines( p.app ? t.fwApp : t.fwNoApp ) ) );
-			box.appendChild( h( 'p', {}, [ ui.dangerButton( { label: fs.reset, tone: 'secondary', confirmLabel: fs.reset, text: fs.resetBody, t: { cancel: fs.cancel }, onConfirm: function () { return S.act( ctx, d, 'fw_reset', {}, { start: fs.applying, done: fs.saved } ); } } ) ] ) );
+			box.appendChild( busy ? h( 'p', {} ) : h( 'p', {}, [ ui.dangerButton( { label: fs.reset, tone: 'secondary', confirmLabel: fs.reset, text: fs.resetBody, t: { cancel: fs.cancel }, onConfirm: function () { return S.act( ctx, d, 'fw_reset', {}, { start: fs.applying, done: fs.saved } ); } } ) ] ) );
 		}
 
 		box.appendChild( ui.skeleton( 2 ) );
@@ -476,8 +620,8 @@
 	function waitFor( ctx, d, action, reply, p ) {
 		var toast = ui.toast( p.strings.working, 'busy', d.t.ok );
 		if ( 202 !== reply.status ) { toast.fail( S.problem( d, reply ).replace( d.t.failed, p.strings.error ) ); return Promise.resolve( false ); }
-		return window.beltoftApi.follow( reply.data, { holder: ctx.holder, rounds: 90, interval: 5000 } ).then( function ( result ) {
-			if ( ! result || ! result.ok ) { toast.fail( result && result.text ? result.text : p.strings.failed ); } else { toast.done( p.strings.done || d.t.done ); }
+		return window.beltoftApi.follow( reply.data, { holder: ctx.holder, rounds: 120, interval: 5000 } ).then( function ( result ) {
+			if ( null === result ) { toast.update( d.t.queued, 'info' ); } else if ( ! result.ok ) { toast.fail( result.text || p.strings.failed ); } else { toast.done( p.strings.done || d.t.done ); }
 			return ctx.reload();
 		} );
 	}
@@ -506,7 +650,7 @@
 
 		function net() {
 			var args = {};
-			if ( chooser ) { args.net = chooser.input.value; }
+			if ( chooser ) { args.net = chooser.input.value; } else if ( name ) { args.net = 'new'; }
 			if ( 'new' === args.net && name && name.input.value ) { args.name = name.input.value; }
 			return args;
 		}
@@ -565,7 +709,9 @@
 			h( 'div', { 'class': 'v2-console__screen', 'data-console-screen': true, hidden: true } ),
 			h( 'button', { 'class': 'v2-btn is-primary', type: 'button', 'data-console-open': true }, [ cs.open ] )
 		] );
-		window.beltoftServicesConsole = { rest: p.rest, nonce: ctx.holder.nonce, novnc: p.novnc, strings: cs };
+		window.beltoftServicesConsole = { rest: p.rest, novnc: p.novnc, strings: cs };
+		// The nonce is read when it is used: the page renews it while it stays open.
+		Object.defineProperty( window.beltoftServicesConsole, 'nonce', { get: function () { return ctx.holder.nonce; }, configurable: true } );
 		window.setTimeout( function () { if ( root.isConnected ) { document.head.appendChild( h( 'script', { src: p.script, 'data-v2-console': true } ) ); } }, 0 );
 		return ui.section( t.console, root );
 	};
@@ -649,7 +795,7 @@
 		ui.modal( { title: title, body: body, submit: s.cont, cancel: d.t.cancel, returnFocus: opener, onSubmit: function ( close ) {
 			var args = { app_domain_mode: mode };
 			if ( 'change' === mode ) { args.app_zone = zone ? zone.input.value : ''; args.app_sub = sub.input.value; } else { args.app_own = own.input.value; }
-			return S.act( ctx, d, 'app_domain', args, { start: d.t.queued, done: d.t.done } ).then( function ( ok ) { if ( ok ) { close(); } } );
+			return S.act( ctx, d, 'app_domain', args, { start: d.t.queued, done: d.t.done, close: close } );
 		} } );
 	}
 
@@ -659,11 +805,12 @@
 		var show = ui.button( { label: s.showLogin, tone: 'primary', onClick: function () {
 			var toast = ui.toast( s.revealing, 'busy', d.t.ok );
 			return S.call( ctx, d.id + '/app-reveal', 'POST', {} ).then( function ( reply ) {
-				if ( ! reply.ok || ! reply.data.credentials ) { toast.fail( 409 === reply.status ? s.gone : S.problem( d, reply ) ); return; }
+				if ( ! reply.ok || ! reply.data.credentials ) { toast.fail( 409 === reply.status ? s.gone : ( 429 === reply.status ? s.limit : S.problem( d, reply ) ) ); if ( 409 === reply.status ) { show.hidden = true; } return; }
 				Object.keys( reply.data.credentials ).forEach( function ( key ) {
 					out.appendChild( h( 'div', { 'class': 'v2-facts__row' }, [ h( 'dt', {}, [ ( p.labels && p.labels[ key ] ) || s.pass ] ), h( 'dd', {}, [ ui.copyable( reply.data.credentials[ key ], d.t ) ] ) ] ) );
 				} );
 				out.hidden = false;
+				out.setAttribute( 'data-v2-hold', '' );
 				show.hidden = true;
 				toast.done( s.revealed );
 			} );

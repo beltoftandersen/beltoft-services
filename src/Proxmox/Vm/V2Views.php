@@ -238,6 +238,26 @@ final class V2Views implements View {
 		$panes = (array) apply_filters( 'beltoft_services_v2_server_panes', array(), $r );
 		$out   = array();
 
+		// A pane may bring its own tab: one the classic list leaves out for a reason that is live (a console while the server is stopped).
+		foreach ( $panes as $slug => $pane ) {
+			if ( ! is_array( $pane ) || empty( $pane['tab']['title'] ) || isset( $tabs[ $slug ] ) ) {
+				continue;
+			}
+
+			$after = (string) ( $pane['tab']['after'] ?? '' );
+			$next  = array();
+
+			foreach ( $tabs as $key => $title ) {
+				$next[ $key ] = $title;
+
+				if ( $key === $after ) {
+					$next[ $slug ] = (string) $pane['tab']['title'];
+				}
+			}
+
+			$tabs = $next + array( $slug => (string) $pane['tab']['title'] );
+		}
+
 		foreach ( $tabs as $slug => $title ) {
 			$slug  = (string) $slug;
 			$out[] = array(
@@ -300,11 +320,24 @@ final class V2Views implements View {
 		$group   = \BeltoftServices\Account\Panel::group( $state, $resource );
 		$status  = Operations::cached_status( $resource->id() );
 		$power   = null === $status ? '' : (string) $status['power'];
-		$busy    = (bool) \BeltoftServices\Progress::build( $resource )['active'];
+		$build   = \BeltoftServices\Progress::build( $resource );
+		$busy    = (bool) $build['active'];
+		$steps   = array();
+
+		foreach ( (array) ( $build['steps'] ?? array() ) as $step ) {
+			$steps[] = array( 'label' => (string) $step['label'], 'status' => (string) $step['status'], 'status_label' => (string) ( $step['status_label'] ?? '' ) );
+		}
+
 		$offered = $resource->accepts_actions() && 'ready' === $state ? Actions::offered( $resource ) : array();
 		$delete  = \BeltoftServices\Usage\CustomerDelete::kind( $resource );
 
-		return array(
+		/**
+		 * The live part of one server in the v2 dashboard: what a feature must say on every read (never cached).
+		 *
+		 * @param array<string, mixed> $live     Live part so far.
+		 * @param Resource             $resource The server.
+		 */
+		return (array) apply_filters( 'beltoft_services_v2_server_live', array(
 			'server' => Servers::live( $resource ),
 			'cost'   => V2Panes::plain_text( (string) \BeltoftServices\Usage\Estimate::cost_line( $resource->id() ) ),
 			'head'   => array(
@@ -313,12 +346,22 @@ final class V2Views implements View {
 				'message'    => \BeltoftServices\Account\Panel::message( $state, $resource ),
 				'power'      => $power,
 				'busy'       => $busy,
+				// The progress block of the classic page (Progress::render): what is being done, its steps and the note under them.
+				'progress'   => $busy || 'idle' !== (string) ( $build['phase'] ?? 'idle' ) ? array(
+					'phase' => (string) ( $build['phase'] ?? '' ),
+					'text'  => (string) ( $build['text'] ?? '' ),
+					'steps' => $steps,
+					'note'  => (string) ( $build['note'] ?? '' ),
+					'hosts' => array_map( 'strval', (array) ( $build['hosts'] ?? array() ) ),
+					'link'  => ! empty( $build['link']['url'] ) ? array( 'url' => (string) $build['link']['url'], 'label' => (string) ( $build['link']['label'] ?? '' ) ) : null,
+					'leave' => (string) ( $build['leave'] ?? '' ),
+				) : null,
 				'billing'    => 'server' === $delete && 'stopped' === $power && ! $busy ? \BeltoftServices\Usage\CustomerDelete::billing_note( 'server' ) : '',
 				// What the customer may do now: the three power buttons, as the classic head draws them.
 				'actions'    => array_keys( array_intersect_key( $offered, array_flip( array( 'start', 'reboot', 'shutdown' ) ) ) ),
 				'can_reveal' => Access::revealable( $resource ),
 				'can_reset'  => array_key_exists( 'reset_password', $offered ),
 			),
-		);
+		), $resource );
 	}
 }

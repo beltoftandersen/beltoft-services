@@ -163,7 +163,7 @@
 	function ctx() {
 		var route = currentRoute();
 		return {
-			holder: state.holder, routeUrl: routeUrl, classic: classic, shell: strings, slug: route.split( '/' )[ 1 ] || '',
+			holder: state.holder, usage: state.usage, routeUrl: routeUrl, classic: classic, shell: strings, slug: route.split( '/' )[ 1 ] || '',
 			navigate: function ( to, push ) { return go( to, push ), undefined; },
 			reload: function () { return reload( currentRoute() ); }
 		};
@@ -202,8 +202,21 @@
 		var node;
 		var tab = tabOf( route );
 		var active = doc.activeElement && view.contains( doc.activeElement ) ? doc.activeElement.getAttribute( 'data-tab' ) : null;
+		var held;
+		var head;
 
 		window.clearTimeout( pollTimer );
+
+		// A pane the customer is in the middle of (an open console, a firewall list that is not sent yet, a password on screen) is left as it
+		// is when the server is read again: only the head (name, state, power buttons, progress) is drawn anew.
+		held = 'refresh' === source && 'server' === body.name && current === route ? view.querySelector( '[data-v2-hold], [data-console-screen]:not([hidden])' ) : null;
+		head = held ? view.querySelector( '.v2-server-head' ) : null;
+		if ( held && head ) {
+			head.parentNode.replaceChild( S.header( body, ctx() ), head );
+			schedule( route, body, tab );
+			return;
+		}
+
 		if ( 'server' === body.name ) { title.textContent = body.data.name; node = S.renderServer( body, ctx(), tab ); } else if ( 'servers' === body.name ) { title.textContent = strings.servers || ''; node = S.renderList( body, ctx() ); } else { node = renderOverview( body ); }
 
 		clear( view );
@@ -217,7 +230,10 @@
 		// A tab switch keeps the focus on the tab, a new page puts it on the heading.
 		if ( active ) { var again = view.querySelector( 'a[data-tab="' + active + '"]' ); if ( again ) { again.focus(); } } else if ( focus ) { title.focus(); }
 		loadLiveScript();
+		schedule( route, body, tab );
+	}
 
+	function schedule( route, body, tab ) {
 		// A server that is working is read again every few seconds, so its state settles without a click.
 		if ( 'server' === body.name && body.live && ( ( body.live.head && body.live.head.busy ) || ( body.live.server && 'busy' === body.live.server.tone ) ) ) {
 			pollTimer = window.setTimeout( function () { if ( currentRoute() === route && ! busyView() ) { reload( route ); } }, 5000 );

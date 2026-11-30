@@ -13,8 +13,8 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * What the App tab states: the app, its version and status, the address, the domain, the licence line and the way to try again. The flows
- * with their own routes and checks (one-time login, domain change, own-domain DNS check, licence tier change) stay on the classic App tab and
- * are linked to from the pane. No login, no code and no driver detail is part of it.
+ * with their own routes and checks (one-time login, domain change, own-domain DNS check) are drawn by the page from this data and use the
+ * routes of the classic App tab; a tier change is a link to the shop. No login, no code and no driver detail is part of it.
  */
 final class V2Pane {
 
@@ -220,6 +220,11 @@ final class V2Pane {
 				'yourDomainExample' => __( 'shop.example.com', 'beltoft-services' ),
 				'loginTitle' => __( 'Login', 'beltoft-services' ),
 				'showLogin'  => __( 'Show login once', 'beltoft-services' ),
+				/* translators: %s: app name */
+				'readyTitle' => __( '%s is ready', 'beltoft-services' ),
+				/* translators: %s: app name */
+				'openApp'    => __( 'Open %s', 'beltoft-services' ),
+				'toLogin'    => __( 'Show login', 'beltoft-services' ),
 				'loginOnce'  => __( 'The login is shown one time only. Copy it now and keep it safe.', 'beltoft-services' ),
 				'revealing'  => __( 'Showing the login…', 'beltoft-services' ),
 				'revealed'   => __( 'The login is shown below, one time only. Copy it now.', 'beltoft-services' ),

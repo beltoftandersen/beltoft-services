@@ -330,6 +330,9 @@ final class AppReinstall {
 				'none'     => ! empty( $attrs['data-none'] ),
 				'domain'   => ! empty( $attrs['data-domain'] ),
 				'paid'     => ! empty( $attrs['data-paid'] ),
+				// The system families the app runs on (none listed: every system) and the words for a system it does not run on.
+				'families' => array_values( array_filter( explode( ',', (string) ( $attrs['data-families'] ?? '' ) ) ) ),
+				'dropped'  => (string) ( $attrs['data-dropped'] ?? '' ),
 				'versions' => is_string( $attrs['data-versions'] ?? null ) ? array_values( (array) json_decode( $attrs['data-versions'], true ) ) : array(),
 			);
 		}

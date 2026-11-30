@@ -142,7 +142,7 @@ final class V2Panes {
 		}
 
 		return array(
-			'managed' => is_array( $managed ) ? array( 'add_price' => self::plain_text( (string) $managed['add_price'] ) ) + $managed + array( 'text' => $managed['active']
+			'managed' => is_array( $managed ) && $state['forms'] ? array( 'add_price' => self::plain_text( (string) $managed['add_price'] ) ) + $managed + array( 'text' => $managed['active']
 				? __( 'This server is managed: we keep it up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' )
 				: __( 'We keep the server up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' ) ) : null,
 			'ipv4'    => is_array( $ipv4 ) && $state['forms'] ? self::ipv4( $ipv4 ) : null,
@@ -152,6 +152,8 @@ final class V2Panes {
 				'alerts_shown' => (bool) $state['usage_alerts_shown'],
 				'alerts_on'    => (bool) $state['usage_alerts_on'],
 				'disk'         => $disk,
+				// The words of the classic charts (assets/metrics.js) and the note under its memory chart.
+				'chart'        => \BeltoftServices\Monitoring\Charts::strings() + array( 'cacheNote' => __( 'Linux uses free memory as a file cache and gives it back when programs need it; that part is not counted.', 'beltoft-services' ) ),
 			) : null,
 			'delete'  => $delete,
 			'hostname_pending' => (string) $state['hostname_pending'],
@@ -179,6 +181,7 @@ final class V2Panes {
 				'remove_url' => (string) $row['remove_url'],
 				'undo_url'  => (string) $row['undo_url'],
 				'delete_id' => (int) $row['delete_id'],
+				'delete'    => self::ipv4_delete( (int) $row['delete_id'] ),
 			);
 		}
 
@@ -194,6 +197,7 @@ final class V2Panes {
 			'setup'          => array_map( 'strval', (array) $ipv4['setup'] ),
 			'guest'          => array() === $guest ? null : array(
 				'resource_id' => (int) $guest['resource_id'],
+				'busy'        => ! empty( $guest['busy'] ),
 				'state'       => (string) $guest['state'],
 				'persisted'   => ! empty( $guest['persisted'] ),
 				'can_apply'   => ! empty( $guest['can_apply'] ),
@@ -332,6 +336,11 @@ final class V2Panes {
 				),
 			),
 			'enabled'     => (bool) $b['enabled'],
+			// The line of the Overview's summary card, the classic page's words.
+			'glance'      => $b['enabled']
+				/* translators: %d: number of days */
+				? sprintf( _n( 'Every night, kept %d day', 'Every night, kept %d days', (int) $b['days'], 'beltoft-services' ), (int) $b['days'] )
+				: __( 'Not added', 'beltoft-services' ),
 			'days'        => (int) $b['days'],
 			'list'        => array_values( (array) $b['list'] ),
 			'last_ok'     => (string) $b['last_ok'],
@@ -379,7 +388,7 @@ final class V2Panes {
 				'delete'           => ! empty( $disk['delete'] ),
 				'remove_url'       => (string) $disk['remove_url'],
 				'undo_url'         => $ending ? (string) $ending['undo_url'] : '',
-				'ending'           => $ending ? (string) $ending['date'] : null,
+				'ending'           => (bool) $ending,
 				'paid_until'       => (string) $disk['paid_until'],
 				'retention_days'   => (int) $disk['retention_days'],
 				'snapshot_labels'  => array_map( 'strval', (array) $disk['snapshot_labels'] ),
@@ -409,6 +418,10 @@ final class V2Panes {
 		return array(
 			'policy'  => $items ? $policy : '',
 			'boot_gb' => (int) $state['plan']['disk_gb'],
+			'glance'  => $d['items']
+				/* translators: %d: number of extra disks */
+				? sprintf( _n( '%d extra disk', '%d extra disks', count( (array) $d['items'] ), 'beltoft-services' ), count( (array) $d['items'] ) )
+				: __( 'No extra disks', 'beltoft-services' ),
 			'mode'    => (string) $d['mode'],
 			'items'   => $items,
 			'add'     => $add,
@@ -546,7 +559,40 @@ final class V2Panes {
 				'add_price' => self::plain_text( (string) $ipv4['add_price'] ),
 				'sold_out'  => ! empty( $ipv4['sold_out'] ),
 				'busy'      => ! empty( $ipv4['busy'] ),
+				'test'      => '' === \BeltoftServices\Proxmox\Ipv4\Ipv6Test::url() ? null : array(
+					'url'      => \BeltoftServices\Proxmox\Ipv4\Ipv6Test::url(),
+					'timeout'  => 5000,
+					'label'    => __( 'Check my connection', 'beltoft-services' ),
+					'checking' => __( 'Checking your connection', 'beltoft-services' ),
+					'yes'      => __( 'Your connection has IPv6. You can connect to this server.', 'beltoft-services' ),
+					'no'       => __( 'Your connection has no IPv6. Buy an IPv4 address, or use the browser console.', 'beltoft-services' ),
+					'unknown'  => __( 'We could not check. Your browser says it has no network.', 'beltoft-services' ),
+				),
 			) : null,
+		);
+	}
+
+	/**
+	 * The typed question that removes a pay-as-you-go IPv4 address (the classic row prints templates/account/delete.php for it).
+	 *
+	 * @param int $id The address's own resource id; 0 when the row is not removed this way.
+	 * @return array<string, mixed>|null
+	 */
+	private static function ipv4_delete( int $id ): ?array {
+		$r = $id > 0 ? Resource::find( $id ) : null;
+
+		if ( null === $r || 'ipv4' !== CustomerDelete::kind( $r ) ) {
+			return null;
+		}
+
+		$word = CustomerDelete::word( $r );
+
+		return array(
+			'id'      => $id,
+			'title'   => __( 'Remove IPv4 address', 'beltoft-services' ),
+			'ask'     => __( 'Remove this IPv4 address? Anything that connects through it stops working. Billing stops in the hour it is removed.', 'beltoft-services' ),
+			'blocker' => CustomerDelete::blocker( $r ),
+			'word'    => array( 'send' => $word, 'shown' => CustomerDelete::CONFIRM === $word ? Phrases::shown( $word ) : $word ),
 		);
 	}
 
@@ -564,8 +610,11 @@ final class V2Panes {
 
 		$options = array();
 
+		// The family of each system (such as ubuntu-24.04): an app lists the families it runs on.
+		$families = '' === (string) $state['os_cluster'] ? array() : (array) ( \BeltoftServices\Proxmox\Pve\Clusters::get( (string) $state['os_cluster'] )['template_families'] ?? array() );
+
 		foreach ( (array) $state['os_options'] as $id => $label ) {
-			$options[] = array( 'id' => (int) $id, 'label' => (string) $label );
+			$options[] = array( 'id' => (int) $id, 'label' => (string) $label, 'family' => (string) ( $families[ (int) $id ] ?? '' ) );
 		}
 
 		/**
@@ -640,6 +689,8 @@ final class V2Panes {
 			'resetText'     => __( 'A new password is set on the server. Anything that uses the old password stops working.', 'beltoft-services' ),
 			'resetStart'    => __( 'Resetting the password.', 'beltoft-services' ),
 			'resetDone'     => __( 'The password is reset.', 'beltoft-services' ),
+			'newPassword'   => __( 'Use "Show password once" for your new password.', 'beltoft-services' ),
+			'refused'       => __( 'This is not available right now.', 'beltoft-services' ),
 			'revealStart'   => __( 'Showing the password…', 'beltoft-services' ),
 			'revealDone'    => __( 'The password is shown below, one time only. Copy it now.', 'beltoft-services' ),
 			'gone'          => __( 'The password has already been shown or is no longer available.', 'beltoft-services' ),

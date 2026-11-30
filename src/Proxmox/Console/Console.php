@@ -49,6 +49,16 @@ final class Console {
 		return null !== $record && is_array( $power ) && 'running' === ( $power['power'] ?? '' );
 	}
 
+	/** Could this server have a console when it runs? available() without the power state, which changes without a write the page caches by. */
+	public static function possible( Resource $r ): bool {
+		if ( ! self::enabled() || ProxmoxDriver::ID !== $r->get( 'driver' ) || ! $r->accepts_actions() ) {
+			return false;
+		}
+		$record  = VmRecords::for_resource( $r->id() );
+		$cluster = $record ? Clusters::get( (string) $record['cluster'] ) : null;
+		return $cluster && null === Clients::gate( (string) $record['cluster'], $cluster, Clients::live_allowed() );
+	}
+
 	public static function eligible( Resource $r ): bool {
 		if ( ! self::available( $r ) ) {
 			return false;

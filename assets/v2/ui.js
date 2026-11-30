@@ -260,7 +260,8 @@
 			var input = h( 'input', { type: 'radio', name: name, id: id, value: opt.value, checked: String( opt.value ) === String( o.value ) ? true : null, disabled: opt.disabled ? true : null } );
 			set.appendChild( h( 'div', { 'class': 'v2-choice' }, [ input, h( 'label', { 'for': id }, [ h( 'span', {}, [ opt.label ] ), opt.note ? h( 'small', { 'class': 'v2-muted' }, [ opt.note ] ) : null ] ) ] ) );
 		} );
-		return { node: set, value: function () { var on = set.querySelector( 'input:checked' ); return on ? on.value : ''; } };
+		return { node: set, value: function () { var on = set.querySelector( 'input:checked' ); return on ? on.value : ''; },
+			set: function ( value ) { set.querySelectorAll( 'input' ).forEach( function ( input ) { input.checked = String( input.value ) === String( value ) && ! input.disabled; } ); } };
 	}
 
 	// -- modal --------------------------------------------------------------------------------------------------

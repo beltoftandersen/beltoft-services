@@ -24,6 +24,7 @@ final class V2Pane {
 	 */
 	public static function register(): void {
 		add_filter( 'beltoft_services_v2_server_panes', array( __CLASS__, 'panes' ), 30, 2 );
+		add_filter( 'beltoft_services_v2_server_live', array( __CLASS__, 'live' ), 10, 2 );
 	}
 
 	/**
@@ -36,11 +37,14 @@ final class V2Pane {
 	public static function panes( $panes, $r = null ): array {
 		$panes = is_array( $panes ) ? $panes : array();
 
-		if ( ! $r instanceof Resource || ! Console::eligible( $r ) ) {
+		// The pane is cached per customer and the power state changes without a write: the pane is there for every server that can have a
+		// console, and live() says when it cannot be opened now.
+		if ( ! $r instanceof Resource || ! Console::possible( $r ) ) {
 			return $panes;
 		}
 
 		$panes[ ConsoleTab::SLUG ] = array(
+			'tab'     => array( 'title' => __( 'Console', 'beltoft-services' ), 'after' => 'overview' ),
 			'rest'    => esc_url_raw( rest_url( Routes::NAMESPACE . '/resources/' . $r->id() . '/console' ) ),
 			'novnc'   => plugins_url( 'assets/novnc/core/rfb.js', BELTOFT_SERVICES_FILE ),
 			'script'  => plugins_url( 'assets/console.js', BELTOFT_SERVICES_FILE ) . '?ver=' . \BeltoftServices\Assets::version( 'assets/console.js' ),
@@ -49,5 +53,22 @@ final class V2Pane {
 		);
 
 		return $panes;
+	}
+
+	/**
+	 * Answers beltoft_services_v2_server_live: the console cannot be opened while the server is stopped (the classic pane says the same).
+	 *
+	 * @param mixed $live Live part so far.
+	 * @param mixed $r    The server.
+	 * @return array<string, mixed>
+	 */
+	public static function live( $live, $r = null ): array {
+		$live = is_array( $live ) ? $live : array();
+
+		if ( $r instanceof Resource && Console::possible( $r ) && ! Console::eligible( $r ) ) {
+			$live['unavailable'][ ConsoleTab::SLUG ] = __( 'The console is not available while the server is stopped or paused.', 'beltoft-services' );
+		}
+
+		return $live;
 	}
 }
