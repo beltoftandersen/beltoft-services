@@ -621,7 +621,7 @@
 		var toast = ui.toast( p.strings.working, 'busy', d.t.ok );
 		if ( 202 !== reply.status ) { toast.fail( S.problem( d, reply ).replace( d.t.failed, p.strings.error ) ); return Promise.resolve( false ); }
 		return window.beltoftApi.follow( reply.data, { holder: ctx.holder, rounds: 120, interval: 5000 } ).then( function ( result ) {
-			if ( null === result ) { toast.update( d.t.queued, 'info' ); } else if ( ! result.ok ) { toast.fail( result.text || p.strings.failed ); } else { toast.done( p.strings.done || d.t.done ); }
+			if ( null === result ) { toast.update( d.t.queued, 'info' ); } else if ( ! result.ok ) { toast.fail( result.text || p.strings.failed ); } else { toast.done( result.text || p.strings.done || d.t.done ); }
 			return ctx.reload();
 		} );
 	}
