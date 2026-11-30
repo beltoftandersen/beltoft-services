@@ -6,7 +6,9 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 .bs-v2 *, .bs-v2 *::before, .bs-v2 *::after { box-sizing: border-box; }
 .bs-v2 a:where(:not(.v2-btn)) { color: var(--v2-text); }
 .bs-v2 h1, .bs-v2 h2, .bs-v2 h3, .bs-v2 h4 { font-family: var(--v2-font-heading); color: var(--v2-text); }
-.bs-v2 :focus-visible { outline: var(--v2-focus); outline-offset: var(--v2-focus-offset); }
+/* no focus ring anywhere on this page (owner 2026-11-30). What the keyboard has reached takes the look it has under the pointer instead:
+   every :hover rule of these sheets also names :focus-visible, so a keyboard user still sees where the focus is. */
+.bs-v2 :focus, .bs-v2 :focus-visible { outline: 0; }
 
 .bs-v2 a.bs-v2__skip { position: absolute; left: -9999px; top: var(--v2-space-2); z-index: 30; padding: var(--v2-space-2) var(--v2-space-3); background: var(--v2-accent); color: var(--v2-on-accent); }
 .bs-v2 a.bs-v2__skip:focus { left: var(--v2-space-2); }
@@ -15,16 +17,16 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 .bs-v2__brand img { display: block; height: var(--v2-logo-height); width: auto; }
 .bs-v2__links { display: flex; gap: var(--v2-space-5); margin-right: auto; margin-left: var(--v2-space-6); font-size: var(--v2-text-size-small); }
 .bs-v2__links a { text-decoration: none; color: var(--v2-text-muted); }
-.bs-v2__links a:hover { color: var(--v2-text); text-decoration: underline; }
+.bs-v2__links a:hover, .bs-v2__links a:focus-visible { color: var(--v2-text); text-decoration: underline; }
 .bs-v2__brand { font-family: var(--v2-font-heading); font-size: var(--v2-text-size-title); font-weight: var(--v2-weight-strong); text-decoration: none; }
 .bs-v2__who { display: flex; align-items: center; gap: var(--v2-space-4); font-size: var(--v2-text-size-small); }
 .bs-v2__who a { text-decoration: none; color: var(--v2-text-muted); }
-.bs-v2__who a:hover { color: var(--v2-text); text-decoration: underline; }
+.bs-v2__who a:hover, .bs-v2__who a:focus-visible { color: var(--v2-text); text-decoration: underline; }
 
 .bs-v2__layout { display: grid; grid-template-columns: var(--v2-menu-width) minmax(0, 1fr); gap: var(--v2-space-6) var(--v2-space-6); padding: var(--v2-space-6) var(--v2-edge) calc(var(--v2-space-6) * 2); }
 .bs-v2__rail { display: flex; flex-direction: column; gap: var(--v2-space-1); align-self: start; position: sticky; top: calc(var(--v2-topbar-height) + var(--v2-space-5)); }
 .bs-v2__rail a { display: block; padding: var(--v2-space-2) var(--v2-space-3); border-radius: var(--v2-radius); font-weight: var(--v2-weight-medium); text-decoration: none; color: var(--v2-text-muted); transition: background var(--v2-fast) var(--v2-ease), color var(--v2-fast) var(--v2-ease); }
-.bs-v2__rail a:hover { background: var(--v2-box-bg); color: var(--v2-text); }
+.bs-v2__rail a:hover, .bs-v2__rail a:focus-visible { background: var(--v2-box-bg); color: var(--v2-text); }
 .bs-v2__rail a[aria-current="page"] { background: var(--v2-box-bg); color: var(--v2-accent); }
 .bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: var(--v2-space-4); padding-top: var(--v2-space-4); border-top: 1px solid var(--v2-divider); border-radius: 0; font-size: var(--v2-text-size-small); }
 

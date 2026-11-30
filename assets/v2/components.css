@@ -18,7 +18,7 @@
 .v2-header { margin: 0 0 var(--v2-space-4); }
 .v2-header__back { margin: 0 0 var(--v2-space-2); font-size: var(--v2-text-size-small); }
 .v2-header__back a { color: var(--v2-text-muted); text-decoration: none; }
-.v2-header__back a:hover { color: var(--v2-text); text-decoration: underline; }
+.v2-header__back a:hover, .v2-header__back a:focus-visible { color: var(--v2-text); text-decoration: underline; }
 .v2-header__row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--v2-space-3) var(--v2-space-5); }
 .v2-header__line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--v2-space-2) var(--v2-space-4); }
 .v2-header__title { margin: 0; font: var(--v2-weight-strong) var(--v2-text-size-title) / var(--bs-lh-title) var(--v2-font-heading); color: var(--v2-text); }
@@ -47,7 +47,7 @@
 @media (max-width: 600px) { .v2-tabs__list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
 .v2-tabs__list::-webkit-scrollbar { display: none; }
 .v2-tabs__tab { flex: none; padding: var(--v2-space-3) var(--v2-space-2); border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--v2-text-muted); font-weight: var(--v2-weight-medium); text-decoration: none; white-space: nowrap; transition: color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease); }
-.v2-tabs__tab:hover { color: var(--v2-text); }
+.v2-tabs__tab:hover, .v2-tabs__tab:focus-visible { color: var(--v2-text); }
 .v2-tabs__tab[aria-selected="true"] { border-bottom-color: var(--v2-accent); color: var(--v2-text); }
 .v2-pane { outline: 0; animation: v2-settle var(--v2-slow) var(--v2-ease); }
 @keyframes v2-settle { from { opacity: .6; } to { opacity: 1; } }
@@ -71,7 +71,7 @@
 /* a value you copy: monospace, with the copy button beside it */
 .v2-copyable { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--v2-space-2); }
 .v2-copy { padding: 0 var(--v2-space-2); border: 1px solid var(--v2-divider); border-radius: var(--v2-radius); background: none; color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); line-height: var(--v2-button-height-small); cursor: pointer; transition: color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease); }
-.v2-copy:hover { border-color: var(--v2-accent); color: var(--v2-text); }
+.v2-copy:hover, .v2-copy:focus-visible { border-color: var(--v2-accent); color: var(--v2-text); }
 
 /* stat with a bar (the live script writes the width and the figure) */
 .v2-usage { display: grid; gap: var(--v2-space-4); }
@@ -99,7 +99,7 @@
 .v2-table tbody tr:hover { background: var(--v2-box-bg); }
 .v2-cell-name { display: flex; flex-direction: column; gap: var(--v2-space-1); }
 .v2-cell-name a { font-weight: var(--v2-weight-medium); color: var(--v2-text); text-decoration: none; }
-.v2-cell-name a:hover { color: var(--v2-accent); text-decoration: underline; }
+.v2-cell-name a:hover, .v2-cell-name a:focus-visible { color: var(--v2-accent); text-decoration: underline; }
 .v2-cell-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--v2-space-1); }
 .v2-row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--v2-space-2); }
 .v2-table .v2-usage { grid-template-columns: repeat(auto-fit, minmax(5.5em, 1fr)); gap: var(--v2-space-3); min-width: 0; }
@@ -115,11 +115,11 @@
 
 /* buttons */
 .v2-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--v2-space-2); min-height: var(--v2-button-height); padding: 0 var(--v2-space-4); border: 1px solid var(--v2-button-main-bg); border-radius: var(--v2-radius); background: var(--v2-button-main-bg); color: var(--v2-button-main-text); font: var(--v2-weight-medium) var(--v2-text-size-body) var(--v2-font-text); text-decoration: none; cursor: pointer; transition: background var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease), color var(--v2-fast) var(--v2-ease); }
-.v2-btn:hover { color: var(--v2-button-main-text); background: var(--v2-button-main-bg-hover); border-color: var(--v2-button-main-bg-hover); }
+.v2-btn:hover, .v2-btn:focus-visible { color: var(--v2-button-main-text); background: var(--v2-button-main-bg-hover); border-color: var(--v2-button-main-bg-hover); }
 .v2-btn.is-secondary { background: none; border-color: var(--v2-button-second-border); color: var(--v2-button-second-text); }
-.v2-btn.is-secondary:hover { border-color: var(--v2-button-second-border-hover); background: var(--v2-box-bg); color: var(--v2-button-second-text); }
+.v2-btn.is-secondary:hover, .v2-btn.is-secondary:focus-visible { border-color: var(--v2-button-second-border-hover); background: var(--v2-box-bg); color: var(--v2-button-second-text); }
 .v2-btn.is-danger { background: none; border-color: color-mix(in srgb, var(--v2-button-danger) 60%, transparent); color: var(--v2-button-danger); }
-.v2-btn.is-danger:hover { background: color-mix(in srgb, var(--v2-button-danger) 8%, transparent); border-color: var(--v2-button-danger); color: var(--v2-button-danger); }
+.v2-btn.is-danger:hover, .v2-btn.is-danger:focus-visible { background: color-mix(in srgb, var(--v2-button-danger) 8%, transparent); border-color: var(--v2-button-danger); color: var(--v2-button-danger); }
 .v2-btn.is-small { min-height: var(--v2-button-height-small); padding: 0 var(--v2-space-3); font-size: var(--v2-text-size-small); }
 .v2-btn:disabled { opacity: .45; cursor: not-allowed; }
 .v2-btn[aria-busy="true"] { position: relative; cursor: progress; opacity: .7; }
@@ -155,8 +155,7 @@
 .v2-label { color: var(--v2-text-soft); font-size: var(--v2-text-size-small); font-weight: var(--v2-weight-medium); }
 .v2-input { box-sizing: border-box; width: 100%; min-height: var(--bs-input-h); padding: var(--v2-space-2) var(--v2-space-3); border: 1px solid var(--v2-field-border); border-radius: var(--v2-radius); background: var(--v2-field-bg); color: var(--v2-text); font: var(--v2-text-size-body) var(--v2-font-text); }
 textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
-/* a field in use shows it with its border only: no ring around a field (owner 2026-11-30). Buttons, links and tabs keep the ring, which the
-   browser shows only when the keyboard moves the focus (v2.css). */
+/* a field in use shows it with its border only (no ring anywhere on this page, see v2.css) */
 .bs-v2 .v2-input:focus-visible, .bs-v2 .bs-dialog :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--v2-accent); }
 .v2-field__hint { margin: 0; font-size: var(--v2-text-size-small); }
 .v2-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: var(--v2-space-2); margin: 0 0 var(--v2-space-4); padding: 0; border: 0; }
@@ -164,9 +163,9 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-choice { position: relative; }
 .v2-choice input { position: absolute; opacity: 0; }
 .v2-choice label { display: flex; flex-direction: column; padding: var(--v2-space-3) var(--v2-space-4); border: 1px solid var(--v2-divider); border-radius: var(--v2-radius); cursor: pointer; transition: border-color var(--v2-fast) var(--v2-ease), background var(--v2-fast) var(--v2-ease); }
-.v2-choice label:hover { background: var(--v2-box-bg); }
+.v2-choice label:hover, .v2-choice label:focus-visible { background: var(--v2-box-bg); }
 .v2-choice input:checked + label { border-color: var(--v2-accent); background: var(--v2-selected-bg); }
-.v2-choice input:focus-visible + label { outline: var(--v2-focus); outline-offset: var(--v2-focus-offset); }
+.v2-choice input:focus-visible + label { border-color: var(--v2-accent); background: var(--v2-box-bg); }
 .v2-choices-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--v2-space-4); margin: var(--v2-space-4) 0; }
 .v2-switch input, .v2-choice input[type=checkbox], .v2-ack input { accent-color: var(--v2-accent); }
 .v2-switch label { display: inline-flex; align-items: center; gap: var(--v2-space-2); cursor: pointer; }
@@ -188,7 +187,7 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-progress p { margin: 0 0 var(--v2-space-2); }
 .v2-progress .v2-steps li.is-current { font-weight: 600; }
 .v2-progress .v2-steps li.is-pending { color: var(--v2-text-muted, inherit); opacity: .7; }
-.v2-tile:hover { border-color: var(--v2-accent); background: var(--v2-box-bg); }
+.v2-tile:hover, .v2-tile:focus-visible { border-color: var(--v2-accent); background: var(--v2-box-bg); }
 .v2-tile__name { font-weight: var(--v2-weight-strong); }
 
 /* modal: the browser's dialog, so focus stays inside and Escape closes it */
@@ -202,9 +201,9 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .bs-v2 .bs-dialog .bs-dialog__form { padding: var(--v2-space-5); }
 .bs-v2 .bs-dialog .beltoft-services-vm__buttons { display: flex; flex-wrap: wrap; gap: var(--v2-space-2); margin-top: var(--v2-space-4); }
 .bs-v2 .bs-dialog .button { min-height: var(--v2-button-height); padding: 0 var(--v2-space-4); border: 1px solid var(--v2-button-main-bg); border-radius: var(--v2-radius); background: var(--v2-button-main-bg); font: var(--v2-weight-medium) var(--v2-text-size-body) var(--v2-font-text); }
-.bs-v2 .bs-dialog .button:hover { background: var(--v2-button-main-bg-hover); border-color: var(--v2-button-main-bg-hover); }
+.bs-v2 .bs-dialog .button:hover, .bs-v2 .bs-dialog .button:focus-visible { background: var(--v2-button-main-bg-hover); border-color: var(--v2-button-main-bg-hover); }
 .bs-v2 .bs-dialog .bs-dialog__no { background: none; border-color: var(--v2-button-second-border); }
-.bs-v2 .bs-dialog .bs-dialog__no:hover { background: var(--v2-box-bg); border-color: var(--v2-button-second-border-hover); }
+.bs-v2 .bs-dialog .bs-dialog__no:hover, .bs-v2 .bs-dialog .bs-dialog__no:focus-visible { background: var(--v2-box-bg); border-color: var(--v2-button-second-border-hover); }
 
 /* toast: the result of what you just did */
 .v2-toasts { position: fixed; right: var(--v2-space-4); bottom: var(--v2-space-4); z-index: 20; display: grid; gap: var(--v2-space-2); width: min(var(--v2-toast-width), 100% - var(--v2-space-6)); }

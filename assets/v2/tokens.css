@@ -85,8 +85,6 @@
 	--v2-tint-info: color-mix(in srgb, var(--v2-accent) 8%, transparent);
 	/* shape */
 	--v2-radius: var(--bs-radius);
-	--v2-focus: 2px solid var(--bs-focus);
-	--v2-focus-offset: 2px;
 	/* space: the plugin's 4px scale */
 	--v2-space-1: var(--bs-space-1);
 	--v2-space-2: var(--bs-space-2);
