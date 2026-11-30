@@ -32,7 +32,7 @@
 
 /* state: a dot and the word, in the tone */
 .v2-status { display: inline-flex; align-items: center; gap: var(--v2-s2); font-size: var(--v2-fs-small); font-weight: var(--v2-fw-medium); white-space: nowrap; }
-.v2-status__dot { width: var(--v2-dot); height: var(--v2-dot); border-radius: 50%; background: currentcolor; }
+.v2-status__dot { flex: none; width: var(--v2-dot); height: var(--v2-dot); border-radius: 50%; background: currentcolor; }
 .v2-status.is-ok { color: var(--v2-tone-ok); }
 .v2-status.is-busy { color: var(--v2-tone-busy); }
 .v2-status.is-busy .v2-status__dot { animation: v2-pulse 1.2s ease-in-out infinite; }
