@@ -57,11 +57,11 @@
 	--bs-card-pad: 24px;
 
 	/* 3. semantic: surfaces, three levels (ground, raised, raised and pointed at) */
-	--v2-ground: var(--v2-p-bg);
-	--v2-raised: var(--bs-list-bg);
-	--v2-raised-hover: var(--bs-list-hover-bg);
-	--v2-field: var(--v2-p-bg);
-	--v2-selected: var(--bs-choice-sel-bg);
+	--v2-page-bg: var(--v2-p-bg);
+	--v2-box-bg: var(--bs-list-bg);
+	--v2-box-bg-hover: var(--bs-list-hover-bg);
+	--v2-field-bg: var(--v2-p-bg);
+	--v2-selected-bg: var(--bs-choice-sel-bg);
 	/* text, three levels */
 	--v2-text: var(--bs-ink);
 	--v2-text-soft: var(--v2-p-ink2);
@@ -71,62 +71,62 @@
 	--v2-accent-hover: var(--v2-p-accent-dk);
 	--v2-on-accent: var(--bs-on-dark);
 	/* lines */
-	--v2-line: var(--v2-p-line4);
-	--v2-line-soft: var(--v2-p-dim);
-	--v2-field-line: var(--bs-input-border);
+	--v2-box-border: var(--v2-p-line4);
+	--v2-divider: var(--v2-p-dim);
+	--v2-field-border: var(--bs-input-border);
 	/* tones: ok, busy (working), off (quiet), bad (failed), each with a tint for notices */
-	--v2-tone-ok: var(--v2-p-ok);
-	--v2-tone-busy: var(--bs-status-warn);
-	--v2-tone-off: var(--bs-muted);
-	--v2-tone-bad: var(--bs-status-fail);
-	--v2-tint-ok: color-mix(in srgb, var(--v2-tone-ok) 10%, transparent);
-	--v2-tint-busy: color-mix(in srgb, var(--v2-tone-busy) 10%, transparent);
-	--v2-tint-bad: var(--bs-fail-tint);
+	--v2-status-ok: var(--v2-p-ok);
+	--v2-status-working: var(--bs-status-warn);
+	--v2-status-off: var(--bs-muted);
+	--v2-status-failed: var(--bs-status-fail);
+	--v2-tint-ok: color-mix(in srgb, var(--v2-status-ok) 10%, transparent);
+	--v2-tint-working: color-mix(in srgb, var(--v2-status-working) 10%, transparent);
+	--v2-tint-failed: var(--bs-fail-tint);
 	--v2-tint-info: color-mix(in srgb, var(--v2-accent) 8%, transparent);
 	/* shape */
 	--v2-radius: var(--bs-radius);
 	--v2-focus: 2px solid var(--bs-focus);
 	--v2-focus-offset: 2px;
 	/* space: the plugin's 4px scale */
-	--v2-s1: var(--bs-space-1);
-	--v2-s2: var(--bs-space-2);
-	--v2-s3: var(--bs-space-3);
-	--v2-s4: var(--bs-space-4);
-	--v2-s5: var(--bs-space-5);
-	--v2-s6: var(--bs-space-6);
+	--v2-space-1: var(--bs-space-1);
+	--v2-space-2: var(--bs-space-2);
+	--v2-space-3: var(--bs-space-3);
+	--v2-space-4: var(--bs-space-4);
+	--v2-space-5: var(--bs-space-5);
+	--v2-space-6: var(--bs-space-6);
 	/* type: the plugin's four sizes, three weights */
-	--v2-fs-small: var(--bs-fs-small);
-	--v2-fs-body: var(--bs-fs-body);
-	--v2-fs-title: var(--bs-fs-title);
-	--v2-fw-medium: var(--bs-fw-medium);
-	--v2-fw-strong: var(--bs-fw-strong);
-	--v2-font: Inter, system-ui, sans-serif;
-	--v2-font-head: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
-	--v2-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	--v2-text-size-small: var(--bs-fs-small);
+	--v2-text-size-body: var(--bs-fs-body);
+	--v2-text-size-title: var(--bs-fs-title);
+	--v2-weight-medium: var(--bs-fw-medium);
+	--v2-weight-strong: var(--bs-fw-strong);
+	--v2-font-text: Inter, system-ui, sans-serif;
+	--v2-font-heading: "Plus Jakarta Sans", Inter, system-ui, sans-serif;
+	--v2-font-code: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	/* controls */
-	--v2-control: var(--bs-btn-h);
-	--v2-control-small: var(--bs-btn-h-sm);
+	--v2-button-height: var(--bs-btn-h);
+	--v2-button-height-small: var(--bs-btn-h-sm);
 	/* buttons: their own colours, so a button can be tuned without moving every line or the accent (each is a Bricks variable, v2-btn-*) */
-	--v2-btn-bg: var(--v2-accent);
-	--v2-btn-bg-hover: var(--v2-accent-hover);
-	--v2-btn-text: var(--v2-on-accent);
-	--v2-btn2-line: var(--v2-line);
-	--v2-btn2-line-hover: var(--v2-accent);
-	--v2-btn2-text: var(--v2-text);
-	--v2-btn-danger: var(--v2-tone-bad);
+	--v2-button-main-bg: var(--v2-accent);
+	--v2-button-main-bg-hover: var(--v2-accent-hover);
+	--v2-button-main-text: var(--v2-on-accent);
+	--v2-button-second-border: var(--v2-box-border);
+	--v2-button-second-border-hover: var(--v2-accent);
+	--v2-button-second-text: var(--v2-text);
+	--v2-button-danger: var(--v2-status-failed);
 	/* motion: two durations; none for people who ask for none */
 	--v2-fast: 120ms;
 	--v2-slow: 240ms;
 	--v2-ease: ease-out;
 	/* layout: page edge 160 / 28 / 20, the rail and the content column */
 	--v2-edge: clamp(var(--bs-space-6), 11vw, 160px);
-	--v2-rail: 200px;
-	--v2-content: 920px;
-	--v2-bar-h: 56px;
-	--v2-logo-h: 24px;
-	--v2-bar-track: 6px;
-	--v2-dot: 8px;
-	--v2-toast-w: 420px;
+	--v2-menu-width: 200px;
+	--v2-content-width: 920px;
+	--v2-topbar-height: 56px;
+	--v2-logo-height: 24px;
+	--v2-bar-thickness: 6px;
+	--v2-dot-size: 8px;
+	--v2-toast-width: 420px;
 }
 
 @media (max-width: 900px) { :root { --v2-edge: 28px; } }

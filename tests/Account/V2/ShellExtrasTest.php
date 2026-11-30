@@ -67,28 +67,28 @@ class ShellExtrasTest extends TestCase {
 		update_option(
 			'bricks_global_variables',
 			array(
-				array( 'id' => 'a1', 'name' => 'v2-fs-body', 'value' => '17px' ),
-				array( 'id' => 'a2', 'name' => 'v2-rail', 'value' => '240px' ),
-				array( 'id' => 'a3', 'name' => 'v2-dot', 'value' => '10px' ),
-				array( 'id' => 'a4', 'name' => 'v2-font', 'value' => '"DM Sans", Inter, sans-serif' ),
-				array( 'id' => 'c1', 'name' => 'v2-btn2-line', 'value' => '#8a84c7' ),
+				array( 'id' => 'a1', 'name' => 'v2-text-size-body', 'value' => '17px' ),
+				array( 'id' => 'a2', 'name' => 'v2-menu-width', 'value' => '240px' ),
+				array( 'id' => 'a3', 'name' => 'v2-dot-size', 'value' => '10px' ),
+				array( 'id' => 'a4', 'name' => 'v2-font-text', 'value' => '"DM Sans", Inter, sans-serif' ),
+				array( 'id' => 'c1', 'name' => 'v2-button-second-border', 'value' => '#8a84c7' ),
 				array( 'id' => 'p1', 'name' => 'fp9-cyan', 'value' => '#C9BEFF' ),
-				array( 'id' => 'c2', 'name' => 'v2-btn-bg', 'value' => 'var(--fp9-cyan)' ),
-				array( 'id' => 'c6', 'name' => 'v2-btn-bg-hover', 'value' => 'var(--fp9-not-in-bricks)' ),
-				array( 'id' => 'c3', 'name' => 'v2-btn-text', 'value' => 'red' ),
-				array( 'id' => 'c4', 'name' => 'v2-btn-danger', 'value' => 'var(--other);} body{display:none' ),
-				array( 'id' => 'c5', 'name' => 'v2-btn2-text', 'value' => 'url(//evil)' ),
-				array( 'id' => 'b1', 'name' => 'v2-fs-title', 'value' => '20px;} body{display:none' ),
-				array( 'id' => 'b2', 'name' => 'v2-font-head', 'value' => 'x; background:url(//evil)' ),
+				array( 'id' => 'c2', 'name' => 'v2-button-main-bg', 'value' => 'var(--fp9-cyan)' ),
+				array( 'id' => 'c6', 'name' => 'v2-button-main-bg-hover', 'value' => 'var(--fp9-not-in-bricks)' ),
+				array( 'id' => 'c3', 'name' => 'v2-button-main-text', 'value' => 'red' ),
+				array( 'id' => 'c4', 'name' => 'v2-button-danger', 'value' => 'var(--other);} body{display:none' ),
+				array( 'id' => 'c5', 'name' => 'v2-button-second-text', 'value' => 'url(//evil)' ),
+				array( 'id' => 'b1', 'name' => 'v2-text-size-title', 'value' => '20px;} body{display:none' ),
+				array( 'id' => 'b2', 'name' => 'v2-font-heading', 'value' => 'x; background:url(//evil)' ),
 				array( 'id' => 'b3', 'name' => 'v2-edge', 'value' => '10px' ),
 				array( 'id' => 'b4', 'name' => 'v2-unknown', 'value' => '10px' ),
-				array( 'id' => 'b5', 'name' => 'v2-content', 'value' => 'calc(100% - 1px)' ),
+				array( 'id' => 'b5', 'name' => 'v2-content-width', 'value' => 'calc(100% - 1px)' ),
 			)
 		);
 
 		$css = \BeltoftServices\Account\V2\Shell::design();
 
-		$this->assertSame( ':root{--v2-fs-body:17px;--v2-rail:240px;--v2-dot:10px;--v2-font:"DM Sans", Inter, sans-serif;--v2-btn2-line:#8a84c7;--v2-btn-bg:var(--fp9-cyan);}', $css );
+		$this->assertSame( ':root{--v2-text-size-body:17px;--v2-menu-width:240px;--v2-dot-size:10px;--v2-font-text:"DM Sans", Inter, sans-serif;--v2-button-second-border:#8a84c7;--v2-button-main-bg:var(--fp9-cyan);}', $css );
 
 		$html = \BeltoftServices\Account\V2\Shell::html( 'en' );
 		$this->assertStringContainsString( '<style id="bs-v2-design">' . $css . '</style>', $html );

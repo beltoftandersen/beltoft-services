@@ -216,14 +216,29 @@ final class Shell {
 	 * value than assets/v2/tokens.css does. Sizes (type, space, controls, widths), weights, the three font stacks and the buttons' own colours; the other colours and
 	 * the radius are the site's own fp9-* variables (palette()). The page edge and the two durations are not here: they change with the screen width and with the visitor's motion setting.
 	 */
-	public const DESIGN_SIZES = array( 'fs-small', 'fs-body', 'fs-title', 'fw-medium', 'fw-strong', 's1', 's2', 's3', 's4', 's5', 's6', 'control', 'control-small', 'rail', 'content', 'bar-h', 'logo-h', 'bar-track', 'dot', 'toast-w' );
-	public const DESIGN_FONTS = array( 'font', 'font-head', 'font-mono' );
+	public const DESIGN_SIZES = array(
+		'text-size-small', 'text-size-body', 'text-size-title', 'weight-medium', 'weight-strong',
+		'space-1', 'space-2', 'space-3', 'space-4', 'space-5', 'space-6',
+		'button-height', 'button-height-small',
+		'menu-width', 'content-width', 'topbar-height', 'logo-height',
+		'bar-thickness', 'dot-size', 'toast-width',
+	);
+	public const DESIGN_FONTS = array( 'font-text', 'font-heading', 'font-code' );
 
 	/**
-	 * The button colours the owner may set: a colour, or a reference to one of the site's palette variables (var(--fp9-<name>)), which is
-	 * what they hold until he sets a colour, so a button follows the palette by default.
+	 * The colours the owner may set, named by what they colour: the main button, the second button, boxes, the page, text, fields, the
+	 * states. A value is a colour or a reference to one of the site's palette variables (var(--fp9-<name>)), which is what each holds
+	 * until he sets a colour, so everything follows the palette by default.
 	 */
-	public const DESIGN_COLOURS = array( 'btn-bg', 'btn-bg-hover', 'btn-text', 'btn2-line', 'btn2-line-hover', 'btn2-text', 'btn-danger' );
+	public const DESIGN_COLOURS = array(
+		'button-main-bg', 'button-main-bg-hover', 'button-main-text',
+		'button-second-border', 'button-second-border-hover', 'button-second-text',
+		'button-danger',
+		'box-bg', 'box-bg-hover', 'box-border', 'divider',
+		'page-bg', 'text', 'text-soft', 'text-muted', 'accent', 'accent-hover',
+		'field-bg', 'field-border', 'selected-bg',
+		'status-ok', 'status-working', 'status-off', 'status-failed',
+	);
 
 	/**
 	 * The owner's design values as a :root rule, printed after the sheets so they win over tokens.css. A name outside the list or a value

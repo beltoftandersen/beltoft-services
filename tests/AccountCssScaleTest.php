@@ -22,7 +22,7 @@ final class AccountCssScaleTest extends TestCase {
 			preg_match_all( '/font-size\s*:\s*([^;}]+)/', $css, $m );
 			foreach ( $m[1] as $size ) {
 				$size = trim( $size );
-				if ( ! preg_match( '/^(14px|16px|20px|40px|inherit|var\(--bs-fs-(caption|small|body|heading|title)\)|var\(--v2-fs-(small|body|title)\)|max\(16px, var\(--bs-fs-body\)\))$/', $size ) ) {
+				if ( ! preg_match( '/^(14px|16px|20px|40px|inherit|var\(--bs-fs-(caption|small|body|heading|title)\)|var\(--v2-text-size-(small|body|title)\)|max\(16px, var\(--bs-fs-body\)\))$/', $size ) ) {
 					$bad[] = "$name: $size";
 				}
 			}
