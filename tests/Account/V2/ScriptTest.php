@@ -109,11 +109,12 @@ class ScriptTest extends \WP_UnitTestCase {
 
 		// A first private network is a new one; a wait that ran out is never called a failure.
 		$this->assertStringContainsString( "else if ( name ) { args.net = 'new'; }", $tabs );
-		$this->assertStringContainsString( "if ( null === result ) { toast.update( d.t.queued, 'info' ); }", $tabs );
+		$this->assertStringContainsString( "toast.update( t.queued, 'info' );", $main );
+		$this->assertStringNotContainsString( 'beltoftApi.follow', $tabs, 'A job is followed by act() only.' );
 
 		// A form closes before the view is read again, a long job is followed for ten minutes, a running job locks the other buttons.
 		$this->assertStringContainsString( 'if ( ok && opts.close ) { opts.close(); }', $main );
-		$this->assertStringContainsString( 'rounds: 150', $main );
+		$this->assertStringContainsString( 'rounds: opts.rounds || 150', $main );
 		$this->assertStringContainsString( 'data-v2-locked', $main );
 	}
 

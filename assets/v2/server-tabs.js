@@ -145,12 +145,12 @@
 		if ( x.usage && x.usage_terms ) { kids.push( lines( x.usage_terms ) ); }
 		if ( x.grow_next ) {
 			actions.push( ui.dangerButton( { label: t.makeLarger, small: true, tone: 'secondary', confirmTone: 'primary', confirmLabel: t.makeDiskLarger, text: m.grow.join( ' ' ), t: t, onConfirm: function () {
-				return S.call( ctx, x.id + '/grow', 'POST', {} ).then( function ( r ) { return after( r ); } );
+				return S.act( ctx, d, '', {}, { path: x.id + '/grow', body: {}, follow: false, start: t.working } );
 			} } ) );
 		}
 		if ( x.delete ) {
 			actions.push( ui.dangerButton( { label: t.remove, small: true, confirmLabel: t.removeDisk, text: m.delete.join( ' ' ) + ( x.snapshot_labels.length ? ' ' + m.with_snaps + ' ' + x.snapshot_labels.join( ', ' ) : '' ), t: t, onConfirm: function () {
-				return S.call( ctx, x.id + '/delete', 'POST', { confirm: 'DELETE' } ).then( function ( r ) { return after( r ); } );
+				return S.act( ctx, d, '', {}, { path: x.id + '/delete', body: { confirm: 'DELETE' }, follow: false, start: t.working } );
 			} } ) );
 		}
 		if ( x.remove_url ) {
@@ -162,13 +162,6 @@
 		}
 		if ( m.covering ) { kids.push( lines( m.covering ) ); }
 		if ( actions.length ) { kids.push( h( 'div', { 'class': 'v2-actions' }, actions ) ); }
-
-		function after( r ) {
-			var toast;
-			if ( 202 === r.status ) { toast = ui.toast( t.queued, 'ok', t.ok ); return new Promise( function ( resolve ) { window.setTimeout( function () { ctx.reload().then( resolve, resolve ); }, 1500 ); } ); }
-			ui.toast( S.problem( d, r ), 'error', t.ok );
-			return null;
-		}
 
 		return ui.section( x.name + ': ' + x.size + ' GB', kids, null, [ h( 'span', { 'class': 'v2-muted' }, [ x.state ] ) ] );
 	}

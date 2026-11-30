@@ -225,13 +225,9 @@
 	};
 	// -- network and IPv6 -----------------------------------------------------------------------------------------
 
-	function waitFor( ctx, d, action, reply, p ) {
-		var toast = ui.toast( p.strings.working, 'busy', d.t.ok );
-		if ( 202 !== reply.status ) { toast.fail( S.problem( d, reply ).replace( d.t.failed, p.strings.error ) ); return Promise.resolve( false ); }
-		return window.beltoftApi.follow( reply.data, { holder: ctx.holder, rounds: 120, interval: 5000 } ).then( function ( result ) {
-			if ( null === result ) { toast.update( d.t.queued, 'info' ); } else if ( ! result.ok ) { toast.fail( result.text || p.strings.failed ); } else { toast.done( result.text || p.strings.done || d.t.done ); }
-			return ctx.reload();
-		} );
+	/* A change of the network is slow (the server may restart): it is followed for ten minutes and says the job's own words. */
+	function change( ctx, d, p, action, args ) {
+		return S.act( ctx, d, action, args, { start: p.strings.working, done: p.strings.done, failed: p.strings.failed, error: p.strings.error, jobWords: true, rounds: 120, interval: 5000 } );
 	}
 
 	panes.network = function ( p, d, live, ctx ) {
@@ -271,7 +267,7 @@
 			if ( chooser ) { chooser.input.addEventListener( 'change', function () { document.getElementById( 'v2-netname' ).hidden = 'new' !== chooser.input.value; } ); }
 		}
 
-		function run( action, args ) { return S.call( ctx, d.id + '/actions/' + action, 'POST', { args: args } ).then( function ( reply ) { return waitFor( ctx, d, action, reply, p ); } ); }
+		function run( action, args ) { return change( ctx, d, p, action, args ); }
 
 		if ( v.can_attach ) { buttons.push( ui.dangerButton( { label: t.attach, tone: 'primary', confirmTone: 'primary', confirmLabel: s.attach, text: s.attachBody, t: t, onConfirm: function () { return run( 'private_attach', net() ); } } ) ); }
 		if ( v.can_detach ) { buttons.push( ui.dangerButton( { label: t.detach, tone: 'secondary', confirmLabel: s.detach, text: s.detachBody, t: t, onConfirm: function () { return run( 'private_detach', {} ); } } ) ); }
@@ -293,7 +289,7 @@
 		wrap.appendChild( ui.section( t.ipv6, ui.facts( rows, t ), t.ipv6Text ) );
 		if ( v.can_add || v.can_remove ) { wrap.appendChild( lines( which.text ) ); } else if ( v.locked ) { wrap.appendChild( lines( t.ipv6Locked ) ); }
 
-		function run( action ) { return S.call( ctx, d.id + '/actions/' + action, 'POST', { args: {} } ).then( function ( reply ) { return waitFor( ctx, d, action, reply, p ); } ); }
+		function run( action ) { return change( ctx, d, p, action, {} ); }
 
 		if ( v.can_add ) { buttons.push( ui.dangerButton( { label: t.addIpv6, tone: 'primary', confirmTone: 'primary', confirmLabel: p.add.confirm, text: p.add.text, t: t, onConfirm: function () { return run( 'ipv6_add' ); } } ) ); }
 		if ( v.can_remove ) { buttons.push( ui.dangerButton( { label: t.removeIpv6, confirmLabel: p.remove.confirm, text: p.remove.text, t: t, onConfirm: function () { return run( 'ipv6_remove' ); } } ) ); }

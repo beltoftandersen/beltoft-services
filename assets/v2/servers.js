@@ -25,33 +25,60 @@
 		return window.beltoftApi.call( path, { method: method || 'GET', body: body, holder: ctx.holder } );
 	}
 
-	/* The words for a refused call: the server's own text for a 422, else a fixed line. */
-	function problem( d, reply ) {
+	/* The words for a refused call: the server's own text for a 422 or a 409, else a fixed line (fallback: the caller's own last line). */
+	function problem( d, reply, fallback ) {
 		if ( reply.expired ) { return d.t.expired; }
 		if ( 429 === reply.status ) { return d.t.tooMany; }
 		if ( 403 === reply.status ) { return d.t.refused; }
 		if ( reply.data && 'string' === typeof reply.data.message && ( 422 === reply.status || 409 === reply.status ) ) { return reply.data.message; }
-		return d.t.failed;
+		return fallback || d.t.failed;
 	}
 
-	/* Runs an action of the server and shows what happens: a toast that says it is working, then the outcome the job recorded (never a
-	 * success it did not record), then the view is read again. o: { start, done, step (a step-up purpose), keep (do not reload), close (closes the form the action came from, when it worked) }.
+	/* The one way an action is run. A toast says it is working; the call is made; a step-up code is asked for when the route wants one; the
+	 * job is followed and the toast ends with the outcome the job recorded (never a success it did not record); the view is read again.
+	 * o (all optional):
+	 *   start, done, failed, error  words: while working, when done, when the job failed, when the call was refused without words of its own;
+	 *   jobWords   true: a job that worked says its own text when it has one;
+	 *   step       the step-up purpose the route may ask a code for;
+	 *   path       the route below resources/ when it is not <id>/actions/<action> (a disk's own grow or delete, the delete of a service);
+	 *   body       the request body when it is not { args };
+	 *   follow     false: the answer names no job to follow (a queued delete); the toast shows the answer's own message;
+	 *   rounds, interval  how long the job is followed (150 rounds of 4 seconds unless told otherwise);
+	 *   close      closes the form the action came from, when it worked;
+	 *   after      function ( ok ) run instead of reading the view again (the list after a delete);
+	 *   keep       true: the view is not read again.
 	 * Resolves to true when the action worked. */
 	function act( ctx, d, action, args, o ) {
 		var opts = o || {};
-		var toast = ui.toast( opts.start || d.t.queued, 'busy', d.t.ok );
+		var t = d.t;
+		var toast = ui.toast( opts.start || t.queued, 'busy', t.ok );
+		var path = opts.path || ( d.id + '/actions/' + action );
 
 		function post( code ) {
-			var body = { args: args || {} };
+			var body = Object.assign( {}, opts.body || { args: args || {} } );
 			if ( code ) { body.step_code = code; }
-			return call( ctx, d.id + '/actions/' + action, 'POST', body );
+			return call( ctx, path, 'POST', body );
 		}
 
-		function after( reply ) {
+		function pause( ms ) { return new Promise( function ( resolve ) { window.setTimeout( resolve, ms ); } ); }
+
+		function outcome( result ) {
+			if ( null === result ) {
+				// The wait ran out: that is not an answer, so nothing is claimed.
+				toast.update( t.queued, 'info' );
+			} else if ( ! result.ok ) {
+				toast.fail( result.text || opts.failed || t.failed );
+			} else {
+				toast.done( ( opts.jobWords && result.text ) || opts.done || t.done );
+			}
+			return !! ( result && result.ok );
+		}
+
+		function answered( reply ) {
 			if ( 403 === reply.status && reply.data && 'step_up' === reply.data.code && opts.step ) {
 				return window.beltoftApi.stepUp( opts.step, { holder: ctx.holder } ).then( function ( code ) {
 					if ( ! code ) { toast.close(); return false; }
-					return post( code ).then( after );
+					return post( code ).then( answered );
 				} );
 			}
 			if ( 200 === reply.status && reply.data && reply.data.redirect ) {
@@ -59,19 +86,23 @@
 				return false;
 			}
 			if ( 202 !== reply.status ) {
-				toast.fail( problem( d, reply ) );
+				toast.fail( problem( d, reply, opts.error ) );
 				return false;
 			}
-			return window.beltoftApi.follow( reply.data, { holder: ctx.holder, rounds: 150 } ).then( function ( result ) {
-				if ( null === result ) { toast.update( d.t.queued, 'info' ); } else if ( ! result.ok ) { toast.fail( result.text || d.t.failed ); } else { toast.done( opts.done || d.t.done ); }
-				return !! ( result && result.ok );
-			} );
+			if ( false === opts.follow ) {
+				toast.done( ( reply.data && reply.data.message ) || opts.done || t.queued );
+				return pause( 1500 ).then( function () { return true; } );
+			}
+			return window.beltoftApi.follow( reply.data, { holder: ctx.holder, rounds: opts.rounds || 150, interval: opts.interval } ).then( outcome );
 		}
 
-		return post( '' ).then( after ).then( function ( ok ) {
+		function settle( ok ) {
 			if ( ok && opts.close ) { opts.close(); }
+			if ( opts.after ) { opts.after( ok ); return ok; }
 			return opts.keep ? ok : ctx.reload().then( function () { return ok; }, function () { return ok; } );
-		}, function () { toast.fail( d.t.failed ); return false; } );
+		}
+
+		return post( '' ).then( answered ).then( settle, function () { toast.fail( opts.error || t.failed ); return false; } );
 	}
 
 	// -- the list -------------------------------------------------------------------------------------------------
@@ -235,11 +266,7 @@
 					if ( r.delete ) {
 						if ( r.delete.blocker ) { return h( 'span', { 'class': 'v2-muted' }, [ r.delete.blocker ] ); }
 						return ui.dangerButton( { label: t.remove, small: true, confirmLabel: r.delete.title, text: r.delete.ask, phrase: r.delete.word, t: t, onConfirm: function ( word ) {
-							return call( ctx, r.delete.id + '/delete', 'POST', { confirm: word } ).then( function ( reply ) {
-								if ( 202 !== reply.status ) { ui.toast( problem( d, reply ), 'error', t.ok ); return null; }
-								ui.toast( ( reply.data && reply.data.message ) || t.queued, 'ok', t.ok );
-								return new Promise( function ( resolve ) { window.setTimeout( function () { ctx.reload().then( resolve, resolve ); }, 1500 ); } );
-							} );
+							return act( ctx, d, '', {}, { path: r.delete.id + '/delete', body: { confirm: word }, follow: false, start: t.working } );
 						} } );
 					}
 					if ( r.undo_url ) { return ui.button( { label: t.keepIt, small: true, onClick: function () { return link( ctx, d, r.undo_url ); } } ); }
@@ -419,10 +446,7 @@
 		if ( del.licence ) { kids.push( h( 'p', {}, [ del.licence ] ) ); }
 		if ( del.blocker ) { kids.push( ui.notice( 'warn', del.blocker ) ); } else {
 			kids.push( h( 'p', {}, [ ui.dangerButton( { label: del.title, text: del.ask + ( del.licence ? ' ' + del.licence : '' ), phrase: del.word, t: t, onConfirm: function ( word ) {
-				return call( ctx, d.id + '/delete', 'POST', { confirm: word } ).then( function ( reply ) {
-					if ( 202 === reply.status ) { ui.toast( reply.data.message || t.queued, 'ok', t.ok ); window.setTimeout( function () { ctx.navigate( 'servers', true ); }, 1500 ); return; }
-					ui.toast( problem( d, reply ), 'error', t.ok );
-				} );
+				return act( ctx, d, '', {}, { path: d.id + '/delete', body: { confirm: word }, follow: false, start: t.working, after: function ( ok ) { if ( ok ) { ctx.navigate( 'servers', true ); } } } );
 			} } ) ] ) );
 		}
 		return h( 'section', { 'class': 'v2-section v2-danger' }, [ h( 'h3', { 'class': 'v2-section__title' }, [ del.title ] ), kids ] );
