@@ -362,7 +362,19 @@
 		return root;
 	}
 
+	// -- registries ---------------------------------------------------------------------------------------------
+
+	/* The views of the dashboard (see app.js for what a view declares) and the parts one view draws for another (the server rows on the
+	 * overview): a script adds its own, and neither the engine nor another view names it. */
+	var views = [];
+	var parts = {};
+
+	function view( def ) { views.push( def ); }
+
+	function part( name, fn ) { parts[ name ] = fn; }
+
 	window.bsV2UI = {
+		views: views, view: view, parts: parts, part: part,
 		h: h, add: add, clear: clear, uid: uid, status: status, pageHeader: pageHeader, tabBar: tabBar, facts: facts, copyable: copyable, stat: stat, table: table,
 		button: button, busy: busy, dangerButton: dangerButton, notice: notice, empty: empty, skeleton: skeleton, section: section, field: field, choices: choices, modal: modal,
 		toast: toast, lineChart: lineChart

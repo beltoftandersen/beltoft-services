@@ -821,6 +821,14 @@
 		return ui.section( s.loginTitle, [ h( 'p', {}, [ show ] ), out, lines( s.loginOnce ) ] );
 	}
 
+	// The App tab waits for an install or a domain change: the same pace the classic page reloads at.
+	function appWait( p ) {
+		var chg = p.domain_block ? p.domain_block.state : '';
+		if ( p.dns ) { return 60000; }
+		if ( 'installing' === p.kind || 'waiting' === p.kind ) { return 20000; }
+		return 'applying' === chg ? 15000 : ( 'waiting' === chg ? 60000 : 0 );
+	}
+
 	panes.app = function ( p, d, live, ctx ) {
 		var s = p.strings;
 		var wrap = h( 'div', {} );
@@ -860,4 +868,5 @@
 		wrap.appendChild( lines( s.keepUpToDate ) );
 		return wrap;
 	};
+	panes.app.wait = appWait;
 }() );

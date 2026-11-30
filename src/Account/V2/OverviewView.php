@@ -35,9 +35,41 @@ final class OverviewView implements View {
 			},
 			5
 		);
+		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 5 );
+		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 5 );
 	}
 
 	/** @inheritDoc */
+	/**
+	 * The overview's script and its words (the same for every visitor).
+	 *
+	 * @param mixed $files Scripts so far.
+	 * @return array<int, string>
+	 */
+	public static function scripts( $files ): array {
+		$files   = is_array( $files ) ? $files : array();
+		$files[] = 'assets/v2/overview.js';
+
+		return $files;
+	}
+
+	/**
+	 * @param mixed $words Words so far.
+	 * @return array<string, string>
+	 */
+	public static function words( $words ): array {
+		return ( is_array( $words ) ? $words : array() ) + array(
+			'overview'     => __( 'Overview', 'beltoft-services' ),
+			'billing'      => __( 'Billing', 'beltoft-services' ),
+			'billing_link' => __( 'Go to Billing', 'beltoft-services' ),
+			'next'         => __( 'Next payment', 'beltoft-services' ),
+			'due'          => __( 'Due', 'beltoft-services' ),
+			'covers'       => __( 'Covers', 'beltoft-services' ),
+			'more'         => __( 'More in the current My Account: activity, orders, billing and the other services.', 'beltoft-services' ),
+			'welcome'      => __( 'Welcome', 'beltoft-services' ),
+		);
+	}
+
 	public function route( array $segments ): ?array {
 		return array() === $segments ? array( 'name' => 'overview', 'arg' => '' ) : null;
 	}

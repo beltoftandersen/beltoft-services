@@ -68,8 +68,9 @@ class ScriptTest extends \WP_UnitTestCase {
 		$main = (string) file_get_contents( $root . 'servers.js' );
 
 		// A background refresh draws only the head while a console is open, a firewall list is not sent or a password is on screen.
-		$this->assertStringContainsString( "[data-v2-hold], [data-console-screen]:not([hidden])", $app );
-		$this->assertStringContainsString( 'S.header( body, ctx() )', $app );
+		$this->assertStringContainsString( 'def.partial( body, ctx(), view )', $app );
+		$this->assertStringContainsString( "[data-v2-hold], [data-console-screen]:not([hidden])", $main );
+		$this->assertStringContainsString( 'head.parentNode.replaceChild( header( body, ctx ), head )', $main );
 		$this->assertGreaterThanOrEqual( 3, substr_count( $tabs, "'data-v2-hold'" ) );
 
 		// The button that showed a password hides itself: it must still be there when the answer comes.
@@ -88,5 +89,41 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertStringContainsString( 'if ( ok && opts.close ) { opts.close(); }', $main );
 		$this->assertStringContainsString( 'rounds: 150', $main );
 		$this->assertStringContainsString( 'data-v2-locked', $main );
+	}
+
+	public function test_the_engine_names_no_view_and_every_view_script_registers_itself(): void {
+		$app = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app.js' );
+
+		foreach ( array( 'bsV2Servers', "'server'", "'servers'", "'overview'", 'panes.' ) as $name ) {
+			$this->assertStringNotContainsString( $name, $app, 'The engine draws what registered itself; it knows no view.' );
+		}
+
+		$shell = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'src/Account/V2/Shell.php' );
+		$this->assertStringNotContainsString( 'servers', $shell, 'The page lists no script, address or word of a view; the views add them.' );
+
+		$files = \BeltoftServices\Account\V2\Shell::view_scripts();
+		$this->assertContains( 'assets/v2/overview.js', $files );
+		$this->assertContains( 'assets/v2/servers.js', $files );
+		$this->assertLessThan( array_search( 'assets/v2/server-tabs.js', $files, true ), array_search( 'assets/v2/servers.js', $files, true ), 'A tab script comes after the script of its page.' );
+		$this->assertSame( array( 'servers' ), \BeltoftServices\Account\V2\Shell::long_cached() );
+
+		foreach ( array( 'overview', 'servers' ) as $file ) {
+			$this->assertStringContainsString( 'ui.view( {', (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" ) );
+		}
+	}
+
+	public function test_a_script_or_address_a_filter_adds_is_refused_unless_it_is_plain(): void {
+		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( '../wp-config.php', 'https://evil.example/x.js', 'assets/v2/missing.js', 'assets/v2/ui.js' ) ), 99 );
+		add_filter( 'beltoft_services_v2_long_cached', static fn( $routes ) => array_merge( (array) $routes, array( 'a/b', 'UPPER', '', 'domains' ) ), 99 );
+
+		$files = \BeltoftServices\Account\V2\Shell::view_scripts();
+		$this->assertNotContains( '../wp-config.php', $files );
+		$this->assertNotContains( 'https://evil.example/x.js', $files );
+		$this->assertNotContains( 'assets/v2/missing.js', $files );
+		$this->assertContains( 'assets/v2/ui.js', $files );
+		$this->assertSame( array( 'servers', 'domains' ), \BeltoftServices\Account\V2\Shell::long_cached() );
+
+		remove_all_filters( 'beltoft_services_v2_scripts', 99 );
+		remove_all_filters( 'beltoft_services_v2_long_cached', 99 );
 	}
 }

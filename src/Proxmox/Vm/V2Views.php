@@ -42,6 +42,51 @@ final class V2Views implements View {
 		);
 		add_filter( 'beltoft_services_v2_overview_servers', array( __CLASS__, 'overview_rows' ), 10, 2 );
 		add_filter( 'beltoft_services_v2_overview_live', array( __CLASS__, 'overview_live' ), 10, 2 );
+		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 10 );
+		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 10 );
+		add_filter( 'beltoft_services_v2_long_cached', array( __CLASS__, 'long_cached' ), 10 );
+	}
+
+	/**
+	 * The scripts of the server section: the list, one server and its Overview tab, then the machine's own tabs. The tabs of other
+	 * features add their script themselves, after these.
+	 *
+	 * @param mixed $files Scripts so far.
+	 * @return array<int, string>
+	 */
+	public static function scripts( $files ): array {
+		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/servers.js', 'assets/v2/server-tabs.js' ) );
+	}
+
+	/**
+	 * The words of the server list that are not in its data.
+	 *
+	 * @param mixed $words Words so far.
+	 * @return array<string, string>
+	 */
+	public static function words( $words ): array {
+		return ( is_array( $words ) ? $words : array() ) + array(
+			'back'    => __( 'All servers', 'beltoft-services' ),
+			'empty'   => __( 'You have no servers yet.', 'beltoft-services' ),
+			'servers' => __( 'Servers', 'beltoft-services' ),
+			'server'  => __( 'Server', 'beltoft-services' ),
+			'state'   => __( 'State', 'beltoft-services' ),
+			'usage'   => __( 'Usage', 'beltoft-services' ),
+			'renews'  => __( 'Renews', 'beltoft-services' ),
+		);
+	}
+
+	/**
+	 * The server list is the same page for every customer: the page cache may keep it as long as the base.
+	 *
+	 * @param mixed $routes Routes so far.
+	 * @return array<int, string>
+	 */
+	public static function long_cached( $routes ): array {
+		$routes   = is_array( $routes ) ? $routes : array();
+		$routes[] = 'servers';
+
+		return $routes;
 	}
 
 	/** @inheritDoc */

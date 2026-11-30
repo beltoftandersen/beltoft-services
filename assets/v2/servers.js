@@ -186,6 +186,8 @@
 		window.beltoftApi.call( ctx.usage.url + ( ctx.usage.url.indexOf( '?' ) > -1 ? '&' : '?' ) + 'ids=' + encodeURIComponent( id ), { holder: ctx.usage } ).then( function ( reply ) { if ( reply.ok ) { ctx.reload(); } }, function () {} );
 	}
 
+	function tabOf( route ) { var parts = route.split( '/' ); return parts.length > 2 ? parts[ 2 ] : 'overview'; }
+
 	function renderServer( body, ctx, tab ) {
 		var d = body.data;
 		var slug = ctx.slug;
@@ -488,6 +490,45 @@
 		if ( p.delete ) { wrap.appendChild( deleteBlock( ctx, d, p.delete ) ); }
 		return wrap;
 	};
+
+	// -- the view ---------------------------------------------------------------------------------------------
+
+	/* A pane may say how long the page waits before it reads the server again by itself: panes.<slug>.wait = function ( pane ) -> ms. */
+	function wait( body, route ) {
+		var live = body.live || {};
+		var tab = tabOf( route );
+		var pane = body.data && body.data.panes ? body.data.panes[ tab ] : null;
+		if ( 'server' !== body.name ) { return 0; }
+		// A server that is working is read again every few seconds, so its state settles without a click.
+		if ( ( live.head && live.head.busy ) || ( live.server && 'busy' === live.server.tone ) ) { return 5000; }
+		return pane && panes[ tab ] && panes[ tab ].wait ? panes[ tab ].wait( pane ) : 0;
+	}
+
+	/* A pane the customer is in the middle of (an open console, a firewall list that is not sent yet, a password on screen) is left as it is
+	 * when the server is read again: only the head (name, state, power buttons, progress) is drawn anew. */
+	function partial( body, ctx, view ) {
+		var held = 'server' === body.name ? view.querySelector( '[data-v2-hold], [data-console-screen]:not([hidden])' ) : null;
+		var head = held ? view.querySelector( '.v2-server-head' ) : null;
+		if ( ! head ) { return false; }
+		head.parentNode.replaceChild( header( body, ctx ), head );
+		return true;
+	}
+
+	ui.view( {
+		segment: 'servers',
+		names: [ 'servers', 'server' ],
+		// servers/<slug>/<tab> reads servers/<slug>: every tab is in that answer, so a tab switch is made from memory.
+		dataRoute: function ( route ) { return route.split( '/' ).slice( 0, 2 ).join( '/' ); },
+		title: function ( body, words ) { return 'server' === body.name ? body.data.name : words.servers; },
+		render: function ( body, ctx, route ) { return 'server' === body.name ? renderServer( body, ctx, tabOf( route ) ) : renderList( body, ctx ); },
+		partial: partial,
+		wait: wait
+	} );
+
+	// The server rows of the overview: the same table as the server list.
+	ui.part( 'overview.servers', function ( rows, live, ctx ) {
+		return renderList( { data: { rows: rows, buttons: [] }, live: { rows: live } }, ctx ).querySelector( '.v2-table' );
+	} );
 
 	window.bsV2Servers = { renderList: renderList, renderServer: renderServer, header: header, panes: panes, act: act, call: call, problem: problem, fill: fill, link: link, usage: usage };
 }() );

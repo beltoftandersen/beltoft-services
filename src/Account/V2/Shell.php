@@ -26,7 +26,48 @@ final class Shell {
 	 * site can add to the page).
 	 */
 	private const STYLES  = array( 'beltoft-services-v2-account', 'beltoft-services-v2-tokens', 'beltoft-services-v2-components', 'beltoft-services-v2' );
-	private const SCRIPTS = array( 'beltoft-services-v2-api', 'beltoft-services-v2-ui', 'beltoft-services-v2-servers', 'beltoft-services-v2-tabs', 'beltoft-services-v2-app' );
+	private const SCRIPT  = 'beltoft-services-v2-';
+
+	/**
+	 * The scripts of the views and tabs, in the order they are loaded (after ui.js, before app.js). The core lists none: a feature adds
+	 * the file that draws its view or its tabs. The answer must be the same for every visitor: the page is shared.
+	 *
+	 * @return array<int, string> Paths below the plugin folder (assets/v2/<view>.js).
+	 */
+	public static function view_scripts(): array {
+		/**
+		 * Scripts of the v2 dashboard's views and tabs, in load order.
+		 *
+		 * @param array<int, string> $files Paths below the plugin folder (assets/....js).
+		 */
+		$files = (array) apply_filters( 'beltoft_services_v2_scripts', array() );
+		$out   = array();
+
+		foreach ( $files as $file ) {
+			if ( is_string( $file ) && preg_match( '#^assets/[a-z0-9/_-]+\.js$#D', $file ) && ! in_array( $file, $out, true ) && is_readable( BELTOFT_SERVICES_PATH . $file ) ) {
+				$out[] = $file;
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The addresses below the base that are the same page for a long time (a list, not a customer's own slug): the page cache keeps them
+	 * as long as the base, and a save in Bricks purges them.
+	 *
+	 * @return array<int, string> Routes (one plain segment each).
+	 */
+	public static function long_cached(): array {
+		/**
+		 * Routes of the v2 dashboard the page cache may keep for a long time (one plain segment each).
+		 *
+		 * @param array<int, string> $routes Routes.
+		 */
+		$routes = (array) apply_filters( 'beltoft_services_v2_long_cached', array() );
+
+		return array_values( array_unique( array_filter( $routes, static fn( $route ) => is_string( $route ) && 1 === preg_match( '/^[a-z0-9-]{1,80}$/D', $route ) ) ) );
+	}
 
 	/**
 	 * Hooks.
@@ -50,7 +91,10 @@ final class Shell {
 
 		foreach ( array_keys( Lang::ALL ) as $code ) {
 			$urls[] = Lang::base_url( $code );
-			$urls[] = Lang::base_url( $code ) . 'servers/';
+
+			foreach ( self::long_cached() as $route ) {
+				$urls[] = Lang::base_url( $code ) . $route . '/';
+			}
 		}
 
 		return $urls;
@@ -131,7 +175,7 @@ final class Shell {
 		if ( null === $build ) {
 			$files = '';
 
-			foreach ( array( 'assets/v2/app.js', 'assets/v2/ui.js', 'assets/v2/servers.js', 'assets/v2/server-tabs.js', 'assets/v2/tokens.css', 'assets/v2/components.css', 'assets/v2/v2.css', 'assets/account.css' ) as $file ) {
+			foreach ( array_merge( array( 'assets/v2/app.js', 'assets/v2/ui.js', 'assets/v2/tokens.css', 'assets/v2/components.css', 'assets/v2/v2.css', 'assets/account.css' ), self::view_scripts() ) as $file ) {
 				$files .= Assets::version( $file );
 			}
 
@@ -216,7 +260,7 @@ final class Shell {
 		// The addresses the menu leads to are kept by the page cache like any public page (12 hours). A deeper address (a server's
 		// own page) holds the same bytes but is made of a customer's own slug: the page cache keeps it for a minute only, so typed
 		// addresses cannot fill it.
-		if ( ! in_array( $match['route'], array( '', 'servers' ), true ) ) {
+		if ( '' !== $match['route'] && ! in_array( $match['route'], self::long_cached(), true ) ) {
 			header( 'X-Accel-Expires: 60' );
 		}
 
@@ -240,16 +284,30 @@ final class Shell {
 		// Registered here and printed by name, so only these four files are on the page whatever else is enqueued.
 		// A second call in one request (a test, a preview) prints the same page again.
 		wp_styles()->done  = array_diff( wp_styles()->done, self::STYLES );
-		wp_scripts()->done = array_diff( wp_scripts()->done, self::SCRIPTS );
+		$scripts = array( self::SCRIPT . 'api', self::SCRIPT . 'ui' );
+		$files   = self::view_scripts();
+
+		foreach ( $files as $i => $file ) {
+			$scripts[] = self::SCRIPT . 'view-' . $i;
+		}
+
+		$scripts[]         = self::SCRIPT . 'app';
+		wp_scripts()->done = array_diff( wp_scripts()->done, $scripts );
 		wp_register_style( 'beltoft-services-v2-account', $url( 'assets/account.css' ), array(), Assets::version( 'assets/account.css' ) );
 		wp_register_style( 'beltoft-services-v2-tokens', $url( 'assets/v2/tokens.css' ), array( 'beltoft-services-v2-account' ), Assets::version( 'assets/v2/tokens.css' ) );
 		wp_register_style( 'beltoft-services-v2-components', $url( 'assets/v2/components.css' ), array( 'beltoft-services-v2-tokens' ), Assets::version( 'assets/v2/components.css' ) );
 		wp_register_style( 'beltoft-services-v2', $url( 'assets/v2/v2.css' ), array( 'beltoft-services-v2-components' ), Assets::version( 'assets/v2/v2.css' ) );
 		wp_register_script( 'beltoft-services-v2-api', $url( 'assets/api.js' ), array(), Assets::version( 'assets/api.js' ), array( 'in_footer' => true ) );
 		wp_register_script( 'beltoft-services-v2-ui', $url( 'assets/v2/ui.js' ), array( 'beltoft-services-v2-api' ), Assets::version( 'assets/v2/ui.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
-		wp_register_script( 'beltoft-services-v2-servers', $url( 'assets/v2/servers.js' ), array( 'beltoft-services-v2-ui' ), Assets::version( 'assets/v2/servers.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
-		wp_register_script( 'beltoft-services-v2-tabs', $url( 'assets/v2/server-tabs.js' ), array( 'beltoft-services-v2-servers' ), Assets::version( 'assets/v2/server-tabs.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
-		wp_register_script( 'beltoft-services-v2-app', $url( 'assets/v2/app.js' ), array( 'beltoft-services-v2-tabs' ), Assets::version( 'assets/v2/app.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+		// The scripts of the views, each after the one before it, and the engine last: a view registers itself before the engine starts.
+		$before = self::SCRIPT . 'ui';
+
+		foreach ( $files as $i => $file ) {
+			wp_register_script( self::SCRIPT . 'view-' . $i, $url( $file ), array( $before ), Assets::version( $file ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+			$before = self::SCRIPT . 'view-' . $i;
+		}
+
+		wp_register_script( self::SCRIPT . 'app', $url( 'assets/v2/app.js' ), array( $before ), Assets::version( 'assets/v2/app.js' ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
 		$title   = __( 'My Account', 'beltoft-services' );
 		$strings = array(
 			'loading'  => __( 'Loading', 'beltoft-services' ),
@@ -257,25 +315,17 @@ final class Shell {
 			'retry'    => __( 'Try again', 'beltoft-services' ),
 			'classic'  => __( 'Open the current My Account', 'beltoft-services' ),
 			'logout'   => __( 'Log out', 'beltoft-services' ),
-			'back'     => __( 'All servers', 'beltoft-services' ),
-			'empty'    => __( 'You have no servers yet.', 'beltoft-services' ),
-			'plan'     => __( 'Plan', 'beltoft-services' ),
-			'overview' => __( 'Overview', 'beltoft-services' ),
-			'servers'  => __( 'Servers', 'beltoft-services' ),
-			'billing'  => __( 'Billing', 'beltoft-services' ),
-			'billing_link' => __( 'Go to Billing', 'beltoft-services' ),
-			'next'     => __( 'Next payment', 'beltoft-services' ),
-			'due'      => __( 'Due', 'beltoft-services' ),
-			'covers'   => __( 'Covers', 'beltoft-services' ),
-			'more'     => __( 'More in the current My Account: activity, orders, billing and the other services.', 'beltoft-services' ),
-			'welcome'  => __( 'Welcome', 'beltoft-services' ),
 			'other_tab' => __( 'Open this tab in the current My Account', 'beltoft-services' ),
 			'ok'       => __( 'OK', 'beltoft-services' ),
-			'server'   => __( 'Server', 'beltoft-services' ),
-			'state'    => __( 'State', 'beltoft-services' ),
-			'usage'    => __( 'Usage', 'beltoft-services' ),
-			'renews'   => __( 'Renews', 'beltoft-services' ),
 		);
+
+		/**
+		 * The words of the v2 dashboard's views that are not part of a view's data (headings of a list, column names): a view adds its
+		 * own, under its own keys. The same for every visitor: the page is shared. The frame's own words cannot be replaced.
+		 *
+		 * @param array<string, string> $words Words so far.
+		 */
+		$strings = $strings + array_map( 'strval', array_filter( (array) apply_filters( 'beltoft_services_v2_strings', array() ), 'is_string' ) );
 
 		ob_start();
 		?>
@@ -318,7 +368,7 @@ final class Shell {
 	</main>
 </div>
 <script type="application/json" id="bs-v2-strings"><?php echo wp_json_encode( $strings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON in a script block. ?></script>
-<?php wp_print_scripts( self::SCRIPTS ); ?>
+<?php wp_print_scripts( $scripts ); ?>
 </body>
 </html>
 		<?php

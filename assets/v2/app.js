@@ -1,4 +1,5 @@
-/* The v2 dashboard: one static page, the views are drawn here from JSON (the server section in servers.js and server-tabs.js, with the components of ui.js).
+/* The v2 dashboard: one static page; this file is its engine (boot, routing, data, redraw). The views are drawn by their own scripts, which register
+ * with ui.view() (overview.js, servers.js and the tab scripts of the features), from the components of ui.js.
  *
  * Flow: the page (user-free, cached) loads this script; start() asks admin-ajax who is there and for the first view (one request: the
  * answer holds the REST nonce); later views are read from the REST route and kept in memory, so going back to a view paints at once and
@@ -39,7 +40,6 @@
 	var ui = window.bsV2UI;
 	var h = ui.h;
 	var clear = ui.clear;
-	var S = window.bsV2Servers;
 
 	function routeUrl( route ) { return base + ( route ? route.replace( /^\/+|\/+$/g, '' ) + '/' : '' ); }
 
@@ -75,95 +75,40 @@
 		memory = {};
 	}
 
-	// -- pieces ---------------------------------------------------------------------------------------------------
+	// -- views --------------------------------------------------------------------------------------------------
 
-	function stateDot( tone, text ) { return h( 'span', { 'class': 'beltoft-services-state is-' + ( tone || 'off' ) }, [ text ] ); }
-
-	// The server rows of the overview: the same table as the server list.
-	function serverTable( rows, live ) {
-		return S.renderList( { data: { rows: rows, buttons: [] }, live: { rows: live } }, ctx() ).querySelector( '.v2-table' );
+	/* A view is registered by its own script with ui.view( def ) (overview.js, servers.js). def:
+	 *   segment    the first part of its addresses ('' is the overview);
+	 *   names      the names its data comes under (the view's route() in PHP);
+	 *   dataRoute  optional: the route its data is read from when several addresses share one answer (a server and its tabs);
+	 *   title      function ( body, words ) -> the page title;
+	 *   render     function ( body, ctx, route ) -> node;
+	 *   partial    optional: function ( body, ctx, view ) -> true when it drew only a part itself (a pane the customer is working in);
+	 *   wait       optional: function ( body, route ) -> milliseconds until the view is read again by itself, 0 for never.
+	 * This file knows no view by name. */
+	function viewFor( route ) {
+		var first = route.split( '/' )[ 0 ];
+		var found = null;
+		ui.views.forEach( function ( def ) { if ( def.segment === first ) { found = def; } } );
+		return found;
 	}
 
-	function section( heading, link, linkText, body, cls ) {
-		return h( 'section', { 'class': 'beltoft-services-ov__section ' + ( cls || '' ) }, [
-			h( 'div', { 'class': 'beltoft-services-ov__head' }, [ h( 'h2', {}, [ heading ] ), link ? h( 'a', { href: link.href, 'data-v2': link.v2 ? true : null }, [ linkText ] ) : null ] ),
-			body
-		] );
+	function viewOf( body, route ) {
+		var found = null;
+		ui.views.forEach( function ( def ) { if ( def.names.indexOf( body.name ) >= 0 ) { found = def; } } );
+		return found || viewFor( route );
 	}
 
-	function plainRows( rows ) {
-		return h( 'div', { 'class': 'beltoft-services-ov__rows' }, rows.map( function ( row ) {
-			return h( 'a', { 'class': 'beltoft-services-ov__row', href: row.url }, [
-				h( 'span', { 'class': 'beltoft-services-ov__id' }, [ h( 'b', {}, [ row.name ] ), row.sub ? h( 'span', { 'class': 'beltoft-services-srv__sub' }, [ row.sub ] ) : null ] ),
-				h( 'span', { 'class': 'beltoft-services-ov__end' }, [ stateDot( row.tone, row.state ), row.renews ? h( 'span', { 'class': 'beltoft-services-srv__sub' }, [ row.renews ] ) : null ] )
-			] );
-		} ) );
-	}
-
-	// -- views ----------------------------------------------------------------------------------------------------
-
-	function renderOverview( body ) {
-		var data = body.data;
-		var live = ( body.live && body.live.servers ) || {};
-		var wrap = h( 'div', { 'class': 'beltoft-services-overview' } );
-		var cols = h( 'div', { 'class': 'beltoft-services-ov__cols' } );
-		var col = h( 'div', { 'class': 'beltoft-services-ov__col' } );
-
-		title.textContent = strings.overview || '';
-
-		if ( data.attention && data.attention.length ) {
-			wrap.appendChild( h( 'div', { 'class': 'beltoft-services-ov__attention', role: 'status' }, data.attention.map( function ( item ) {
-				return h( 'div', {}, [ stateDot( item.tone, item.state ), h( 'span', {}, [ h( 'b', {}, [ item.name ] ), ( item.sep || '' ) + ' ' + item.text ] ), h( 'a', { href: item.link }, [ item.label ] ) ] );
-			} ) ) );
-		}
-
-		if ( data.welcome && data.welcome.cards && ! data.server_count && ! data.sections.some( function ( s ) { return s.rows.length; } ) ) {
-			wrap.appendChild( h( 'section', { 'class': 'beltoft-services-ov__welcome' }, [
-				h( 'h2', {}, [ data.welcome.name ? strings.welcome + ', ' + data.welcome.name : strings.welcome ] ),
-				h( 'div', { 'class': 'beltoft-services-ov__cards' }, data.welcome.cards.map( function ( card, i ) {
-					return h( 'div', { 'class': 'beltoft-services-ov__card' }, [ h( 'span', { 'class': 'beltoft-services-ov__label' }, [ card.label ] ), h( 'h3', {}, [ card.title ] ), h( 'p', {}, [ card.text ] ), h( 'a', { 'class': 'beltoft-services-ov__btn' + ( 0 === i ? '' : ' is-ghost' ), href: card.url }, [ card.button ] ) ] );
-				} ) )
-			] ) );
-		}
-
-		function slot( node, n ) { col.appendChild( h( 'div', { 'class': 'beltoft-services-ov__slot', style: 'order:' + n }, [ node ] ) ); }
-
-		slot( section( strings.servers, { href: routeUrl( 'servers' ), v2: true }, strings.back, data.servers.length ? serverTable( data.servers, live ) : ui.empty( strings.empty ), 'beltoft-services-ov__servers' ), 1 );
-
-		data.sections.forEach( function ( s ) {
-			var n = 'domains' === s.key ? 2 : ( 'licenses' === s.key ? 3 : ( 'apps' === s.key || 'mail' === s.key ? 4 : 1 ) );
-			slot( section( s.heading, s.url ? { href: s.url } : null, s.more, s.rows.length ? plainRows( s.rows ) : h( 'p', { 'class': 'beltoft-licenses__empty' }, [ s.empty ] ), 'beltoft-services-ov__' + s.key ), n );
-		} );
-
-		if ( data.payment ) {
-			slot( section( strings.billing, data.payment.url ? { href: data.payment.url } : null, strings.billing_link, h( 'div', { 'class': 'beltoft-services-ov__money' }, [
-				h( 'div', { 'class': 'beltoft-services-ov__moneyhead' }, [ h( 'span', { 'class': 'beltoft-services-ov__label' }, [ strings.next ] ), h( 'span', { 'class': 'beltoft-services-ov__big' }, [ data.payment.amount ] ) ] ),
-				h( 'dl', {}, [ h( 'dt', {}, [ strings.due ] ), h( 'dd', {}, [ data.payment.date ] ), data.payment.covers ? h( 'dt', {}, [ strings.covers ] ) : null, data.payment.covers ? h( 'dd', {}, [ data.payment.covers ] ) : null, data.payment.card ? h( 'dt', {}, [ data.payment.label ] ) : null, data.payment.card ? h( 'dd', {}, [ data.payment.card ] ) : null ] )
-			] ), 'beltoft-services-ov__billing' ), 5 );
-		}
-
-		cols.appendChild( col );
-		wrap.appendChild( cols );
-		wrap.appendChild( h( 'p', { 'class': 'bs-v2__more' }, [ strings.more + ' ', h( 'a', { href: classic }, [ strings.classic ] ) ] ) );
-		return wrap;
-	}
-
-	// -- painting and routing -------------------------------------------------------------------------------------
-
-	/* The route of the address and the route the data comes from: servers/<slug>/<tab> reads servers/<slug> (every tab is in that answer,
-	 * so a tab switch is made from memory). */
 	function dataRoute( route ) {
-		var parts = route.split( '/' );
-		return 'servers' === parts[ 0 ] && parts.length > 2 ? parts.slice( 0, 2 ).join( '/' ) : route;
+		var def = viewFor( route );
+		return def && def.dataRoute ? def.dataRoute( route ) : route;
 	}
-
-	function tabOf( route ) { var parts = route.split( '/' ); return 'servers' === parts[ 0 ] && parts.length > 2 ? parts[ 2 ] : 'overview'; }
 
 	// What the views get from the page: how to call the routes, link, reload and switch.
 	function ctx() {
 		var route = currentRoute();
 		return {
-			holder: state.holder, usage: state.usage, routeUrl: routeUrl, classic: classic, shell: strings, slug: route.split( '/' )[ 1 ] || '',
+			holder: state.holder, usage: state.usage, routeUrl: routeUrl, classic: classic, shell: strings, route: route, slug: route.split( '/' )[ 1 ] || '',
 			navigate: function ( to, push ) { return go( to, push ), undefined; },
 			reload: function () { return reload( currentRoute() ); }
 		};
@@ -195,34 +140,30 @@
 		var el = doc.activeElement;
 		// A question whose answer is being carried out is no longer a question: the view may be drawn with the outcome.
 		var asking = Array.prototype.some.call( view.querySelectorAll( '.v2-confirm__ask' ), function ( box ) { return ! box.querySelector( '[aria-busy]' ); } );
-		return !! ( doc.querySelector( 'dialog[open]' ) || asking || ( el && view.contains( el ) && /^(INPUT|TEXTAREA|SELECT)$/.test( el.tagName ) && ! ( el.closest( '.v2-confirm__ask' ) && el.closest( '.v2-confirm__ask' ).querySelector( '[aria-busy]' ) ) ) );
+		var typing = el && view.contains( el ) && /^(INPUT|TEXTAREA|SELECT)$/.test( el.tagName );
+		var answered = typing && el.closest( '.v2-confirm__ask' ) && el.closest( '.v2-confirm__ask' ).querySelector( '[aria-busy]' );
+		return !! ( doc.querySelector( 'dialog[open]' ) || asking || ( typing && ! answered ) );
 	}
 
 	var pollTimer = 0;
 
 	function paint( route, body, source, started, focus ) {
-		var node;
-		var tab = tabOf( route );
+		var def = viewOf( body, route );
 		var active = doc.activeElement && view.contains( doc.activeElement ) ? doc.activeElement.getAttribute( 'data-tab' ) : null;
-		var held;
-		var head;
+		var again;
 
 		window.clearTimeout( pollTimer );
+		if ( ! def ) { fail( route ); return; }
 
-		// A pane the customer is in the middle of (an open console, a firewall list that is not sent yet, a password on screen) is left as it
-		// is when the server is read again: only the head (name, state, power buttons, progress) is drawn anew.
-		held = 'refresh' === source && 'server' === body.name && current === route ? view.querySelector( '[data-v2-hold], [data-console-screen]:not([hidden])' ) : null;
-		head = held ? view.querySelector( '.v2-server-head' ) : null;
-		if ( held && head ) {
-			head.parentNode.replaceChild( S.header( body, ctx() ), head );
-			schedule( route, body, tab );
+		// A view may keep what the customer is working in and draw only a part of itself when it is read again.
+		if ( 'refresh' === source && current === route && def.partial && def.partial( body, ctx(), view ) ) {
+			schedule( def, route, body );
 			return;
 		}
 
-		if ( 'server' === body.name ) { title.textContent = body.data.name; node = S.renderServer( body, ctx(), tab ); } else if ( 'servers' === body.name ) { title.textContent = strings.servers || ''; node = S.renderList( body, ctx() ); } else { node = renderOverview( body ); }
-
+		title.textContent = def.title( body, strings ) || '';
 		clear( view );
-		view.appendChild( node );
+		view.appendChild( def.render( body, ctx(), route ) );
 		main.setAttribute( 'aria-busy', 'false' );
 		doc.title = ( title.textContent ? title.textContent + ' | ' : '' ) + baseTitle;
 		markMenu( route );
@@ -230,22 +171,26 @@
 		timings.navigations.push( { route: route, source: source, ms: Math.round( now() - started ) } );
 
 		// A tab switch keeps the focus on the tab, a new page puts it on the heading.
-		if ( active ) { var again = view.querySelector( 'a[data-tab="' + active + '"]' ); if ( again ) { again.focus(); } } else if ( focus ) { title.focus(); }
+		if ( active ) {
+			again = view.querySelector( 'a[data-tab="' + active + '"]' );
+			if ( again ) { again.focus(); }
+		} else if ( focus ) {
+			title.focus();
+		}
 		loadLiveScript();
-		schedule( route, body, tab );
+		schedule( def, route, body );
 	}
 
-	function schedule( route, body, tab ) {
-		// A server that is working is read again every few seconds, so its state settles without a click.
-		if ( 'server' === body.name && body.live && ( ( body.live.head && body.live.head.busy ) || ( body.live.server && 'busy' === body.live.server.tone ) ) ) {
-			pollTimer = window.setTimeout( function () { if ( currentRoute() === route && ! busyView() ) { reload( route ); } }, 5000 );
-		} else if ( 'server' === body.name && 'app' === tab && body.data.panes.app ) {
-			// The App tab waits for an install or a domain change: the same pace the classic page reloads at.
-			var wait = body.data.panes.app;
-			var chg = wait.domain_block ? wait.domain_block.state : '';
-			var ms = wait.dns ? 60000 : ( 'installing' === wait.kind || 'waiting' === wait.kind ? 20000 : ( 'applying' === chg ? 15000 : ( 'waiting' === chg ? 60000 : 0 ) ) );
-			if ( ms ) { pollTimer = window.setTimeout( function () { if ( currentRoute() === route && ! busyView() && ! doc.hidden ) { reload( route ); } }, ms ); }
-		}
+	// A view that waits for something (a job, an install) is read again by itself. A tab nobody looks at, or a customer in the middle of
+	// something, puts the read off by the same wait instead of dropping it.
+	function schedule( def, route, body ) {
+		var ms = def.wait ? def.wait( body, route ) : 0;
+		if ( ! ms ) { return; }
+		pollTimer = window.setTimeout( function tick() {
+			if ( currentRoute() !== route ) { return; }
+			if ( doc.hidden || busyView() ) { pollTimer = window.setTimeout( tick, ms ); return; }
+			reload( route );
+		}, ms );
 	}
 
 	function fail( route ) {
