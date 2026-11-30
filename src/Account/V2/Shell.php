@@ -135,7 +135,7 @@ final class Shell {
 				$files .= Assets::version( $file );
 			}
 
-			$build = substr( md5( BELTOFT_SERVICES_VERSION . $files . self::palette() ), 0, 10 );
+			$build = substr( md5( BELTOFT_SERVICES_VERSION . $files . self::palette() . self::design() ), 0, 10 );
 		}
 
 		return $build;
@@ -156,6 +156,37 @@ final class Shell {
 
 			if ( preg_match( '/^fp9-[a-z0-9-]{1,30}$/D', $name ) && preg_match( '/^(?:#[0-9a-fA-F]{3,8}|\d{1,4}px)$/D', $value ) ) {
 				$css .= '--' . $name . ':' . $value . ';';
+			}
+		}
+
+		return '' === $css ? '' : ':root{' . $css . '}';
+	}
+
+	/**
+	 * The design values of the dashboard the owner may set in Bricks > Variables: a variable named v2-<token> gives --v2-<token> another
+	 * value than assets/v2/tokens.css does. Sizes (type, space, controls, widths), weights and the three font stacks; colours and
+	 * the radius are the site's own fp9-* variables (palette()). The page edge and the two durations are not here: they change with the screen width and with the visitor's motion setting.
+	 */
+	public const DESIGN_SIZES = array( 'fs-small', 'fs-body', 'fs-title', 'fw-medium', 'fw-strong', 's1', 's2', 's3', 's4', 's5', 's6', 'control', 'control-small', 'rail', 'content', 'bar-h', 'logo-h', 'bar-track', 'dot', 'toast-w' );
+	public const DESIGN_FONTS = array( 'font', 'font-head', 'font-mono' );
+
+	/**
+	 * The owner's design values as a :root rule, printed after the sheets so they win over tokens.css. A name outside the list or a value
+	 * that is not a plain size, number or font list is left out. Empty when Bricks holds none.
+	 */
+	public static function design(): string {
+		$vars = get_option( 'bricks_global_variables', array() );
+		$css  = '';
+
+		foreach ( is_array( $vars ) ? $vars : array() as $var ) {
+			$name  = is_array( $var ) ? (string) ( $var['name'] ?? '' ) : '';
+			$value = is_array( $var ) ? trim( (string) ( $var['value'] ?? '' ) ) : '';
+			$token = 0 === strpos( $name, 'v2-' ) ? substr( $name, 3 ) : '';
+
+			if ( in_array( $token, self::DESIGN_SIZES, true ) && preg_match( '/^\d{1,4}(?:\.\d{1,3})?(?:px|rem|em|%)?$/D', $value ) ) {
+				$css .= '--v2-' . $token . ':' . $value . ';';
+			} elseif ( in_array( $token, self::DESIGN_FONTS, true ) && preg_match( '/^[A-Za-z0-9 ,"\'_-]{1,160}$/D', $value ) ) {
+				$css .= '--v2-' . $token . ':' . $value . ';';
 			}
 		}
 
@@ -261,6 +292,8 @@ final class Shell {
 <?php $palette = self::palette(); ?>
 <?php if ( '' !== $palette ) : ?><style id="bs-v2-palette"><?php echo $palette; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from names and values that matched a strict pattern. ?></style><?php endif; ?>
 <?php wp_print_styles( self::STYLES ); ?>
+<?php $design = self::design(); ?>
+<?php if ( '' !== $design ) : ?><style id="bs-v2-design"><?php echo $design; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from listed names and values that matched a strict pattern. ?></style><?php endif; ?>
 </head>
 <body class="bs-v2 woocommerce-account">
 <a class="bs-v2__skip" href="#bs-v2-main"><?php esc_html_e( 'Skip to content', 'beltoft-services' ); ?></a>

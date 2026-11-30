@@ -62,4 +62,41 @@ class ShellExtrasTest extends TestCase {
 		$this->assertStringNotContainsString( '<img', Shell::html( 'en' ) );
 		remove_all_filters( 'beltoft_services_v2_logo' );
 	}
+
+	public function test_the_owners_design_values_come_from_bricks_variables_and_only_safe_ones(): void {
+		update_option(
+			'bricks_global_variables',
+			array(
+				array( 'id' => 'a1', 'name' => 'v2-fs-body', 'value' => '17px' ),
+				array( 'id' => 'a2', 'name' => 'v2-rail', 'value' => '240px' ),
+				array( 'id' => 'a3', 'name' => 'v2-dot', 'value' => '10px' ),
+				array( 'id' => 'a4', 'name' => 'v2-font', 'value' => '"DM Sans", Inter, sans-serif' ),
+				array( 'id' => 'b1', 'name' => 'v2-fs-title', 'value' => '20px;} body{display:none' ),
+				array( 'id' => 'b2', 'name' => 'v2-font-head', 'value' => 'x; background:url(//evil)' ),
+				array( 'id' => 'b3', 'name' => 'v2-edge', 'value' => '10px' ),
+				array( 'id' => 'b4', 'name' => 'v2-unknown', 'value' => '10px' ),
+				array( 'id' => 'b5', 'name' => 'v2-content', 'value' => 'calc(100% - 1px)' ),
+			)
+		);
+
+		$css = \BeltoftServices\Account\V2\Shell::design();
+
+		$this->assertSame( ':root{--v2-fs-body:17px;--v2-rail:240px;--v2-dot:10px;--v2-font:"DM Sans", Inter, sans-serif;}', $css );
+
+		$html = \BeltoftServices\Account\V2\Shell::html( 'en' );
+		$this->assertStringContainsString( '<style id="bs-v2-design">' . $css . '</style>', $html );
+		$this->assertGreaterThan( strpos( $html, 'tokens.css' ), strpos( $html, 'bs-v2-design' ), 'After the sheets, so the value wins over tokens.css.' );
+
+		delete_option( 'bricks_global_variables' );
+		$this->assertSame( '', \BeltoftServices\Account\V2\Shell::design() );
+		$this->assertStringNotContainsString( 'bs-v2-design', \BeltoftServices\Account\V2\Shell::html( 'en' ) );
+	}
+
+	public function test_every_design_value_the_owner_may_set_is_a_token_of_the_sheet(): void {
+		$sheet = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/tokens.css' );
+
+		foreach ( array_merge( \BeltoftServices\Account\V2\Shell::DESIGN_SIZES, \BeltoftServices\Account\V2\Shell::DESIGN_FONTS ) as $token ) {
+			$this->assertStringContainsString( "\t--v2-$token: ", $sheet, $token );
+		}
+	}
 }
