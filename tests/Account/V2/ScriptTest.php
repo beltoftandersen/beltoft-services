@@ -89,9 +89,11 @@ class ScriptTest extends \WP_UnitTestCase {
 
 	public function test_a_pane_in_use_is_held_and_the_rules_of_the_classic_page_are_kept(): void {
 		$root = BELTOFT_SERVICES_PATH . 'assets/v2/';
-		$app  = (string) file_get_contents( $root . 'app.js' );
-		$tabs = (string) file_get_contents( $root . 'server-tabs.js' ) . (string) file_get_contents( $root . 'network-tabs.js' ) . (string) file_get_contents( $root . 'app-tab.js' );
-		$main = (string) file_get_contents( $root . 'servers.js' );
+		// Line breaks and indentation are the formatter's; the checks read the code with every run of white space as one space.
+		$read = static fn( string $file ): string => (string) preg_replace( '/\s+/', ' ', (string) file_get_contents( $root . $file ) );
+		$app  = $read( 'app.js' );
+		$tabs = $read( 'server-tabs.js' ) . $read( 'network-tabs.js' ) . $read( 'app-tab.js' );
+		$main = $read( 'servers.js' );
 
 		// A background refresh draws only the head while a console is open, a firewall list is not sent or a password is on screen.
 		$this->assertStringContainsString( 'def.partial( body, ctx(), view )', $app );
@@ -153,5 +155,14 @@ class ScriptTest extends \WP_UnitTestCase {
 
 		remove_all_filters( 'beltoft_services_v2_scripts', 99 );
 		remove_all_filters( 'beltoft_services_v2_long_cached', 99 );
+	}
+
+	public function test_no_line_of_a_v2_script_is_too_long_to_review(): void {
+		// The scripts are formatted (wp-prettier, 140 columns; a comment or a long word may run a little over).
+		foreach ( array_merge( (array) glob( BELTOFT_SERVICES_PATH . 'assets/v2/*.js' ), array( BELTOFT_SERVICES_PATH . 'assets/fw-match.js' ) ) as $file ) {
+			foreach ( explode( "\n", (string) file_get_contents( $file ) ) as $n => $line ) {
+				$this->assertLessThanOrEqual( 160, strlen( str_replace( "\t", '    ', $line ) ), basename( $file ) . ' line ' . ( $n + 1 ) );
+			}
+		}
 	}
 }

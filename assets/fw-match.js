@@ -8,7 +8,7 @@
 	function ipToInt( ip ) {
 		var p = ip.split( '.' );
 
-		return ( ( +p[ 0 ] << 24 ) >>> 0 ) + ( +p[ 1 ] << 16 ) + ( +p[ 2 ] << 8 ) + ( +p[ 3 ] );
+		return ( ( +p[ 0 ] << 24 ) >>> 0 ) + ( +p[ 1 ] << 16 ) + ( +p[ 2 ] << 8 ) + +p[ 3 ];
 	}
 
 	/* An IPv6 address as eight 16-bit groups, or null. */
@@ -63,7 +63,7 @@
 				}
 
 				for ( i = 0; i < 8 && left > 0; i++, left -= 16 ) {
-					mask = left >= 16 ? 0xFFFF : ( 0xFFFF << ( 16 - left ) ) & 0xFFFF;
+					mask = left >= 16 ? 0xffff : ( 0xffff << ( 16 - left ) ) & 0xffff;
 
 					if ( ( mine[ i ] & mask ) !== ( net[ i ] & mask ) ) {
 						return false;
@@ -74,7 +74,7 @@
 			}
 
 			len = bits[ 1 ] ? +bits[ 1 ] : 32;
-			mask4 = 0 === len ? 0 : ( 0xFFFFFFFF << ( 32 - len ) ) >>> 0;
+			mask4 = 0 === len ? 0 : ( 0xffffffff << ( 32 - len ) ) >>> 0;
 
 			return ( ipToInt( ip ) & mask4 ) >>> 0 === ( ipToInt( bits[ 0 ] ) & mask4 ) >>> 0;
 		} );
@@ -117,11 +117,19 @@
 		return String( rule.proto ).toUpperCase() + ' ' + ( rule.from === rule.to ? rule.from : rule.from + '-' + rule.to );
 	}
 
-	var api = { ipToInt: ipToInt, groups6: groups6, covers: covers, sshRules: sshRules, sshOk: sshOk, parsePort: parsePort, ruleName: ruleName };
+	var api = {
+		ipToInt: ipToInt,
+		groups6: groups6,
+		covers: covers,
+		sshRules: sshRules,
+		sshOk: sshOk,
+		parsePort: parsePort,
+		ruleName: ruleName
+	};
 
 	if ( 'undefined' !== typeof module && module.exports ) {
 		module.exports = api;
 	}
 
 	root.beltoftFwMatch = api;
-}( 'undefined' !== typeof window ? window : globalThis ) );
+} )( 'undefined' !== typeof window ? window : globalThis );

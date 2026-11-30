@@ -35,7 +35,9 @@
 	 * yes when we made it and the app chosen has no domain, or the customer does not keep the name (choosing the same name again keeps it).
 	 * domain: { made, current } or null; choice: { supported, mode: keep|change|own|none, zone, sub }. */
 	function removing( domain, choice ) {
-		var part = String( choice.sub || '' ).trim().toLowerCase();
+		var part = String( choice.sub || '' )
+			.trim()
+			.toLowerCase();
 		var target = choice.zone ? ( part && '@' !== part ? part + '.' : '' ) + choice.zone : '';
 		var same;
 
@@ -55,4 +57,4 @@
 	}
 
 	root.bsV2AppLogic = api;
-}( 'undefined' !== typeof window ? window : globalThis ) );
+} )( 'undefined' !== typeof window ? window : globalThis );

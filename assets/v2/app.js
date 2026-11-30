@@ -33,45 +33,67 @@
 
 	window.__v2 = timings;
 
-	try { strings = JSON.parse( doc.getElementById( 'bs-v2-strings' ).textContent ) || {}; } catch ( e ) { strings = {}; }
+	try {
+		strings = JSON.parse( doc.getElementById( 'bs-v2-strings' ).textContent ) || {};
+	} catch ( e ) {
+		strings = {};
+	}
 
-	function now() { return window.performance && performance.now ? performance.now() : Date.now(); }
+	function now() {
+		return window.performance && performance.now ? performance.now() : Date.now();
+	}
 
 	var ui = window.bsV2UI;
 	var h = ui.h;
 	var clear = ui.clear;
 
-	function routeUrl( route ) { return base + ( route ? route.replace( /^\/+|\/+$/g, '' ) + '/' : '' ); }
+	function routeUrl( route ) {
+		return base + ( route ? route.replace( /^\/+|\/+$/g, '' ) + '/' : '' );
+	}
 
 	function currentRoute() {
 		var path = location.pathname;
-		if ( 0 !== path.indexOf( basePath ) ) { return ''; }
+		if ( 0 !== path.indexOf( basePath ) ) {
+			return '';
+		}
 		return path.slice( basePath.length ).replace( /^\/+|\/+$/g, '' );
 	}
 
 	// -- storage (the last view, for a fast return; this tab only, cleared at logout) -----------------------
 
-	function storeKey( route ) { return 'bsv2:' + build + ':' + route; }
+	function storeKey( route ) {
+		return 'bsv2:' + build + ':' + route;
+	}
 
 	function storeGet( route ) {
 		try {
 			var raw = sessionStorage.getItem( storeKey( route ) );
 			var got = raw ? JSON.parse( raw ) : null;
 			return got && got.at && Date.now() - got.at < STORE_AGE ? got : null;
-		} catch ( e ) { return null; }
+		} catch ( e ) {
+			return null;
+		}
 	}
 
 	function storeSet( route, payload ) {
 		try {
 			sessionStorage.setItem( 'bsv2:user', String( state.user ) );
 			sessionStorage.setItem( storeKey( route ), JSON.stringify( { at: Date.now(), payload: payload } ) );
-		} catch ( e ) { /* storage may be off */ }
+		} catch ( e ) {
+			/* storage may be off */
+		}
 	}
 
 	function storeClear() {
 		try {
-			Object.keys( sessionStorage ).forEach( function ( key ) { if ( 0 === key.indexOf( 'bsv2:' ) ) { sessionStorage.removeItem( key ); } } );
-		} catch ( e ) { /* ignore */ }
+			Object.keys( sessionStorage ).forEach( function ( key ) {
+				if ( 0 === key.indexOf( 'bsv2:' ) ) {
+					sessionStorage.removeItem( key );
+				}
+			} );
+		} catch ( e ) {
+			/* ignore */
+		}
 		memory = {};
 	}
 
@@ -89,13 +111,21 @@
 	function viewFor( route ) {
 		var first = route.split( '/' )[ 0 ];
 		var found = null;
-		ui.views.forEach( function ( def ) { if ( def.segment === first ) { found = def; } } );
+		ui.views.forEach( function ( def ) {
+			if ( def.segment === first ) {
+				found = def;
+			}
+		} );
 		return found;
 	}
 
 	function viewOf( body, route ) {
 		var found = null;
-		ui.views.forEach( function ( def ) { if ( def.names.indexOf( body.name ) >= 0 ) { found = def; } } );
+		ui.views.forEach( function ( def ) {
+			if ( def.names.indexOf( body.name ) >= 0 ) {
+				found = def;
+			}
+		} );
 		return found || viewFor( route );
 	}
 
@@ -108,9 +138,19 @@
 	function ctx() {
 		var route = currentRoute();
 		return {
-			holder: state.holder, usage: state.usage, routeUrl: routeUrl, classic: classic, shell: strings, route: route, slug: route.split( '/' )[ 1 ] || '',
-			navigate: function ( to, push ) { return go( to, push ), undefined; },
-			reload: function () { return reload( currentRoute() ); }
+			holder: state.holder,
+			usage: state.usage,
+			routeUrl: routeUrl,
+			classic: classic,
+			shell: strings,
+			route: route,
+			slug: route.split( '/' )[ 1 ] || '',
+			navigate: function ( to, push ) {
+				return go( to, push ), undefined;
+			},
+			reload: function () {
+				return reload( currentRoute() );
+			}
 		};
 	}
 
@@ -121,7 +161,9 @@
 
 	// The bars of a view are kept current by the existing live script, loaded once when a view with bars is on screen.
 	function loadLiveScript() {
-		if ( window.__v2LiveLoaded || ! state.usage || ! view.querySelector( '[data-usage-resource] [data-usage-bar]' ) ) { return; }
+		if ( window.__v2LiveLoaded || ! state.usage || ! view.querySelector( '[data-usage-resource] [data-usage-bar]' ) ) {
+			return;
+		}
 		window.__v2LiveLoaded = true;
 		window.beltoftServicesUsage = state.usage;
 		loadScript( 'usage-live.js' );
@@ -131,7 +173,11 @@
 		var first = route.split( '/' )[ 0 ];
 		doc.querySelectorAll( '.bs-v2__rail a[data-v2]' ).forEach( function ( link ) {
 			var r = link.getAttribute( 'data-route' );
-			if ( ( '' === r && '' === first ) || ( '' !== r && r === first ) ) { link.setAttribute( 'aria-current', 'page' ); } else { link.removeAttribute( 'aria-current' ); }
+			if ( ( '' === r && '' === first ) || ( '' !== r && r === first ) ) {
+				link.setAttribute( 'aria-current', 'page' );
+			} else {
+				link.removeAttribute( 'aria-current' );
+			}
 		} );
 	}
 
@@ -139,7 +185,9 @@
 	function busyView() {
 		var el = doc.activeElement;
 		// A question whose answer is being carried out is no longer a question: the view may be drawn with the outcome.
-		var asking = Array.prototype.some.call( view.querySelectorAll( '.v2-confirm__ask' ), function ( box ) { return ! box.querySelector( '[aria-busy]' ); } );
+		var asking = Array.prototype.some.call( view.querySelectorAll( '.v2-confirm__ask' ), function ( box ) {
+			return ! box.querySelector( '[aria-busy]' );
+		} );
 		var typing = el && view.contains( el ) && /^(INPUT|TEXTAREA|SELECT)$/.test( el.tagName );
 		var answered = typing && el.closest( '.v2-confirm__ask' ) && el.closest( '.v2-confirm__ask' ).querySelector( '[aria-busy]' );
 		return !! ( doc.querySelector( 'dialog[open]' ) || asking || ( typing && ! answered ) );
@@ -153,7 +201,10 @@
 		var again;
 
 		window.clearTimeout( pollTimer );
-		if ( ! def ) { fail( route ); return; }
+		if ( ! def ) {
+			fail( route );
+			return;
+		}
 
 		// A view may keep what the customer is working in and draw only a part of itself when it is read again.
 		if ( 'refresh' === source && current === route && def.partial && def.partial( body, ctx(), view ) ) {
@@ -173,7 +224,9 @@
 		// A tab switch keeps the focus on the tab, a new page puts it on the heading.
 		if ( active ) {
 			again = view.querySelector( 'a[data-tab="' + active + '"]' );
-			if ( again ) { again.focus(); }
+			if ( again ) {
+				again.focus();
+			}
 		} else if ( focus ) {
 			title.focus();
 		}
@@ -185,42 +238,82 @@
 	// something, puts the read off by the same wait instead of dropping it.
 	function schedule( def, route, body ) {
 		var ms = def.wait ? def.wait( body, route ) : 0;
-		if ( ! ms ) { return; }
+		if ( ! ms ) {
+			return;
+		}
 		pollTimer = window.setTimeout( function tick() {
-			if ( currentRoute() !== route ) { return; }
-			if ( doc.hidden || busyView() ) { pollTimer = window.setTimeout( tick, ms ); return; }
+			if ( currentRoute() !== route ) {
+				return;
+			}
+			if ( doc.hidden || busyView() ) {
+				pollTimer = window.setTimeout( tick, ms );
+				return;
+			}
 			reload( route );
 		}, ms );
 	}
 
 	function fail( route ) {
 		clear( view );
-		view.appendChild( h( 'div', { 'class': 'bs-v2__error', role: 'alert' }, [
-			h( 'p', {}, [ strings.failed ] ),
-			h( 'p', {}, [ h( 'button', { type: 'button', 'class': 'button bs-btn', 'data-retry': true }, [ strings.retry ] ), ' ', h( 'a', { href: classic }, [ strings.classic ] ) ] )
-		] ) );
-		view.querySelector( '[data-retry]' ).addEventListener( 'click', function () { go( route, false ); } );
+		view.appendChild(
+			h( 'div', { class: 'bs-v2__error', role: 'alert' }, [
+				h( 'p', {}, [ strings.failed ] ),
+				h( 'p', {}, [
+					h( 'button', { type: 'button', class: 'button bs-btn', 'data-retry': true }, [ strings.retry ] ),
+					' ',
+					h( 'a', { href: classic }, [ strings.classic ] )
+				] )
+			] )
+		);
+		view.querySelector( '[data-retry]' ).addEventListener( 'click', function () {
+			go( route, false );
+		} );
 		main.setAttribute( 'aria-busy', 'false' );
 	}
 
 	function toLogin() {
 		storeClear();
-		location.href = ( root.getAttribute( 'data-login' ) || ( location.origin + '/wp-login.php' ) ) + '?redirect_to=' + encodeURIComponent( location.href );
+		location.href =
+			( root.getAttribute( 'data-login' ) || location.origin + '/wp-login.php' ) +
+			'?redirect_to=' +
+			encodeURIComponent( location.href );
 	}
 
 	// The page's own data call goes through admin-ajax.php (lighter than REST: about 100 ms less); a nonce that ran out is renewed once by a new boot.
 	function fetchView( route, renewed ) {
-		var url = state.data + '&lang=' + encodeURIComponent( lang ) + '&route=' + encodeURIComponent( route ) + '&n=' + encodeURIComponent( state.n );
+		var url =
+			state.data +
+			'&lang=' +
+			encodeURIComponent( lang ) +
+			'&route=' +
+			encodeURIComponent( route ) +
+			'&n=' +
+			encodeURIComponent( state.n );
 		return window.fetch( url, { credentials: 'same-origin', cache: 'no-store' } ).then( function ( reply ) {
-			if ( 401 === reply.status ) { toLogin(); return null; }
+			if ( 401 === reply.status ) {
+				toLogin();
+				return null;
+			}
 			return reply.json().then( function ( body ) {
 				if ( 403 === reply.status && body && 'beltoft_services_v2_nonce' === body.code && ! renewed ) {
-					return window.fetch( bootUrl + '&lang=' + encodeURIComponent( lang ) + '&route=' + encodeURIComponent( route ), { credentials: 'same-origin', cache: 'no-store' } ).then( function ( r ) { return r.json(); } ).then( function ( boot ) {
-						if ( ! boot || ! boot.n ) { throw new Error( 'boot' ); }
-						state.nonce = boot.nonce; state.n = boot.n; state.usage = boot.usage;
-						state.holder.nonce = boot.nonce;
-						return fetchView( route, true );
-					} );
+					return window
+						.fetch( bootUrl + '&lang=' + encodeURIComponent( lang ) + '&route=' + encodeURIComponent( route ), {
+							credentials: 'same-origin',
+							cache: 'no-store'
+						} )
+						.then( function ( r ) {
+							return r.json();
+						} )
+						.then( function ( boot ) {
+							if ( ! boot || ! boot.n ) {
+								throw new Error( 'boot' );
+							}
+							state.nonce = boot.nonce;
+							state.n = boot.n;
+							state.usage = boot.usage;
+							state.holder.nonce = boot.nonce;
+							return fetchView( route, true );
+						} );
 				}
 				return body;
 			} );
@@ -234,15 +327,21 @@
 		storeSet( dataRoute( route ), body );
 	}
 
-	function same( a, b ) { return JSON.stringify( [ a.data, a.live ] ) === JSON.stringify( [ b.data, b.live ] ); }
+	function same( a, b ) {
+		return JSON.stringify( [ a.data, a.live ] ) === JSON.stringify( [ b.data, b.live ] );
+	}
 
 	/* Reads the view of the route again (after an action, while a job runs) and draws it, unless the customer is typing. */
 	function reload( route ) {
 		var key = dataRoute( route );
 		return fetchView( key ).then( function ( body ) {
-			if ( ! body || body.code ) { return; }
+			if ( ! body || body.code ) {
+				return;
+			}
 			remember( route, body );
-			if ( currentRoute() === route && ! busyView() ) { paint( route, body, 'refresh', now(), false ); }
+			if ( currentRoute() === route && ! busyView() ) {
+				paint( route, body, 'refresh', now(), false );
+			}
 		} );
 	}
 
@@ -252,28 +351,48 @@
 		var cached = memory[ key ];
 		var fresh = cached && cached.at && Date.now() - cached.at < 20000;
 
-		if ( push ) { history.pushState( { route: route }, '', routeUrl( route ) ); }
+		if ( push ) {
+			history.pushState( { route: route }, '', routeUrl( route ) );
+		}
 
 		// The deliberate moment: from memory the view is drawn at once, the live data settles in behind it.
 		if ( cached ) {
 			paint( route, cached, 'memory', started, ! push || key !== dataRoute( current || '' ) );
-			if ( fresh ) { return Promise.resolve(); }
+			if ( fresh ) {
+				return Promise.resolve();
+			}
 		} else {
 			main.setAttribute( 'aria-busy', 'true' );
 			clear( view );
 			view.appendChild( ui.skeleton( 3 ) );
 		}
 
-		return fetchView( key ).then( function ( body ) {
-			if ( ! body ) { return; }
-			if ( body.code ) {
-				if ( ! cached ) { fail( route ); }
-				return;
-			}
-			remember( route, body );
-			if ( currentRoute() !== route ) { return; }
-			if ( ! cached ) { paint( route, body, 'network', started, true ); } else if ( ! same( cached, body ) && ! busyView() ) { paint( route, body, 'refresh', now(), false ); }
-		} ).catch( function () { if ( ! cached ) { fail( route ); } } );
+		return fetchView( key )
+			.then( function ( body ) {
+				if ( ! body ) {
+					return;
+				}
+				if ( body.code ) {
+					if ( ! cached ) {
+						fail( route );
+					}
+					return;
+				}
+				remember( route, body );
+				if ( currentRoute() !== route ) {
+					return;
+				}
+				if ( ! cached ) {
+					paint( route, body, 'network', started, true );
+				} else if ( ! same( cached, body ) && ! busyView() ) {
+					paint( route, body, 'refresh', now(), false );
+				}
+			} )
+			.catch( function () {
+				if ( ! cached ) {
+					fail( route );
+				}
+			} );
 	}
 
 	// -- start ----------------------------------------------------------------------------------------------------
@@ -293,72 +412,154 @@
 			timings.stored_paint = Math.round( now() );
 		}
 
-		window.fetch( bootUrl + query, { credentials: 'same-origin', cache: 'no-store' } ).then( function ( reply ) {
-			if ( 401 === reply.status ) { reply.json().then( function ( body ) { if ( body && body.login ) { root.setAttribute( 'data-login', body.login ); } toLogin(); } ).catch( toLogin ); return null; }
-			return reply.json();
-		} ).then( function ( boot ) {
-			var first;
-			var last = null;
-			if ( ! boot ) { return; }
-			timings.boot_ms = Math.round( now() - bootStarted );
+		window
+			.fetch( bootUrl + query, { credentials: 'same-origin', cache: 'no-store' } )
+			.then( function ( reply ) {
+				if ( 401 === reply.status ) {
+					reply
+						.json()
+						.then( function ( body ) {
+							if ( body && body.login ) {
+								root.setAttribute( 'data-login', body.login );
+							}
+							toLogin();
+						} )
+						.catch( toLogin );
+					return null;
+				}
+				return reply.json();
+			} )
+			.then( function ( boot ) {
+				var first;
+				var last = null;
+				if ( ! boot ) {
+					return;
+				}
+				timings.boot_ms = Math.round( now() - bootStarted );
 
-			if ( boot.build && boot.build !== build ) {
-				try { if ( ! sessionStorage.getItem( 'bsv2:reloaded' ) ) { sessionStorage.setItem( 'bsv2:reloaded', '1' ); location.reload(); return; } } catch ( e ) { /* ignore */ }
-			}
+				if ( boot.build && boot.build !== build ) {
+					try {
+						if ( ! sessionStorage.getItem( 'bsv2:reloaded' ) ) {
+							sessionStorage.setItem( 'bsv2:reloaded', '1' );
+							location.reload();
+							return;
+						}
+					} catch ( e ) {
+						/* ignore */
+					}
+				}
 
-			// Another customer than the one the stored copy was made for: forget it and draw again.
-			try { last = sessionStorage.getItem( 'bsv2:user' ); } catch ( e ) { last = null; }
-			if ( last && String( boot.user.id ) !== last ) { storeClear(); if ( stored ) { clear( view ); stored = null; } }
+				// Another customer than the one the stored copy was made for: forget it and draw again.
+				try {
+					last = sessionStorage.getItem( 'bsv2:user' );
+				} catch ( e ) {
+					last = null;
+				}
+				if ( last && String( boot.user.id ) !== last ) {
+					storeClear();
+					if ( stored ) {
+						clear( view );
+						stored = null;
+					}
+				}
 
-			state.nonce = boot.nonce;
-			state.holder = { root: boot.api.root, stepUpUrl: boot.api.stepUp, nonce: boot.nonce, strings: boot.api.strings || {} };
-			state.n = boot.n;
-			state.data = boot.data;
-			state.user = boot.user.id;
-			state.usage = boot.usage;
-			state.logout = boot.logout;
+				state.nonce = boot.nonce;
+				state.holder = { root: boot.api.root, stepUpUrl: boot.api.stepUp, nonce: boot.nonce, strings: boot.api.strings || {} };
+				state.n = boot.n;
+				state.data = boot.data;
+				state.user = boot.user.id;
+				state.usage = boot.usage;
+				state.logout = boot.logout;
 
-			who.hidden = false;
-			clear( who );
-			who.appendChild( h( 'span', {}, [ boot.user.name ] ) );
-			who.appendChild( h( 'a', { href: boot.logout, 'data-logout': true }, [ strings.logout ] ) );
-			who.querySelector( '[data-logout]' ).addEventListener( 'click', storeClear );
+				who.hidden = false;
+				clear( who );
+				who.appendChild( h( 'span', {}, [ boot.user.name ] ) );
+				who.appendChild( h( 'a', { href: boot.logout, 'data-logout': true }, [ strings.logout ] ) );
+				who.querySelector( '[data-logout]' ).addEventListener( 'click', storeClear );
 
-			first = boot.first;
-			if ( 200 === first.status ) {
-				remember( route, first );
-				if ( stored && current === route ) { if ( ! same( stored.payload, first ) ) { paint( route, first, 'refresh', now(), false ); } } else { paint( route, first, 'boot', bootStarted, false ); }
-				timings.first_data = Math.round( now() );
-			} else if ( ! stored ) {
-				fail( route );
-			}
-		} ).catch( function () { if ( ! stored ) { fail( route ); } } );
+				first = boot.first;
+				if ( 200 === first.status ) {
+					remember( route, first );
+					if ( stored && current === route ) {
+						if ( ! same( stored.payload, first ) ) {
+							paint( route, first, 'refresh', now(), false );
+						}
+					} else {
+						paint( route, first, 'boot', bootStarted, false );
+					}
+					timings.first_data = Math.round( now() );
+				} else if ( ! stored ) {
+					fail( route );
+				}
+			} )
+			.catch( function () {
+				if ( ! stored ) {
+					fail( route );
+				}
+			} );
 	}
 
 	doc.addEventListener( 'click', function ( event ) {
 		var link = event.target.closest ? event.target.closest( 'a[data-v2]' ) : null;
 		var url;
-		if ( ! link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || '_blank' === link.getAttribute( 'target' ) || ! state.nonce ) { return; }
+		if (
+			! link ||
+			event.defaultPrevented ||
+			event.button ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey ||
+			'_blank' === link.getAttribute( 'target' ) ||
+			! state.nonce
+		) {
+			return;
+		}
 		url = new URL( link.href, location.href );
-		if ( url.origin !== location.origin ) { return; }
+		if ( url.origin !== location.origin ) {
+			return;
+		}
 		event.preventDefault();
 		go( url.pathname.slice( basePath.length ).replace( /^\/+|\/+$/g, '' ), true );
 	} );
 
 	// The console script (the existing one) reports through the classic status bar; here its messages are toasts.
-	window.beltoftStatus = window.beltoftStatus || ( function () {
-		function open( text, tone ) { return ui.toast( text, tone, strings.ok || 'OK' ); }
-		return {
-			busy: function ( text, scope, button ) { if ( button ) { button.disabled = true; } return open( text, 'busy' ); },
-			done: function ( handle, text ) { ( handle || open( text, 'ok' ) ).done( text ); },
-			fail: function ( handle, text ) { ( handle || open( text, 'error' ) ).fail( text ); },
-			info: function ( text ) { open( text, 'info' ); },
-			locked: function () { return false; },
-			phrase: function ( input ) { return input ? input.value : ''; }
-		};
-	}() );
+	window.beltoftStatus =
+		window.beltoftStatus ||
+		( function () {
+			function open( text, tone ) {
+				return ui.toast( text, tone, strings.ok || 'OK' );
+			}
+			return {
+				busy: function ( text, scope, button ) {
+					if ( button ) {
+						button.disabled = true;
+					}
+					return open( text, 'busy' );
+				},
+				done: function ( handle, text ) {
+					( handle || open( text, 'ok' ) ).done( text );
+				},
+				fail: function ( handle, text ) {
+					( handle || open( text, 'error' ) ).fail( text );
+				},
+				info: function ( text ) {
+					open( text, 'info' );
+				},
+				locked: function () {
+					return false;
+				},
+				phrase: function ( input ) {
+					return input ? input.value : '';
+				}
+			};
+		} )();
 
-	window.addEventListener( 'popstate', function () { if ( state.nonce ) { go( currentRoute(), false ); } } );
+	window.addEventListener( 'popstate', function () {
+		if ( state.nonce ) {
+			go( currentRoute(), false );
+		}
+	} );
 
 	start();
-}() );
+} )();

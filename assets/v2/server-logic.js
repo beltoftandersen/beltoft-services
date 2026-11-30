@@ -103,11 +103,20 @@
 		return ! wanted.length || ! family || wanted.indexOf( family ) >= 0;
 	}
 
-	var api = { fill: fill, problem: problem, outcome: outcome, tabOf: tabOf, dataRoute: dataRoute, wait: wait, systemFor: systemFor, runsOn: runsOn };
+	var api = {
+		fill: fill,
+		problem: problem,
+		outcome: outcome,
+		tabOf: tabOf,
+		dataRoute: dataRoute,
+		wait: wait,
+		systemFor: systemFor,
+		runsOn: runsOn
+	};
 
 	if ( 'undefined' !== typeof module && module.exports ) {
 		module.exports = api;
 	}
 
 	root.bsV2ServerLogic = api;
-}( 'undefined' !== typeof window ? window : globalThis ) );
+} )( 'undefined' !== typeof window ? window : globalThis );
