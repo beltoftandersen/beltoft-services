@@ -157,7 +157,7 @@
 textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 /* a field in use shows it with its border only: no ring around a field (owner 2026-11-30). Buttons, links and tabs keep the ring, which the
    browser shows only when the keyboard moves the focus (v2.css). */
-.v2-input:focus-visible, .bs-v2 .bs-dialog :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--v2-accent); }
+.bs-v2 .v2-input:focus-visible, .bs-v2 .bs-dialog :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--v2-accent); }
 .v2-field__hint { margin: 0; font-size: var(--v2-text-size-small); }
 .v2-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: var(--v2-space-2); margin: 0 0 var(--v2-space-4); padding: 0; border: 0; }
 .v2-choices > legend { grid-column: 1 / -1; padding: 0; }
