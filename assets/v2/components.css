@@ -102,7 +102,16 @@
 .v2-cell-name a:hover { color: var(--v2-accent); text-decoration: underline; }
 .v2-cell-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--v2-s1); }
 .v2-row-actions { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--v2-s2); }
-.v2-table .v2-usage { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--v2-s3); min-width: 12em; }
+.v2-table .v2-usage { grid-template-columns: repeat(auto-fit, minmax(5.5em, 1fr)); gap: var(--v2-s3); min-width: 0; }
+.v2-table .v2-stat__label { white-space: nowrap; }
+.v2-table .v2-stat__sub { display: none; }
+.v2-table .v2-status { white-space: normal; align-items: baseline; }
+.v2-table--servers th:nth-child(2) { width: 22%; }
+.v2-table--servers th:nth-child(3) { width: 30%; }
+.beltoft-services-ov__servers .v2-table--servers th:nth-child(4), .beltoft-services-ov__servers .v2-table--servers td:nth-child(4) { display: none; }
+.beltoft-services-ov__servers .v2-table .is-wide { width: 42%; }
+.beltoft-services-ov__servers .v2-table--servers th:nth-child(2) { width: 26%; }
+.beltoft-services-ov__servers .v2-table--servers th:nth-child(3) { width: 32%; }
 
 /* buttons */
 .v2-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--v2-s2); min-height: var(--v2-control); padding: 0 var(--v2-s4); border: 1px solid var(--v2-accent); border-radius: var(--v2-radius); background: var(--v2-accent); color: var(--v2-on-accent); font: var(--v2-fw-medium) var(--v2-fs-body) var(--v2-font); text-decoration: none; cursor: pointer; transition: background var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease), color var(--v2-fast) var(--v2-ease); }
