@@ -213,11 +213,17 @@ final class Shell {
 
 	/**
 	 * The design values of the dashboard the owner may set in Bricks > Variables: a variable named v2-<token> gives --v2-<token> another
-	 * value than assets/v2/tokens.css does. Sizes (type, space, controls, widths), weights and the three font stacks; colours and
+	 * value than assets/v2/tokens.css does. Sizes (type, space, controls, widths), weights, the three font stacks and the buttons' own colours; the other colours and
 	 * the radius are the site's own fp9-* variables (palette()). The page edge and the two durations are not here: they change with the screen width and with the visitor's motion setting.
 	 */
 	public const DESIGN_SIZES = array( 'fs-small', 'fs-body', 'fs-title', 'fw-medium', 'fw-strong', 's1', 's2', 's3', 's4', 's5', 's6', 'control', 'control-small', 'rail', 'content', 'bar-h', 'logo-h', 'bar-track', 'dot', 'toast-w' );
 	public const DESIGN_FONTS = array( 'font', 'font-head', 'font-mono' );
+
+	/**
+	 * The button colours the owner may set: a colour, or a reference to one of the site's palette variables (var(--fp9-<name>)), which is
+	 * what they hold until he sets a colour, so a button follows the palette by default.
+	 */
+	public const DESIGN_COLOURS = array( 'btn-bg', 'btn-bg-hover', 'btn-text', 'btn2-line', 'btn2-line-hover', 'btn2-text', 'btn-danger' );
 
 	/**
 	 * The owner's design values as a :root rule, printed after the sheets so they win over tokens.css. A name outside the list or a value
@@ -236,6 +242,11 @@ final class Shell {
 				$css .= '--v2-' . $token . ':' . $value . ';';
 			} elseif ( in_array( $token, self::DESIGN_FONTS, true ) && preg_match( '/^[A-Za-z0-9 ,"\'_-]{1,160}$/D', $value ) ) {
 				$css .= '--v2-' . $token . ':' . $value . ';';
+			} elseif ( in_array( $token, self::DESIGN_COLOURS, true ) && preg_match( '/^(?:#[0-9a-fA-F]{3,8}|var\((--fp9-[a-z0-9-]{1,30})\))$/D', $value, $m ) ) {
+				// A reference to a palette variable Bricks does not hold would leave the button without a colour: the sheet's own value stays.
+				if ( empty( $m[1] ) || false !== strpos( self::palette(), $m[1] . ':' ) ) {
+					$css .= '--v2-' . $token . ':' . $value . ';';
+				}
 			}
 		}
 

@@ -114,12 +114,12 @@
 .v2-cols .v2-table--servers th:nth-child(3) { width: 32%; }
 
 /* buttons */
-.v2-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--v2-s2); min-height: var(--v2-control); padding: 0 var(--v2-s4); border: 1px solid var(--v2-accent); border-radius: var(--v2-radius); background: var(--v2-accent); color: var(--v2-on-accent); font: var(--v2-fw-medium) var(--v2-fs-body) var(--v2-font); text-decoration: none; cursor: pointer; transition: background var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease), color var(--v2-fast) var(--v2-ease); }
-.v2-btn:hover { color: var(--v2-on-accent); background: var(--v2-accent-hover); border-color: var(--v2-accent-hover); }
-.v2-btn.is-secondary { background: none; border-color: var(--v2-line); color: var(--v2-text); }
-.v2-btn.is-secondary:hover { border-color: var(--v2-accent); background: var(--v2-raised); color: var(--v2-text); }
-.v2-btn.is-danger { background: none; border-color: color-mix(in srgb, var(--v2-tone-bad) 60%, transparent); color: var(--v2-tone-bad); }
-.v2-btn.is-danger:hover { background: var(--v2-tint-bad); border-color: var(--v2-tone-bad); color: var(--v2-tone-bad); }
+.v2-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--v2-s2); min-height: var(--v2-control); padding: 0 var(--v2-s4); border: 1px solid var(--v2-btn-bg); border-radius: var(--v2-radius); background: var(--v2-btn-bg); color: var(--v2-btn-text); font: var(--v2-fw-medium) var(--v2-fs-body) var(--v2-font); text-decoration: none; cursor: pointer; transition: background var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease), color var(--v2-fast) var(--v2-ease); }
+.v2-btn:hover { color: var(--v2-btn-text); background: var(--v2-btn-bg-hover); border-color: var(--v2-btn-bg-hover); }
+.v2-btn.is-secondary { background: none; border-color: var(--v2-btn2-line); color: var(--v2-btn2-text); }
+.v2-btn.is-secondary:hover { border-color: var(--v2-btn2-line-hover); background: var(--v2-raised); color: var(--v2-btn2-text); }
+.v2-btn.is-danger { background: none; border-color: color-mix(in srgb, var(--v2-btn-danger) 60%, transparent); color: var(--v2-btn-danger); }
+.v2-btn.is-danger:hover { background: color-mix(in srgb, var(--v2-btn-danger) 8%, transparent); border-color: var(--v2-btn-danger); color: var(--v2-btn-danger); }
 .v2-btn.is-small { min-height: var(--v2-control-small); padding: 0 var(--v2-s3); font-size: var(--v2-fs-small); }
 .v2-btn:disabled { opacity: .45; cursor: not-allowed; }
 .v2-btn[aria-busy="true"] { position: relative; cursor: progress; opacity: .7; }
@@ -199,10 +199,10 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-mono); }
 .bs-v2 .bs-dialog::backdrop { background: color-mix(in srgb, var(--v2-ground) 75%, transparent); }
 .bs-v2 .bs-dialog .bs-dialog__form { padding: var(--v2-s5); }
 .bs-v2 .bs-dialog .beltoft-services-vm__buttons { display: flex; flex-wrap: wrap; gap: var(--v2-s2); margin-top: var(--v2-s4); }
-.bs-v2 .bs-dialog .button { min-height: var(--v2-control); padding: 0 var(--v2-s4); border: 1px solid var(--v2-accent); border-radius: var(--v2-radius); background: var(--v2-accent); font: var(--v2-fw-medium) var(--v2-fs-body) var(--v2-font); }
-.bs-v2 .bs-dialog .button:hover { background: var(--v2-accent-hover); border-color: var(--v2-accent-hover); }
-.bs-v2 .bs-dialog .bs-dialog__no { background: none; border-color: var(--v2-line); }
-.bs-v2 .bs-dialog .bs-dialog__no:hover { background: var(--v2-raised-hover); border-color: var(--v2-accent); }
+.bs-v2 .bs-dialog .button { min-height: var(--v2-control); padding: 0 var(--v2-s4); border: 1px solid var(--v2-btn-bg); border-radius: var(--v2-radius); background: var(--v2-btn-bg); font: var(--v2-fw-medium) var(--v2-fs-body) var(--v2-font); }
+.bs-v2 .bs-dialog .button:hover { background: var(--v2-btn-bg-hover); border-color: var(--v2-btn-bg-hover); }
+.bs-v2 .bs-dialog .bs-dialog__no { background: none; border-color: var(--v2-btn2-line); }
+.bs-v2 .bs-dialog .bs-dialog__no:hover { background: var(--v2-raised); border-color: var(--v2-btn2-line-hover); }
 
 /* toast: the result of what you just did */
 .v2-toasts { position: fixed; right: var(--v2-s4); bottom: var(--v2-s4); z-index: 20; display: grid; gap: var(--v2-s2); width: min(var(--v2-toast-w), 100% - var(--v2-s6)); }

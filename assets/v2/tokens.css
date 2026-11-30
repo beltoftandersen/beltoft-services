@@ -106,6 +106,14 @@
 	/* controls */
 	--v2-control: var(--bs-btn-h);
 	--v2-control-small: var(--bs-btn-h-sm);
+	/* buttons: their own colours, so a button can be tuned without moving every line or the accent (each is a Bricks variable, v2-btn-*) */
+	--v2-btn-bg: var(--v2-accent);
+	--v2-btn-bg-hover: var(--v2-accent-hover);
+	--v2-btn-text: var(--v2-on-accent);
+	--v2-btn2-line: var(--v2-line);
+	--v2-btn2-line-hover: var(--v2-accent);
+	--v2-btn2-text: var(--v2-text);
+	--v2-btn-danger: var(--v2-tone-bad);
 	/* motion: two durations; none for people who ask for none */
 	--v2-fast: 120ms;
 	--v2-slow: 240ms;
