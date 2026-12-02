@@ -59,6 +59,50 @@ class ScriptSourcesTest extends TestCase {
 		$this->assertCount( $own, Shell::view_script_sources() );
 	}
 
+	public function test_a_file_that_names_its_area_is_not_on_every_page_but_listed_for_the_engine(): void {
+		add_filter(
+			'beltoft_services_v2_script_files',
+			fn( $f ) => array_merge(
+				(array) $f,
+				array(
+					array( 'file' => $this->dir . '/a.js', 'url' => 'https://example.org/wp-content/plugins/zz-v2-seam-test/a.js', 'segment' => 'zz-area' ),
+				)
+			)
+		);
+
+		$sources = Shell::view_script_sources();
+		$last    = end( $sources );
+		$html    = Shell::html( 'en' );
+
+		$this->assertSame( 'zz-area', $last['segment'] );
+		$this->assertStringNotContainsString( "zz-v2-seam-test/a.js?ver=" . $last['version'] . "' ", $html );
+		$this->assertSame( 0, preg_match( '#<script[^>]+src=[^>]*zz-v2-seam-test/a\.js#', $html ), 'No script tag: the engine loads it when the area is opened.' );
+		$this->assertSame( 1, preg_match( '#<script type="application/json" id="bs-v2-lazy">(.*?)</script>#s', $html, $m ) );
+		$this->assertSame( array( 'zz-area' => array( 'https://example.org/wp-content/plugins/zz-v2-seam-test/a.js?ver=' . $last['version'] ) ), json_decode( $m[1], true ) );
+	}
+
+	public function test_a_segment_that_is_not_a_plain_one_makes_the_file_an_ordinary_one(): void {
+		add_filter( 'beltoft_services_v2_script_files', fn( $f ) => array_merge( (array) $f, array( array( 'file' => $this->dir . '/a.js', 'url' => 'https://example.org/a.js', 'segment' => '../"x' ) ) ) );
+
+		$sources = Shell::view_script_sources();
+
+		$this->assertSame( '', end( $sources )['segment'] );
+	}
+
+	public function test_the_page_shows_lines_in_the_shape_of_its_address_until_the_view_is_drawn(): void {
+		$base   = Shell::html( 'en' );
+		$list   = Shell::html( 'en', 'servers' );
+		$deeper = Shell::html( 'en', 'servers/abc/network' );
+
+		$this->assertStringContainsString( 'v2-frame', $base );
+		$this->assertStringContainsString( 'v2-cols', $base, 'The overview: blocks side by side.' );
+		$this->assertStringNotContainsString( 'v2-header__back', $list );
+		$this->assertStringContainsString( 'v2-header__row', $list, 'A list: a title and its rows.' );
+		$this->assertStringContainsString( 'v2-header__back', $deeper, 'A deeper page: a back link and tabs.' );
+		$this->assertStringContainsString( 'v2-tabs__list', $deeper );
+		$this->assertStringNotContainsString( 'servers', strstr( $deeper, 'id="bs-v2-view"' ) ? substr( (string) strstr( $deeper, 'id="bs-v2-view"' ), 0, 1500 ) : '', 'Only lines: nothing of the address is in them.' );
+	}
+
 	public function test_the_same_file_is_listed_once(): void {
 		$own   = count( Shell::view_script_sources() );
 		$entry = array( 'file' => $this->dir . '/a.js', 'url' => 'https://example.org/a.js' );

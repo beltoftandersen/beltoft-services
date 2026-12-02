@@ -62,21 +62,22 @@ final class Shell {
 	 * files another plugin gives on the filter beltoft_services_v2_script_files, each as array( 'file' => absolute path, 'url' => address ).
 	 * Such a file is taken only when it is a readable .js file inside the plugins folder and its address is a plain http(s) one; its version
 	 * is its modification time and size, so a change of the file changes the build id like one of this plugin's own. The list must be the same
-	 * for every visitor: the page is shared.
+	 * for every visitor: the page is shared. An entry may name a 'segment' (the first part of the area's addresses): its files are then
+	 * not on every page but loaded by the engine when an address of that area is opened.
 	 *
-	 * @return array<int, array{url: string, version: string}> In load order.
+	 * @return array<int, array{url: string, version: string, segment: string}> In load order.
 	 */
 	public static function view_script_sources(): array {
 		$out = array();
 
 		foreach ( self::view_scripts() as $file ) {
-			$out[] = array( 'url' => plugins_url( $file, BELTOFT_SERVICES_FILE ), 'version' => Assets::version( $file ) );
+			$out[] = array( 'url' => plugins_url( $file, BELTOFT_SERVICES_FILE ), 'version' => Assets::version( $file ), 'segment' => '' );
 		}
 
 		/**
 		 * Script files of the v2 dashboard's views that live in another plugin, in load order after this plugin's own.
 		 *
-		 * @param array<int, array{file: string, url: string}> $files Files (absolute path and address).
+		 * @param array<int, array{file: string, url: string, segment?: string}> $files Files (absolute path, address, and the area they are loaded for).
 		 */
 		$more    = (array) apply_filters( 'beltoft_services_v2_script_files', array() );
 		$plugins = realpath( WP_PLUGIN_DIR );
@@ -90,8 +91,9 @@ final class Shell {
 				continue;
 			}
 
+			$segment       = is_string( $entry['segment'] ?? null ) && 1 === preg_match( '/^[a-z0-9-]{1,80}$/D', $entry['segment'] ) ? $entry['segment'] : '';
 			$seen[ $file ] = true;
-			$out[]         = array( 'url' => $url, 'version' => (string) filemtime( $file ) . '-' . (string) filesize( $file ) );
+			$out[]         = array( 'url' => $url, 'version' => (string) filemtime( $file ) . '-' . (string) filesize( $file ), 'segment' => $segment );
 		}
 
 		return $out;
@@ -225,7 +227,7 @@ final class Shell {
 			}
 
 			foreach ( self::view_script_sources() as $source ) {
-				$files .= $source['url'] . $source['version'];
+				$files .= $source['url'] . $source['version'] . $source['segment'];
 			}
 
 			$build = substr( md5( BELTOFT_SERVICES_VERSION . $files . self::palette() . self::design() ), 0, 10 );
@@ -340,8 +342,36 @@ final class Shell {
 		}
 
 		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- html() escapes every value it prints.
-		echo Lang::with( $match['lang'], static fn() => self::html( $match['lang'] ) );
+		echo Lang::with( $match['lang'], static fn() => self::html( $match['lang'], $match['route'] ) );
 		exit;
+	}
+
+	/**
+	 * The lines the page shows until the engine has drawn the view's own frame (ui.frame in ui.js draws the same shapes): a page with
+	 * a back link and tabs for a deeper address, a title and two blocks otherwise. Nothing about the visitor.
+	 *
+	 * @param int $depth Parts of the address below the base.
+	 */
+	private static function frame_html( int $depth ): string {
+		$bar  = static fn( string $size ): string => '<i class="v2-bar is-' . $size . '"></i>';
+		$rows = '<div class="v2-loading-rows">' . str_repeat( '<div class="v2-loading-row">' . $bar( 'long' ) . $bar( 'short' ) . $bar( 'mid' ) . '</div>', 3 ) . '</div>';
+		if ( 0 === $depth ) {
+			return '<div class="v2-page v2-frame" aria-hidden="true"><div class="v2-cols">' . str_repeat( '<section class="v2-section"><div class="v2-section__head">' . $bar( 'mid' ) . '</div>' . $rows . '</section>', 4 ) . '</div></div>';
+		}
+
+		$html = '<div class="v2-page v2-frame" aria-hidden="true"><header class="v2-header">';
+
+		if ( $depth > 1 ) {
+			$html .= '<p class="v2-header__back">' . $bar( 'short' ) . '</p>';
+		}
+
+		$html .= '<div class="v2-header__row"><div class="v2-header__id"><div class="v2-header__line">' . $bar( 'title' ) . '</div></div></div></header>';
+
+		if ( $depth > 1 ) {
+			$html .= '<div class="v2-tabs"><div class="v2-tabs__list">' . str_repeat( '<span class="v2-tabs__tab">' . $bar( 'short' ) . '</span>', 4 ) . '</div></div>';
+		}
+
+		return $html . str_repeat( '<section class="v2-section"><div class="v2-section__head">' . $bar( 'mid' ) . '</div>' . $rows . '</section>', $depth > 1 ? 2 : 1 ) . '</div>';
 	}
 
 	/**
@@ -349,7 +379,7 @@ final class Shell {
 	 *
 	 * @param string $code Language code.
 	 */
-	public static function html( string $code ): string {
+	public static function html( string $code, string $route = '' ): string {
 		$code    = Lang::code( $code );
 		$base    = Lang::base_url( $code );
 		$classic = Lang::classic_url( $code );
@@ -360,7 +390,17 @@ final class Shell {
 		// A second call in one request (a test, a preview) prints the same page again.
 		wp_styles()->done  = array_diff( wp_styles()->done, self::STYLES );
 		$scripts = array( self::SCRIPT . 'api', self::SCRIPT . 'ui' );
-		$files   = self::view_script_sources();
+		$files   = array();
+		$lazy    = array();
+
+		// The files of an area that named its segment are loaded by the engine when the area is opened; the others are on every page.
+		foreach ( self::view_script_sources() as $source ) {
+			if ( '' === $source['segment'] ) {
+				$files[] = $source;
+			} else {
+				$lazy[ $source['segment'] ][] = add_query_arg( 'ver', rawurlencode( $source['version'] ), $source['url'] );
+			}
+		}
 
 		foreach ( $files as $i => $file ) {
 			$scripts[] = self::SCRIPT . 'view-' . $i;
@@ -437,11 +477,12 @@ final class Shell {
 	<main class="bs-v2__main woocommerce-MyAccount-content" id="bs-v2-main" tabindex="-1" aria-live="polite" aria-busy="true">
 		<h1 class="bs-v2__title" id="bs-v2-title" tabindex="-1"></h1>
 		<div id="bs-v2-view">
-			<div class="bs-v2__skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
+			<?php echo self::frame_html( '' === $route ? 0 : count( explode( '/', $route ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup, no value. ?>
 		</div>
 		<noscript><p><?php esc_html_e( 'This page needs JavaScript.', 'beltoft-services' ); ?> <a href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a></p></noscript>
 	</main>
 </div>
+<script type="application/json" id="bs-v2-lazy"><?php echo wp_json_encode( (object) $lazy, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON in a script block. ?></script>
 <script type="application/json" id="bs-v2-strings"><?php echo wp_json_encode( $strings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON in a script block. ?></script>
 <?php wp_print_scripts( $scripts ); ?>
 </body>

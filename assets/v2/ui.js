@@ -416,6 +416,71 @@
 		return el;
 	}
 
+	// -- the frame of a page that is still being read ---------------------------------------------------------------
+
+	/* A grey line where a value will stand: size short, mid, long, title or button. */
+	function bar( size ) {
+		return h( 'i', { class: 'v2-bar is-' + ( size || 'mid' ), 'aria-hidden': 'true' } );
+	}
+
+	/* Lines of a list or a card that is being read. */
+	function loadingRows( n ) {
+		var el = h( 'div', { class: 'v2-loading-rows', 'aria-hidden': 'true' } );
+		var i;
+		for ( i = 0; i < ( n || 3 ); i += 1 ) {
+			el.appendChild( h( 'div', { class: 'v2-loading-row' }, [ bar( 'long' ), bar( 'short' ), bar( 'mid' ) ] ) );
+		}
+		return el;
+	}
+
+	/* A page while its data is read: what is known is drawn for real (the back link, the title, the tabs, the titles of the sections),
+	 * a grey line stands where the data comes. o: back { href, label, v2 } or true for a line; title (text) or nothing for a line;
+	 * status and meta as in pageHeader; tabs { label, list, active, onSelect } or a number of lines; sections: a list of titles (a title
+	 * that is not known is null) or body (a node) for a page that draws its own; head: false for a page without a header; cols: true
+	 * for sections side by side (the overview). */
+	function frame( o ) {
+		var wrap = h( 'div', { class: 'v2-page v2-frame' } );
+		var head = pageHeader( {
+			back: o.back && true !== o.back ? o.back : null,
+			title: o.title || '',
+			titleNode: o.title ? null : bar( 'title' ),
+			status: o.status || null,
+			meta: o.meta || null
+		} );
+		var tabs;
+		var i;
+		var into = o.cols ? h( 'div', { class: 'v2-cols' } ) : wrap;
+		if ( true === o.back ) {
+			head.insertBefore( h( 'p', { class: 'v2-header__back' }, [ bar( 'short' ) ] ), head.firstChild );
+		}
+		if ( false !== o.head ) {
+			wrap.appendChild( head );
+		}
+		if ( o.tabs && 'number' === typeof o.tabs ) {
+			tabs = h( 'div', { class: 'v2-tabs' }, [ h( 'div', { class: 'v2-tabs__list', 'aria-hidden': 'true' } ) ] );
+			for ( i = 0; i < o.tabs; i += 1 ) {
+				tabs.firstChild.appendChild( h( 'span', { class: 'v2-tabs__tab' }, [ bar( 'short' ) ] ) );
+			}
+			wrap.appendChild( tabs );
+		} else if ( o.tabs ) {
+			wrap.appendChild( tabBar( o.tabs.label || '', o.tabs.list, o.tabs.active, o.tabs.onSelect || function () {} ) );
+		}
+		if ( o.body ) {
+			wrap.appendChild( o.body );
+		}
+		( o.sections || [] ).forEach( function ( title ) {
+			var block = section( title || '', loadingRows( 3 ) );
+			if ( ! title ) {
+				block.insertBefore( h( 'div', { class: 'v2-section__head' }, [ bar( 'mid' ) ] ), block.firstChild );
+			}
+			into.appendChild( block );
+		} );
+		if ( into !== wrap ) {
+			wrap.appendChild( into );
+		}
+		return wrap;
+	}
+
 	// -- sections and fields ------------------------------------------------------------------------------------
 
 	/* A titled block of a pane. */
@@ -877,6 +942,9 @@
 		notice: notice,
 		empty: empty,
 		skeleton: skeleton,
+		bar: bar,
+		loadingRows: loadingRows,
+		frame: frame,
 		section: section,
 		field: field,
 		control: control,

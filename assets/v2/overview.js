@@ -145,6 +145,21 @@
 		title: function ( body, words ) {
 			return words.overview;
 		},
-		render: render
+		render: render,
+		// The headings of the blocks are the same from visit to visit: they stand at once, lines where the rows come.
+		frame: function ( route, ctx, known ) {
+			var d = known( 'overview' );
+			var titles = d
+				? ( d.blocks || [] )
+						.filter( function ( b ) {
+							return ui.parts[ 'overview.' + b.key ];
+						} )
+						.concat( d.sections || [] )
+						.map( function ( x ) {
+							return x.heading || null;
+						} )
+				: [ null, null, null, null ];
+			return ui.frame( { head: false, cols: true, sections: titles } );
+		}
 	} );
 } )();

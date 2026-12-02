@@ -1098,6 +1098,55 @@
 		return true;
 	}
 
+	/* The page while it is read: the list with its heading and columns, a server with the back link and the tabs of the last server seen. */
+	function frame( route, ctx, known ) {
+		var parts = route.split( '/' );
+		var shell = ctx.shell;
+		var d = known( 'server' );
+		function cell( size ) {
+			return function () {
+				return ui.bar( size );
+			};
+		}
+		if ( parts.length < 2 ) {
+			return ui.frame( {
+				title: shell.servers,
+				body: ui.table( {
+					label: shell.servers,
+					cls: 'v2-table--servers',
+					columns: [
+						{ label: shell.server, width: 'wide', node: cell( 'long' ) },
+						{ label: shell.state, node: cell( 'short' ) },
+						{ label: shell.usage, node: cell( 'mid' ) },
+						{ label: null, sr: shell.renews, width: 'narrow', node: cell( 'short' ) }
+					],
+					rows: [ {}, {}, {} ]
+				} )
+			} );
+		}
+		return ui.frame( {
+			back: { href: ctx.routeUrl( 'servers' ), label: shell.back, v2: true },
+			tabs:
+				d && d.tabs && d.t
+					? {
+							label: d.t.sections,
+							list: d.tabs.map( function ( x ) {
+								return {
+									slug: x.slug,
+									title: x.title,
+									href: ctx.routeUrl( 'servers/' + parts[ 1 ] + ( 'overview' === x.slug ? '' : '/' + x.slug ) )
+								};
+							} ),
+							active: tabOf( route ),
+							onSelect: function ( to ) {
+								ctx.navigate( 'servers/' + parts[ 1 ] + ( 'overview' === to ? '' : '/' + to ), true );
+							}
+					  }
+					: 4,
+			sections: [ null, null ]
+		} );
+	}
+
 	ui.view( {
 		segment: 'servers',
 		names: [ 'servers', 'server' ],
@@ -1110,7 +1159,8 @@
 			return 'server' === body.name ? renderServer( body, ctx, tabOf( route ) ) : renderList( body, ctx );
 		},
 		partial: partial,
-		wait: wait
+		wait: wait,
+		frame: frame
 	} );
 
 	// The server rows of the overview: the same table as the server list.

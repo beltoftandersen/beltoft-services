@@ -152,6 +152,18 @@
 @keyframes v2-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .v2-skeleton i { animation: none; } }
 
+/* the frame of a page that is being read: a grey line where a value comes; what is known is drawn for real */
+.v2-bar { display: inline-block; width: 9em; max-width: 100%; height: .7em; border-radius: var(--v2-radius); vertical-align: middle; background: linear-gradient(90deg, var(--v2-box-bg) 0%, var(--v2-box-bg-hover) 50%, var(--v2-box-bg) 100%); background-size: 200% 100%; animation: v2-shimmer 1.4s ease-in-out infinite; }
+.v2-bar.is-short { width: 5em; }
+.v2-bar.is-long { width: 16em; }
+.v2-bar.is-title { width: 12em; height: 1.1em; }
+.v2-bar.is-button { width: 7em; height: var(--v2-button-height-small); }
+.v2-loading-row { display: flex; align-items: center; justify-content: space-between; gap: var(--v2-space-4); padding: var(--v2-space-3) 0; border-bottom: 1px solid var(--v2-divider); min-height: 1.5em; }
+.v2-loading-row .v2-bar { flex: 0 1 auto; }
+.v2-frame .v2-tabs__tab { cursor: default; }
+@media (max-width: 640px) { .v2-loading-row .v2-bar.is-mid { display: none; } }
+@media (prefers-reduced-motion: reduce) { .v2-bar { animation: none; } }
+
 /* fields and choices */
 .v2-field { display: grid; gap: var(--v2-space-1); margin: 0 0 var(--v2-space-4); }
 .v2-label { color: var(--v2-text-soft); font-size: var(--v2-text-size-small); font-weight: var(--v2-weight-medium); }

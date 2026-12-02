@@ -106,7 +106,10 @@
 	 *   title      function ( body, words ) -> the page title;
 	 *   render     function ( body, ctx, route ) -> node;
 	 *   partial    optional: function ( body, ctx, view ) -> true when it drew only a part itself (a pane the customer is working in);
-	 *   wait       optional: function ( body, route ) -> milliseconds until the view is read again by itself, 0 for never.
+	 *   wait       optional: function ( body, route ) -> milliseconds until the view is read again by itself, 0 for never;
+	 *   frame      optional: function ( route, ctx, known, onScreen ) -> the page while its data is read (ui.frame): what is known is drawn
+	 *              for real. known( name ) gives the cached part (data, never live) of the last answer of that name, or null; onScreen is
+	 *              the answer the customer is looking at now, or null.
 	 * This file knows no view by name. */
 	function viewFor( route ) {
 		var first = route.split( '/' )[ 0 ];
@@ -132,6 +135,102 @@
 	function dataRoute( route ) {
 		var def = viewFor( route );
 		return def && def.dataRoute ? def.dataRoute( route ) : route;
+	}
+
+	// -- what is known before the data comes ------------------------------------------------------------------------
+
+	/* The cached part of the last answer of each name (words, tab list: never the live part), kept for this tab's session: a view draws
+	 * the frame of a page it has not read yet from it. */
+	var kinds = {};
+
+	function known( name ) {
+		var raw;
+		if ( ! kinds[ name ] ) {
+			try {
+				raw = sessionStorage.getItem( storeKey( '~kind:' + name ) );
+				kinds[ name ] = raw ? JSON.parse( raw ) : null;
+			} catch ( e ) {
+				kinds[ name ] = null;
+			}
+		}
+		return kinds[ name ] || null;
+	}
+
+	function keepKind( body ) {
+		if ( ! body || ! body.name || ! body.data ) {
+			return;
+		}
+		kinds[ body.name ] = body.data;
+		try {
+			sessionStorage.setItem( storeKey( '~kind:' + body.name ), JSON.stringify( body.data ) );
+		} catch ( e ) {
+			/* storage may be off */
+		}
+	}
+
+	/* The scripts of an area that are loaded when one of its addresses is opened (the page lists them by the first part of the address):
+	 * they run in the order given. Resolves when they are in, also when one failed (the view is then simply not there). */
+	var lazy = {};
+	var lazyDone = {};
+
+	try {
+		lazy = JSON.parse( doc.getElementById( 'bs-v2-lazy' ).textContent ) || {};
+	} catch ( e ) {
+		lazy = {};
+	}
+
+	function ensure( route ) {
+		var first = route.split( '/' )[ 0 ];
+		var list = Object.prototype.hasOwnProperty.call( lazy, first ) && Array.isArray( lazy[ first ] ) ? lazy[ first ] : [];
+		if ( ! list.length ) {
+			return null;
+		}
+		if ( ! lazyDone[ first ] ) {
+			lazyDone[ first ] = new Promise( function ( resolve ) {
+				var left = list.length;
+				function one() {
+					left -= 1;
+					if ( left <= 0 ) {
+						resolve();
+					}
+				}
+				list.forEach( function ( src ) {
+					var el = doc.createElement( 'script' );
+					el.src = src;
+					el.async = false;
+					el.onload = one;
+					el.onerror = one;
+					doc.head.appendChild( el );
+				} );
+			} ).then( function () {
+				lazyDone[ first ] = true;
+			} );
+		}
+		return true === lazyDone[ first ] ? null : lazyDone[ first ];
+	}
+
+	/* The page while its data is read: the view's own frame, else lines in the shape of the address (a list, or a page with tabs). */
+	function drawLoading( route ) {
+		var def = viewFor( route );
+		var parts = route ? route.split( '/' ) : [];
+		var on = current && viewFor( current ) === def ? memory[ dataRoute( current ) ] || null : null;
+		var node = null;
+		try {
+			node = def && def.frame ? def.frame( route, ctx(), known, on ) : null;
+		} catch ( e ) {
+			node = null;
+		}
+		clear( view );
+		view.appendChild(
+			node ||
+				ui.frame(
+					parts.length > 1
+						? { back: true, tabs: 4, sections: [ null, null ] }
+						: parts.length
+						? { sections: [ null ] }
+						: { head: false, cols: true, sections: [ null, null, null, null ] }
+				)
+		);
 	}
 
 	// What the views get from the page: how to call the routes, link, reload and switch.
@@ -194,6 +293,7 @@
 	}
 
 	var pollTimer = 0;
+	var loadTimer = 0;
 
 	function paint( route, body, source, started, focus ) {
 		var def = viewOf( body, route );
@@ -201,6 +301,7 @@
 		var again;
 
 		window.clearTimeout( pollTimer );
+		window.clearTimeout( loadTimer );
 		if ( ! def ) {
 			fail( route );
 			return;
@@ -254,6 +355,7 @@
 	}
 
 	function fail( route ) {
+		window.clearTimeout( loadTimer );
 		clear( view );
 		view.appendChild(
 			h( 'div', { class: 'bs-v2__error', role: 'alert' }, [
@@ -325,6 +427,7 @@
 		body.at = Date.now();
 		memory[ dataRoute( route ) ] = body;
 		storeSet( dataRoute( route ), body );
+		keepKind( body );
 	}
 
 	function same( a, b ) {
@@ -365,6 +468,23 @@
 	}
 
 	function go( route, push ) {
+		var wait = ensure( route );
+		if ( wait ) {
+			// The scripts of this area are not on the page yet: the address and the menu change at once, the frame stands until they are in.
+			if ( push ) {
+				history.pushState( { route: route }, '', routeUrl( route ) );
+			}
+			markMenu( route );
+			main.setAttribute( 'aria-busy', 'true' );
+			drawLoading( route );
+			return wait.then( function () {
+				return currentRoute() === route ? went( route, false ) : undefined;
+			} );
+		}
+		return went( route, push );
+	}
+
+	function went( route, push ) {
 		var started = now();
 		var key = dataRoute( route );
 		var cached = memory[ key ];
@@ -381,9 +501,15 @@
 				return Promise.resolve();
 			}
 		} else {
+			// An answer that comes at once is drawn at once; only a wait the customer would notice shows the frame of the page.
 			main.setAttribute( 'aria-busy', 'true' );
-			clear( view );
-			view.appendChild( ui.skeleton( 3 ) );
+			markMenu( route );
+			window.clearTimeout( loadTimer );
+			loadTimer = window.setTimeout( function () {
+				if ( currentRoute() === route && 'true' === main.getAttribute( 'aria-busy' ) ) {
+					drawLoading( route );
+				}
+			}, 120 );
 		}
 
 		return fetchView( key )
@@ -417,6 +543,16 @@
 	// -- start ----------------------------------------------------------------------------------------------------
 
 	function start() {
+		var wait = ensure( currentRoute() );
+		if ( wait ) {
+			markMenu( currentRoute() );
+			wait.then( boot );
+		} else {
+			boot();
+		}
+	}
+
+	function boot() {
 		var route = currentRoute();
 		var stored = storeGet( dataRoute( route ) );
 		var bootStarted = now();
@@ -429,6 +565,9 @@
 			memory[ dataRoute( route ) ] = stored.payload;
 			paint( route, stored.payload, 'stored', bootStarted, false );
 			timings.stored_paint = Math.round( now() );
+		} else {
+			markMenu( route );
+			drawLoading( route );
 		}
 
 		window
