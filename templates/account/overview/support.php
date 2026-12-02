@@ -8,7 +8,7 @@
  *
  * @var bool   $active  Whether the customer has priority support.
  * @var string $promise What it promises, in one sentence.
- * @var string $price   The price as WooCommerce prints it, markup ('' when active).
+ * @var string $price   The price as plain text, such as "49 kr. per month including VAT" ('' when active).
  * @var string $url     The link that puts it in the checkout ('' when active).
  */
 

@@ -68,6 +68,22 @@ final class Subscriptions {
 	}
 
 	/**
+	 * The billing period of a product as the site writes it ("month", "year", "3 months"), '' when it is no subscription product.
+	 * Price texts take their period from here, so a product billed per year never reads "per month".
+	 *
+	 * @param \WC_Product|null $product Product.
+	 */
+	public static function product_period( ?\WC_Product $product ): string {
+		if ( null === $product || ! function_exists( 'wcs_get_subscription_period_strings' ) || ! class_exists( '\\WC_Subscriptions_Product' ) || ! \WC_Subscriptions_Product::is_subscription( $product ) ) {
+			return '';
+		}
+
+		$period = (string) \WC_Subscriptions_Product::get_period( $product );
+
+		return '' === $period ? '' : (string) wcs_get_subscription_period_strings( max( 1, (int) \WC_Subscriptions_Product::get_interval( $product ) ), $period );
+	}
+
+	/**
 	 * The price, period and VAT of a subscription for the customer.
 	 *
 	 * @param \WC_Subscription $s Subscription.

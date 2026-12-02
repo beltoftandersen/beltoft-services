@@ -32,8 +32,10 @@ final class Health {
 	public static function infrastructure_zones(): array {
 		$raw = Settings::get( 'domain_infrastructure_zones' );
 		$raw = is_string( $raw ) ? $raw : '';
-		$zones = array_map( static fn( $zone ) => strtolower( trim( $zone, " .\t\r\n" ) ), explode( ',', $raw ) );
-		return array_values( array_filter( $zones ) );
+		/** A feature's own zones (the hosting preview zone), so the owner does not list them a second time. */
+		$zones = (array) apply_filters( 'beltoft_services_infrastructure_zones', explode( ',', $raw ) );
+		$zones = array_map( static fn( $zone ) => is_string( $zone ) ? strtolower( trim( $zone, " .\t\r\n" ) ) : '', $zones );
+		return array_values( array_unique( array_filter( $zones ) ) );
 	}
 
 	/** @return string[]|\WP_Error DNS problems found in the primary and configured secondaries. */
@@ -67,11 +69,20 @@ final class Health {
 			$serial = DnsQuery::zone_serial( $zone );
 			if ( null === $serial ) { $issues[] = $name . ': primary SOA serial unavailable'; continue; }
 			$mismatch = false;
+			$missing  = false;
+			// One lost answer is no problem yet: it is reported when the run after it fails too.
+			$missed_before = (bool) $r->get( 'dns_soa_missing_since' );
 			foreach ( array_slice( $nameservers, 1 ) as $secondary ) {
 				$other = DnsQuery::read( $secondary, $name, 6 );
-				if ( is_wp_error( $other ) ) { $issues[] = $name . ': missing SOA at ' . $secondary; continue; }
+				if ( is_wp_error( $other ) ) {
+					$missing = true;
+					if ( $missed_before ) { $issues[] = $name . ': missing SOA at ' . $secondary; }
+					continue;
+				}
 				if ( $other !== $serial ) { $mismatch = true; }
 			}
+			if ( $missing && ! $missed_before ) { $r->set( array( 'dns_soa_missing_since' => time() ) ); }
+			elseif ( ! $missing && $missed_before ) { $r->set( array( 'dns_soa_missing_since' => null ) ); }
 			if ( $mismatch ) {
 				$since = (int) $r->get( 'dns_mismatch_since' );
 				if ( ! $since ) { $r->set( array( 'dns_mismatch_since' => time() ) ); }

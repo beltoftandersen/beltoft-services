@@ -157,6 +157,18 @@ final class DnsWatchJobs {
 	}
 
 	/**
+	 * The second read of a loss that has just begun: at the end of its own wait, also when an older confirm job is queued for later (after
+	 * many failed lookups the next one is an hour away). That job is moved forward; one that runs sooner stays and queues itself again.
+	 *
+	 * @param DnsWatchFeature $feature Feature.
+	 * @param int             $id      Resource id.
+	 * @param int             $delay   Seconds from now.
+	 */
+	public static function confirm_new_loss( DnsWatchFeature $feature, int $id, int $delay ): void {
+		Jobs::schedule_no_later( time() + $delay, $feature->hook( 'confirm' ), array( $id ) );
+	}
+
+	/**
 	 * The watchdog's list: every service still waiting for records, that a look would work on, should have a read queued. A deleted or
 	 * ended service (the feature's active()) and one that is not ready for a look (before_look()) is left out, so the watchdog never
 	 * queues a look that does nothing.

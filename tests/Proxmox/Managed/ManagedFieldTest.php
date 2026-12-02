@@ -141,4 +141,25 @@ class ManagedFieldTest extends BackupTestCase {
 		$this->assertSame( (int) $license['id'], (int) Resource::find( $managed->id() )->get( 'server_license' ), 'The link is kept, so the server page finds it.' );
 		$this->assertCount( 1, ManagedMeta::for_server( Resource::find( $server->id() ) ) );
 	}
+
+	public function test_the_box_and_the_helper_name_the_period_the_product_is_billed_in(): void {
+		$product = $this->product();
+		$this->server_in_cart();
+		$this->assertStringContainsString( 'per month', $this->html() );
+		$this->assertSame( 'month', \BeltoftServices\Billing\Subscriptions::product_period( $product ) );
+
+		$product->update_meta_data( '_subscription_period', 'year' );
+		$product->save();
+		AddonCart::reset_products();
+		$html = $this->html();
+		$this->assertStringContainsString( 'per year', $html );
+		$this->assertStringNotContainsString( 'per month', $html );
+
+		$product->update_meta_data( '_subscription_period_interval', '3' );
+		$product->update_meta_data( '_subscription_period', 'month' );
+		$product->save();
+		$this->assertSame( '3 months', \BeltoftServices\Billing\Subscriptions::product_period( wc_get_product( $product->get_id() ) ) );
+		$this->assertSame( '', \BeltoftServices\Billing\Subscriptions::product_period( new \WC_Product_Simple() ) );
+		$this->assertSame( '', \BeltoftServices\Billing\Subscriptions::product_period( null ) );
+	}
 }

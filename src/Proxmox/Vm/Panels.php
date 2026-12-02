@@ -294,8 +294,8 @@ final class Panels {
 		}
 
 		$product = \BeltoftServices\Proxmox\Managed\ManagedCart::product();
-		// The price the way the site writes it ("299 kr. per month"): the picker's one helper.
-		$period = function_exists( 'wcs_get_subscription_period_strings' ) ? (string) wcs_get_subscription_period_strings( 1, 'month' ) : 'month';
+		// The price the way the site writes it ("299 kr. per month"): the picker's one helper, with the period the product is billed in.
+		$period = \BeltoftServices\Billing\Subscriptions::product_period( $product );
 		$price  = null === $product ? '' : (string) \BeltoftServices\Currency::with_resource( $r, static fn() => ServerPicker::price_text( (float) wc_get_price_excluding_tax( $product ), $period, $product ), '' );
 
 		return array( 'active' => false, 'add_url' => $url, 'add_price' => $price );

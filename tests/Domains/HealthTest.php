@@ -54,4 +54,44 @@ class HealthTest extends TestCase {
 		add_filter( 'beltoft_services_dns_query', static fn( $value, $server, $name, $type ) => 'mismatch-example.net' === $name && 6 === $type ? 2 : $value, 10, 4 );
 		$this->assertContains( 'mismatch-example.net: SOA serial mismatch for over 15 minutes', Health::dns_check() );
 	}
+
+	public function test_dns_check_skips_a_zone_a_feature_names_as_its_own(): void {
+		$this->settings( array( 'domain_nameservers' => 'ns1.example.net,ns2.example.net' ) );
+		$dns = new FakeDns();
+		$dns->create_zone( 'sites.example.net', array( 'ns1.example.net', 'ns2.example.net' ) );
+		$dns->create_zone( 'stray-example.net', array( 'ns1.example.net', 'ns2.example.net' ) );
+		add_filter( 'beltoft_services_domains_dns', static fn() => $dns );
+		add_filter( 'beltoft_services_infrastructure_zones', static fn( $zones ) => array_merge( $zones, array( 'Sites.Example.net.', '' ) ) );
+		$this->assertSame( array( 'sites.example.net' ), Health::infrastructure_zones() );
+		$this->assertSame( array( 'stray-example.net: orphan zone' ), Health::dns_check() );
+	}
+
+	public function test_dns_check_reports_a_missing_soa_only_when_the_next_run_fails_too(): void {
+		$this->settings( array( 'domain_nameservers' => 'ns1.example.net,ns2.example.net' ) );
+		$dns = new FakeDns();
+		$dns->create_zone( 'silent-example.net', array( 'ns1.example.net', 'ns2.example.net' ) );
+		add_filter( 'beltoft_services_domains_dns', static fn() => $dns );
+		$product = $this->service_product( 'domain' );
+		$license = $this->service_license( $product, array( 'fire' => false ) );
+		$r = Resource::create( $license, new DomainDriver(), array(), array( 'state' => 'ready', 'domain' => 'silent-example.net', 'zone_claimed' => true ) );
+		$this->assertInstanceOf( Resource::class, $r );
+		$serial = \BeltoftServices\Domains\DnsQuery::zone_serial( $dns->zone( 'silent-example.net' ) );
+		$answer = new \WP_Error( 'timeout', 'no answer' );
+		add_filter(
+			'beltoft_services_dns_query',
+			static function ( $value, $server, $name, $type ) use ( &$answer ) {
+				return 'silent-example.net' === $name && 6 === $type ? $answer : $value;
+			},
+			10,
+			4
+		);
+		$line = 'silent-example.net: missing SOA at ns2.example.net';
+		$this->assertNotContains( $line, Health::dns_check(), 'one lost answer is not mailed' );
+		$this->assertContains( $line, Health::dns_check(), 'the second failure in a row is' );
+		$answer = $serial;
+		$this->assertNotContains( $line, Health::dns_check() );
+		$this->assertEmpty( Resource::find( $r->id() )->get( 'dns_soa_missing_since' ) );
+		$answer = new \WP_Error( 'timeout', 'no answer' );
+		$this->assertNotContains( $line, Health::dns_check(), 'after a good answer the count starts again' );
+	}
 }

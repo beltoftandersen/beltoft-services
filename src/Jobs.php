@@ -375,6 +375,46 @@ final class Jobs {
 	}
 
 	/**
+	 * Schedules a single plugin action for a time, and moves a pending one that would run later forward to that time. A pending one that
+	 * runs sooner is left as it is. For a job that must not wait for an older, far-off copy of itself.
+	 *
+	 * @param int               $timestamp When to run at the latest (unix time).
+	 * @param string            $hook      Action hook.
+	 * @param array<int, mixed> $args      Action arguments.
+	 */
+	public static function schedule_no_later( int $timestamp, string $hook, array $args = array() ): void {
+		if ( ! function_exists( 'as_schedule_single_action' ) || ! function_exists( 'as_get_scheduled_actions' ) ) {
+			return;
+		}
+
+		$pending = as_get_scheduled_actions(
+			array(
+				'hook'     => $hook,
+				'args'     => $args,
+				'group'    => self::GROUP,
+				'status'   => \ActionScheduler_Store::STATUS_PENDING,
+				'per_page' => 1,
+				'orderby'  => 'date',
+				'order'    => 'ASC',
+			)
+		);
+
+		foreach ( $pending as $action ) {
+			$date = $action->get_schedule()->get_date();
+
+			if ( $date && $date->getTimestamp() <= $timestamp ) {
+				return;
+			}
+		}
+
+		if ( $pending ) {
+			as_unschedule_all_actions( $hook, $args, self::GROUP );
+		}
+
+		as_schedule_single_action( $timestamp, $hook, $args, self::GROUP );
+	}
+
+	/**
 	 * Schedules a recurring plugin action (call it from a callback registered with recurring(), not on every request), unless one is scheduled already (a running one counts, so a sweep that is
 	 * running now is not scheduled a second time).
 	 *

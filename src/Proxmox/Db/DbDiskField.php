@@ -113,7 +113,7 @@ final class DbDiskField {
 			return sprintf( __( '+%1$d GB, %2$s', 'beltoft-services' ), $extra, $usage );
 		}
 
-		/* translators: 1: extra storage in GB, 2: price difference such as +€4.00 / month */
+		/* translators: 1: extra storage in GB, 2: price difference such as +€4.00 per month */
 		return sprintf( __( '+%1$d GB (%2$s)', 'beltoft-services' ), $extra, DbDisk::price_label( $base, $step ) );
 	}
 
@@ -143,7 +143,7 @@ final class DbDiskField {
 			if ( 0 === $extra ) {
 				$label = __( 'No extra storage', 'beltoft-services' );
 			} else {
-				/* translators: 1: extra storage in GB, 2: price difference such as +€4.00 / month */
+				/* translators: 1: extra storage in GB, 2: price difference such as +€4.00 per month */
 				$label = null === $base ? sprintf( __( '+%d GB', 'beltoft-services' ), $extra ) : self::step_label( $extra, $base, $step );
 			}
 

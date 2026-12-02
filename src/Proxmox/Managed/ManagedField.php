@@ -69,8 +69,13 @@ final class ManagedField {
 			$help  = __( 'We install operating system updates, act on the server\'s alerts and check that the backups run. Help with your own software is billed per started 15 minutes.', 'beltoft-services' );
 		}
 
-		/* translators: %s: the monthly price, such as 299 kr. */
-		$label = sprintf( __( 'Managed, %s per month', 'beltoft-services' ), $price );
+		$period = \BeltoftServices\Billing\Subscriptions::product_period( $product );
+		/* translators: %s: the price, such as 299 kr. */
+		$label = sprintf( __( 'Managed, %s', 'beltoft-services' ), $price );
+		if ( '' !== $period ) {
+			/* translators: 1: the price, such as 299 kr., 2: the period it is billed in, such as month */
+			$label = sprintf( __( 'Managed, %1$s per %2$s', 'beltoft-services' ), $price, $period );
+		}
 
 		$html = CheckBox::html( 'beltoft_services_managed', self::AJAX, self::NONCE, self::chosen() > 0, $label, $help );
 
