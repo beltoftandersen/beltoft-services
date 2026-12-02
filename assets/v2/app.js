@@ -27,6 +27,7 @@
 	var baseTitle = doc.title;
 	var state = { nonce: '', n: '', data: '', user: 0, usage: null, logout: '', holder: null };
 	var memory = {};
+	var kinds = {};
 	var current = null;
 	var timings = { navigations: [] };
 	var STORE_AGE = 5 * 60 * 1000;
@@ -95,6 +96,7 @@
 			/* ignore */
 		}
 		memory = {};
+		kinds = {};
 	}
 
 	// -- views --------------------------------------------------------------------------------------------------
@@ -140,8 +142,7 @@
 	// -- what is known before the data comes ------------------------------------------------------------------------
 
 	/* The cached part of the last answer of each name (words, tab list: never the live part), kept for this tab's session: a view draws
-	 * the frame of a page it has not read yet from it. */
-	var kinds = {};
+	 * the frame of a page it has not read yet from it. Forgotten with the rest at logout and when another customer is here (storeClear). */
 
 	function known( name ) {
 		var raw;
