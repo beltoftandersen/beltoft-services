@@ -1099,10 +1099,12 @@
 	}
 
 	/* The page while it is read: the list with its heading and columns, a server with the back link and the tabs of the last server seen. */
-	function frame( route, ctx, known ) {
+	function frame( route, ctx, known, on ) {
 		var parts = route.split( '/' );
 		var shell = ctx.shell;
 		var d = known( 'server' );
+		// Opened from the list: the row that was clicked already says the server's name.
+		var row = logic.rowOf( on, parts.slice( 0, 2 ).join( '/' ) );
 		function cell( size ) {
 			return function () {
 				return ui.bar( size );
@@ -1126,6 +1128,7 @@
 		}
 		return ui.frame( {
 			back: { href: ctx.routeUrl( 'servers' ), label: shell.back, v2: true },
+			title: row ? row.name : '',
 			tabs:
 				d && d.tabs && d.t
 					? {

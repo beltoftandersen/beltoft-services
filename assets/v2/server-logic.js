@@ -58,6 +58,18 @@
 		return parts.length > 2 ? parts[ 2 ] : 'overview';
 	}
 
+	/* The row of the list on screen that leads to the route (a server opened from the list is named before its data has come), or null. */
+	function rowOf( body, route ) {
+		var rows = body && 'servers' === body.name && body.data && Array.isArray( body.data.rows ) ? body.data.rows : [];
+		var found = null;
+		rows.forEach( function ( row ) {
+			if ( row && row.route === route && 'string' === typeof row.name ) {
+				found = row;
+			}
+		} );
+		return found;
+	}
+
 	function dataRoute( route ) {
 		return route.split( '/' ).slice( 0, 2 ).join( '/' );
 	}
@@ -108,6 +120,7 @@
 		problem: problem,
 		outcome: outcome,
 		tabOf: tabOf,
+		rowOf: rowOf,
 		dataRoute: dataRoute,
 		wait: wait,
 		systemFor: systemFor,

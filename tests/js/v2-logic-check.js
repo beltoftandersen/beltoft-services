@@ -76,6 +76,9 @@ same( server.outcome( { ok: true, text: '' }, { jobWords: true }, words ), { ton
 // -- server: routes and refresh -------------------------------------------------------------------------------
 same( server.tabOf( 'servers/web-1' ), 'overview', 'no tab is the overview' );
 same( server.tabOf( 'servers/web-1/firewall' ), 'firewall', 'the tab of an address' );
+same( server.rowOf( { name: 'servers', data: { rows: [ { route: 'servers/a', name: 'A' }, { route: 'servers/web-1', name: 'Web 1' } ] } }, 'servers/web-1' ).name, 'Web 1', 'the list row names a server before its data has come' );
+same( server.rowOf( { name: 'server', data: { rows: [ { route: 'servers/web-1', name: 'x' } ] } }, 'servers/web-1' ), null, 'only the list has rows' );
+same( server.rowOf( null, 'servers/web-1' ), null, 'nothing on screen names nothing' );
 same( server.dataRoute( 'servers/web-1/firewall' ), 'servers/web-1', 'every tab reads the server\'s own route' );
 same( server.dataRoute( 'servers' ), 'servers', 'the list reads itself' );
 same( server.wait( { name: 'servers', live: {} }, 'overview', null ), 0, 'the list is not read again by itself' );
