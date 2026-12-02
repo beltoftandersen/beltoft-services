@@ -143,7 +143,7 @@ final class TaxNote {
 	 * A catalogue figure as plain text in the display in force: for a label, an attribute or a script, where HTML does not go.
 	 *
 	 * @param float            $excl     Amount excluding tax.
-	 * @param int|null         $decimals Decimals, null for the shop's price decimals.
+	 * @param int|null         $decimals Decimals, null for the site's way (none for a whole amount, else the shop's decimals; see decimals_for()).
 	 * @param \WC_Product|null $product  Product the amount belongs to (null: shown as given).
 	 * @param string           $currency Currency code, '' for the current one.
 	 * @param bool             $nbsp     See plain().

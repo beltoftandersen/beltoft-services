@@ -189,7 +189,7 @@ final class BackupField {
 			return sprintf( __( 'Daily backups, %s', 'beltoft-services' ), $usage );
 		}
 
-		/* translators: %s: price difference such as +€12.00 / month */
+		/* translators: %s: price difference such as +€12.00 per month */
 		return sprintf( __( 'Daily backups (%s)', 'beltoft-services' ), $price );
 	}
 

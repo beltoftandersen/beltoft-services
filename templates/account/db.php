@@ -67,7 +67,7 @@ $beltoft_services_db_wait = array(
 				<p class="description"><?php esc_html_e( 'This database is managed: we install updates, act on its alerts and check that the backups run. Help with your own data and queries is billed per started 15 minutes.', 'beltoft-services' ); ?></p>
 			<?php else : ?>
 				<p class="description"><?php esc_html_e( 'We install updates, act on the database\'s alerts and check that the backups run. Help with your own data and queries is billed per started 15 minutes.', 'beltoft-services' ); ?></p>
-				<?php if ( '' !== $view['managed']['add_price'] ) : ?><p class="description"><?php /* translators: %s: price such as 349 kr. / month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $view['managed']['add_price'] ) ); ?></p><?php endif; ?>
+				<?php if ( '' !== $view['managed']['add_price'] ) : ?><p class="description"><?php /* translators: %s: price such as 349 kr. per month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $view['managed']['add_price'] ) ); ?></p><?php endif; ?>
 				<p><a class="button woocommerce-button bs-btn" href="<?php echo esc_url( $view['managed']['add_url'] ); ?>"><?php esc_html_e( 'Buy Managed', 'beltoft-services' ); ?></a></p>
 			<?php endif; ?>
 		</div>
@@ -101,7 +101,7 @@ $beltoft_services_db_wait = array(
 				<p class="description"><?php esc_html_e( 'You can make the storage larger. It cannot be made smaller again, and the extra storage is part of your database plan until the database is deleted. Your database stays available.', 'beltoft-services' ); ?></p>
 				<ul class="beltoft-services-db__storage-options">
 					<?php foreach ( $beltoft_services_storage['options'] as $beltoft_services_option ) : ?>
-						<li><a class="button woocommerce-button" href="<?php echo esc_url( (string) $beltoft_services_option['url'] ); ?>"><?php echo esc_html( sprintf( /* translators: %d: new size in GB */ __( 'Make larger: %d GB', 'beltoft-services' ), (int) $beltoft_services_option['total'] ) ); ?></a> <span class="description"><?php /* translators: %s: price such as 19 kr. / month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), (string) $beltoft_services_option['price'] ) ); ?></span></li>
+						<li><a class="button woocommerce-button" href="<?php echo esc_url( (string) $beltoft_services_option['url'] ); ?>"><?php echo esc_html( sprintf( /* translators: %d: new size in GB */ __( 'Make larger: %d GB', 'beltoft-services' ), (int) $beltoft_services_option['total'] ) ); ?></a> <span class="description"><?php /* translators: %s: price such as 19 kr. per month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), (string) $beltoft_services_option['price'] ) ); ?></span></li>
 					<?php endforeach; ?>
 				</ul>
 			<?php elseif ( $beltoft_services_storage['full'] ) : ?>
@@ -228,7 +228,7 @@ $beltoft_services_db_wait = array(
 				<p><?php esc_html_e( 'No IPv4 address is free right now.', 'beltoft-services' ); ?></p>
 			<?php elseif ( '' !== $beltoft_services_access['add_url'] ) : ?>
 				<p><?php echo esc_html( '' !== (string) $beltoft_services_access['address6'] ? __( 'An IPv4 address makes your database reachable over IPv4 too, for the addresses you allow. Some networks and applications still have no IPv6.', 'beltoft-services' ) : __( 'Your database is reachable from your servers on the private network. A public IP address makes it reachable from elsewhere too, for the addresses you allow.', 'beltoft-services' ) ); ?></p>
-				<p class="description"><?php echo esc_html( '' !== $beltoft_services_access['add_price'] ? sprintf( /* translators: %s: the price per period, such as +€4.00 / month */ __( 'Price: %s. Your database restarts once, which takes about a minute.', 'beltoft-services' ), $beltoft_services_access['add_price'] ) : __( 'Your database restarts once, which takes about a minute.', 'beltoft-services' ) ); ?></p>
+				<p class="description"><?php echo esc_html( '' !== $beltoft_services_access['add_price'] ? sprintf( /* translators: %s: the price per period, such as +€4.00 per month */ __( 'Price: %s. Your database restarts once, which takes about a minute.', 'beltoft-services' ), $beltoft_services_access['add_price'] ) : __( 'Your database restarts once, which takes about a minute.', 'beltoft-services' ) ); ?></p>
 				<p><a class="button woocommerce-button" href="<?php echo esc_url( (string) $beltoft_services_access['add_url'] ); ?>"><?php esc_html_e( 'Buy an IPv4 address', 'beltoft-services' ); ?></a></p>
 			<?php else : ?>
 				<p><?php esc_html_e( 'This database has no public IP address. It is reachable from your servers on the private network.', 'beltoft-services' ); ?></p>
@@ -316,7 +316,7 @@ $beltoft_services_db_wait = array(
 			<h4><?php esc_html_e( 'Backups', 'beltoft-services' ); ?></h4>
 			<?php if ( ! $beltoft_services_backups['enabled'] ) : ?>
 				<?php if ( '' !== $beltoft_services_backups['add_url'] ) : ?>
-					<?php if ( '' !== $beltoft_services_backups['add_price'] ) : ?><p class="description"><?php /* translators: %s: price such as 25 kr. / month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $beltoft_services_backups['add_price'] ) ); ?></p><?php endif; ?>
+					<?php if ( '' !== $beltoft_services_backups['add_price'] ) : ?><p class="description"><?php /* translators: %s: price such as 25 kr. per month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $beltoft_services_backups['add_price'] ) ); ?></p><?php endif; ?>
 					<p><a class="button woocommerce-button bs-btn" href="<?php echo esc_url( $beltoft_services_backups['add_url'] ); ?>"><?php esc_html_e( 'Buy daily backups', 'beltoft-services' ); ?></a></p>
 					<p class="description"><?php esc_html_e( 'A backup of the whole database server is taken every night.', 'beltoft-services' ); ?></p>
 				<?php else : ?>

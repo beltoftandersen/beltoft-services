@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.72.5
+Stable tag: 0.72.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,9 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.72.6 =
+* The Managed price on the server and database overview and the checkout boxes for Managed and Priority support name the period the product is billed in ("per year" for a yearly product), from one helper, Subscriptions::product_period(). A server's memory is written in GB only when it is a whole or half GB, with the language's decimal sign ("1,5 GB RAM" in Danish); any other size keeps its exact MB. Domain prices take their decimals from TaxNote::decimals_for() like every other price. Comments and translator examples follow the current wording.
 
 = 0.72.5 =
 * DNS health mail: a zone a feature names as its own (filter beltoft_services_infrastructure_zones; the hosting plugin adds its preview zone) is no orphan zone, without listing it under "Own zones on the DNS server". A missing answer from a second name server is reported when the next run misses it too, not after one lost lookup.

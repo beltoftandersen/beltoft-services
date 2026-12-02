@@ -115,9 +115,7 @@ final class Priority {
 
 	/** The period of the product as the site writes it ("month"), '' when it is no subscription. */
 	private static function period( \WC_Product $product ): string {
-		return function_exists( 'wcs_get_subscription_period_strings' ) && class_exists( '\\WC_Subscriptions_Product' ) && \WC_Subscriptions_Product::is_subscription( $product )
-			? (string) wcs_get_subscription_period_strings( max( 1, (int) \WC_Subscriptions_Product::get_interval( $product ) ), (string) \WC_Subscriptions_Product::get_period( $product ) )
-			: '';
+		return \BeltoftServices\Billing\Subscriptions::product_period( $product );
 	}
 
 	/** The published product that sells priority support, or null. */

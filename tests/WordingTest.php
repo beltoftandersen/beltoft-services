@@ -9,6 +9,17 @@ class WordingTest extends TestCase {
 	public function test_a_server_size_names_memory_in_gigabytes(): void {
 		$this->assertSame( '1 vCPU, 4 GB RAM, 40 GB disk', ServerPicker::plan_line( 1, 4096, 40 ) );
 		$this->assertSame( '2 vCPU, 1.5 GB RAM, 20 GB disk', ServerPicker::plan_line( 2, 1536, 20 ) );
+		// A size that is no whole or half GB keeps its exact MB; the decimal sign follows the language.
+		$this->assertSame( '2000 MB RAM', ServerPicker::memory( 2000 ) );
+		$this->assertSame( '1280 MB RAM', ServerPicker::memory( 1280 ) );
+		$this->assertSame( '512 MB RAM', ServerPicker::memory( 512 ) );
+		$comma = static function () {
+			global $wp_locale;
+			$wp_locale->number_format['decimal_point'] = ',';
+		};
+		$comma();
+		$this->assertSame( '1,5 GB RAM', ServerPicker::memory( 1536 ) );
+		$GLOBALS['wp_locale']->number_format['decimal_point'] = '.';
 		$this->assertSame( '1 vCPU, 512 MB RAM, 10 GB disk', ServerPicker::plan_line( 1, 512, 10 ) );
 	}
 

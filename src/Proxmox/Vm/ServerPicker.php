@@ -437,9 +437,10 @@ final class ServerPicker {
 	 * @param int $mb Megabytes.
 	 */
 	public static function memory( int $mb ): string {
-		if ( $mb >= 1024 ) {
+		// Only an exact size is written in GB (whole or half), with the language's decimal sign ("1,5" in Danish); any other stays in MB.
+		if ( $mb >= 1024 && 0 === $mb % 512 ) {
 			/* translators: %s: memory in gigabytes, such as 4 or 1.5 */
-			return sprintf( __( '%s GB RAM', 'beltoft-services' ), (string) ( round( $mb / 1024, 1 ) + 0 ) );
+			return sprintf( __( '%s GB RAM', 'beltoft-services' ), number_format_i18n( $mb / 1024, 0 === $mb % 1024 ? 0 : 1 ) );
 		}
 
 		/* translators: %d: memory in megabytes */

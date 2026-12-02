@@ -301,10 +301,9 @@ final class Search {
 		return false === $at ? '' : strtolower( substr( $domain, $at + 1 ) );
 	}
 
-	/** Whole amounts have no decimals ("€12"), others two ("€15.50"), in the display in force. */
+	/** The decimals of a domain price in the display in force: the site's one rule (TaxNote::decimals_for()). */
 	private static function decimals( int|float $price ): int {
-		$shown = TaxNote::figure( (float) $price, Cart::domain_product() );
-		return abs( $shown - round( $shown ) ) < 0.005 ? 0 : 2;
+		return TaxNote::decimals_for( TaxNote::figure( (float) $price, Cart::domain_product() ) );
 	}
 
 	/** The default visible strings of the form: the shortcode prints these, the Bricks element offers them as editable content. */

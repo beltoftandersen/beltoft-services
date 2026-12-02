@@ -203,7 +203,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 				<p class="description"><?php esc_html_e( 'This server is managed: we keep it up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' ); ?></p>
 			<?php else : ?>
 				<p class="description"><?php esc_html_e( 'We keep the server up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' ); ?></p>
-				<?php if ( '' !== $managed['add_price'] ) : ?><p class="description"><?php /* translators: %s: price such as 19 kr. / month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $managed['add_price'] ) ); ?></p><?php endif; ?>
+				<?php if ( '' !== $managed['add_price'] ) : ?><p class="description"><?php /* translators: %s: price such as 19 kr. per month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $managed['add_price'] ) ); ?></p><?php endif; ?>
 				<p><a class="button woocommerce-button bs-btn" href="<?php echo esc_url( $managed['add_url'] ); ?>"><?php esc_html_e( 'Buy Managed', 'beltoft-services' ); ?></a></p>
 			<?php endif; ?>
 		</div>
@@ -324,7 +324,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 						?>
 					</div>
 				<?php endif; ?>
-				<?php if ( $beltoft_extra_disk['grow_url'] ) : ?><a href="<?php echo esc_url( $beltoft_extra_disk['grow_url'] ); ?>"><?php esc_html_e( 'Make larger', 'beltoft-services' ); ?></a><?php if ( $beltoft_extra_disk['grow_price'] ) : ?> <span class="description"><?php /* translators: %s: price such as 19 kr. / month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $beltoft_extra_disk['grow_price'] ) ); ?></span><?php endif; ?><?php endif; ?>
+				<?php if ( $beltoft_extra_disk['grow_url'] ) : ?><a href="<?php echo esc_url( $beltoft_extra_disk['grow_url'] ); ?>"><?php esc_html_e( 'Make larger', 'beltoft-services' ); ?></a><?php if ( $beltoft_extra_disk['grow_price'] ) : ?> <span class="description"><?php /* translators: %s: price such as 19 kr. per month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $beltoft_extra_disk['grow_price'] ) ); ?></span><?php endif; ?><?php endif; ?>
 				<?php if ( ! empty( $beltoft_extra_disk['usage'] ) ) : ?>
 					<?php if ( '' !== $beltoft_extra_disk['usage_terms'] ) : ?><p class="description" data-disk-usage-terms><?php echo esc_html( $beltoft_extra_disk['usage_terms'] ); ?></p><?php endif; ?>
 					<?php if ( ! empty( $beltoft_extra_disk['grow_next'] ) ) : ?>
@@ -470,7 +470,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 		<div class="beltoft-services-vm__backups">
 			<h4><?php esc_html_e( 'Backups', 'beltoft-services' ); ?></h4>
 			<?php if ( ! $backups['enabled'] ) : ?>
-				<?php if ( '' !== $backups['add_price'] ) : ?><p class="description"><?php /* translators: %s: price such as 19 kr. / month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $backups['add_price'] ) ); ?></p><?php endif; ?>
+				<?php if ( '' !== $backups['add_price'] ) : ?><p class="description"><?php /* translators: %s: price such as 19 kr. per month */ echo esc_html( sprintf( __( 'Price: %s.', 'beltoft-services' ), $backups['add_price'] ) ); ?></p><?php endif; ?>
 				<p><a class="button woocommerce-button bs-btn" href="<?php echo esc_url( $backups['add_url'] ); ?>"><?php esc_html_e( 'Buy daily backups', 'beltoft-services' ); ?></a></p>
 				<p class="description"><?php esc_html_e( 'A backup of the whole server is taken every night.', 'beltoft-services' ); ?></p>
 			<?php else : ?>

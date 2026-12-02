@@ -87,14 +87,20 @@ final class PriorityField {
 
 		$product = Priority::product();
 		$price   = CheckBox::price( $product );
+		$period  = \BeltoftServices\Billing\Subscriptions::product_period( $product );
+		/* translators: %s: the price, such as 49 kr. */
+		$label = sprintf( __( 'Priority support, %s', 'beltoft-services' ), $price );
+		if ( '' !== $period ) {
+			/* translators: 1: the price, such as 49 kr., 2: the period it is billed in, such as month */
+			$label = sprintf( __( 'Priority support, %1$s per %2$s', 'beltoft-services' ), $price, $period );
+		}
 
 		$html = CheckBox::html(
 			'beltoft_services_priority',
 			self::AJAX,
 			self::NONCE,
 			array() !== self::keys(),
-			/* translators: %s: the monthly price, such as 49 kr. */
-			sprintf( __( 'Priority support, %s per month', 'beltoft-services' ), $price ),
+			$label,
 			__( 'An answer within 4 hours, from 8 to 22 every day, weekends included. Covers every service on your account.', 'beltoft-services' )
 		);
 
