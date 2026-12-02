@@ -125,6 +125,13 @@
 				)
 			);
 		} );
+		// On a phone the tabs are one line that scrolls: the current tab is brought into view once the bar is on the page.
+		window.requestAnimationFrame( function () {
+			var on = list.querySelector( '[aria-current]' );
+			if ( on && list.scrollWidth > list.clientWidth ) {
+				list.scrollLeft = Math.max( 0, on.offsetLeft - list.clientWidth / 3 );
+			}
+		} );
 		list.addEventListener( 'click', function ( event ) {
 			var link = event.target.closest ? event.target.closest( 'a[data-tab]' ) : null;
 			if ( ! link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button ) {
@@ -495,6 +502,11 @@
 			note ? h( 'p', { class: 'v2-muted v2-section__note' }, [ note ] ) : null,
 			body
 		] );
+	}
+
+	/* A group inside a card: a small heading with the group's own fields or actions under it. */
+	function group( title, nodes ) {
+		return h( 'div', { class: 'v2-group' }, [ h( 'h4', { class: 'v2-group__title' }, [ title ] ) ].concat( nodes || [] ) );
 	}
 
 	/* A labelled field: kind input|textarea|select. Returns { node, input, error( text ) }: error puts a refusal of this field under it
@@ -950,6 +962,7 @@
 		control: control,
 		check: check,
 		disclosure: disclosure,
+		group: group,
 		choices: choices,
 		modal: modal,
 		toast: toast,

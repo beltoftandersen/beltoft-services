@@ -44,7 +44,8 @@
 /* tab bar: one line that scrolls sideways on a phone; the current tab has a line under it */
 .v2-tabs { margin: 0 0 var(--v2-space-5); border-bottom: 1px solid var(--v2-divider); }
 .v2-tabs__list { display: flex; flex-wrap: wrap; gap: 0 var(--v2-space-1); }
-@media (max-width: 600px) { .v2-tabs__list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } }
+/* a phone: one line that scrolls; the right edge fades, so a tab that is cut reads as more to come */
+@media (max-width: 600px) { .v2-tabs__list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: var(--v2-space-6); -webkit-mask-image: linear-gradient(90deg, var(--v2-text) calc(100% - var(--v2-space-6)), transparent); mask-image: linear-gradient(90deg, var(--v2-text) calc(100% - var(--v2-space-6)), transparent); } }
 .v2-tabs__list::-webkit-scrollbar { display: none; }
 .v2-tabs__tab { flex: none; padding: var(--v2-space-3) var(--v2-space-2); border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--v2-text-muted); font-weight: var(--v2-weight-medium); text-decoration: none; white-space: nowrap; transition: color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease); }
 .v2-tabs__tab:hover, .v2-tabs__tab:focus-visible { color: var(--v2-text); }
@@ -165,7 +166,14 @@
 @media (prefers-reduced-motion: reduce) { .v2-bar { animation: none; } }
 
 /* fields and choices */
-.v2-field { display: grid; gap: var(--v2-space-1); margin: 0 0 var(--v2-space-4); }
+.v2-field { display: grid; gap: var(--v2-space-1); max-width: var(--v2-field-width); margin: 0 0 var(--v2-space-4); }
+/* a dialog and a table size their fields themselves */
+.bs-dialog .v2-field, .v2-table .v2-field { max-width: none; }
+/* a group of fields or actions inside a card: a small heading, the group's own things under it */
+.v2-group { margin: 0 0 var(--v2-space-5); }
+.v2-group__title { margin: 0 0 var(--v2-space-3); font: inherit; font-weight: var(--v2-weight-strong); }
+.v2-group > .v2-actions:first-of-type { margin-top: 0; }
+.v2-check { max-width: var(--v2-field-width); }
 .v2-label { color: var(--v2-text-soft); font-size: var(--v2-text-size-small); font-weight: var(--v2-weight-medium); }
 .v2-input { box-sizing: border-box; width: 100%; min-height: var(--bs-input-h); padding: var(--v2-space-2) var(--v2-space-3); border: 1px solid var(--v2-field-border); border-radius: var(--v2-radius); background: var(--v2-field-bg); color: var(--v2-text); font: var(--v2-text-size-body) var(--v2-font-text); }
 textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
@@ -181,6 +189,8 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-checkbox { accent-color: var(--v2-accent); }
 .v2-disclosure { margin: var(--v2-space-1) 0 0; }
 .v2-disclosure summary { cursor: pointer; color: var(--v2-text-soft); font-size: var(--v2-text-size-small); }
+.v2-group > .v2-disclosure > summary { color: var(--v2-text); font-size: inherit; font-weight: var(--v2-weight-strong); }
+.v2-group > .v2-disclosure > div { margin-top: var(--v2-space-3); }
 .v2-disclosure summary:hover, .v2-disclosure summary:focus-visible { color: var(--v2-text); }
 .v2-disclosure pre { margin: var(--v2-space-2) 0 0; padding: var(--v2-space-3); overflow-x: auto; white-space: pre-wrap; border-radius: var(--v2-radius); background: var(--v2-field-bg); font: var(--v2-text-size-small) var(--v2-font-code); }
 .v2-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: var(--v2-space-2); margin: 0 0 var(--v2-space-4); padding: 0; border: 0; }

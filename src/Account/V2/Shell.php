@@ -267,7 +267,7 @@ final class Shell {
 		'space-1', 'space-2', 'space-3', 'space-4', 'space-5', 'space-6',
 		'button-height', 'button-height-small',
 		'menu-width', 'content-width', 'topbar-height', 'logo-height',
-		'bar-thickness', 'dot-size', 'toast-width',
+		'bar-thickness', 'dot-size', 'toast-width', 'field-width',
 	);
 	public const DESIGN_FONTS = array( 'font-text', 'font-heading', 'font-code' );
 

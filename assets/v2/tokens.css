@@ -125,6 +125,7 @@
 	--v2-bar-thickness: 6px;
 	--v2-dot-size: 8px;
 	--v2-toast-width: 420px;
+	--v2-field-width: 640px;
 }
 
 @media (max-width: 900px) { :root { --v2-edge: 28px; } }
