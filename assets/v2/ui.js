@@ -432,7 +432,9 @@
 		] );
 	}
 
-	/* A labelled field: kind input|textarea|select. Returns { node, input }. options (select): [{ value, label, disabled }]. */
+	/* A labelled field: kind input|textarea|select. Returns { node, input, error( text ) }: error puts a refusal of this field under it
+	 * (an empty text takes it away). options (select): [{ value, label, disabled }]. reveal ({ show, hide }) adds a Show / Hide button
+	 * to a password field. */
 	function field( o ) {
 		var id = uid( 'v2-f' );
 		var attrs = {
@@ -469,14 +471,142 @@
 		} else {
 			input = h( 'input', Object.assign( { type: o.type || 'text', value: o.value || '' }, attrs ) );
 		}
+		var shown = input;
+		var reveal;
+		// A secret the customer may want to read back while typing it: the field with a Show / Hide button beside it (o.reveal: { show, hide }).
+		if ( o.reveal && 'input' === ( o.kind || 'input' ) ) {
+			reveal = button( {
+				label: o.reveal.show,
+				tone: 'secondary',
+				onClick: function () {
+					var on = 'text' === input.type;
+					input.type = on ? 'password' : 'text';
+					reveal.textContent = on ? o.reveal.show : o.reveal.hide;
+					reveal.setAttribute( 'aria-pressed', on ? 'false' : 'true' );
+				}
+			} );
+			reveal.setAttribute( 'aria-controls', id );
+			reveal.setAttribute( 'aria-pressed', 'false' );
+			shown = h( 'div', { class: 'v2-field__row' }, [ input, reveal ] );
+		}
+		var box = h( 'div', { class: 'v2-field' }, [
+			h( 'label', { class: 'v2-label', for: id }, [ o.label ] ),
+			shown,
+			o.hint ? h( 'p', { class: 'v2-muted v2-field__hint', id: id + '-hint' }, [ o.hint ] ) : null
+		] );
 		return {
 			input: input,
-			node: h( 'div', { class: 'v2-field' }, [
-				h( 'label', { class: 'v2-label', for: id }, [ o.label ] ),
-				input,
-				o.hint ? h( 'p', { class: 'v2-muted v2-field__hint', id: id + '-hint' }, [ o.hint ] ) : null
-			] )
+			node: box,
+			error: function ( text ) {
+				return fieldError( box, input, id, text );
+			}
 		};
+	}
+
+	/* The refusal that belongs to one field: shown under it, announced, linked to the input. An empty text takes it away again. */
+	function fieldError( box, input, id, text ) {
+		var note = box.querySelector( '.v2-field__error' );
+		var described = ( input.getAttribute( 'aria-describedby' ) || '' ).split( ' ' ).filter( function ( part ) {
+			return part && part !== id + '-error';
+		} );
+		if ( ! text ) {
+			if ( note ) {
+				note.parentNode.removeChild( note );
+			}
+			input.removeAttribute( 'aria-invalid' );
+			if ( described.length ) {
+				input.setAttribute( 'aria-describedby', described.join( ' ' ) );
+			} else {
+				input.removeAttribute( 'aria-describedby' );
+			}
+			return;
+		}
+		if ( ! note ) {
+			note = h( 'p', { class: 'v2-field__error', id: id + '-error', role: 'alert' } );
+			box.appendChild( note );
+		}
+		note.textContent = text;
+		input.setAttribute( 'aria-invalid', 'true' );
+		input.setAttribute( 'aria-describedby', described.concat( [ id + '-error' ] ).join( ' ' ) );
+	}
+
+	/* One bare control for a table cell, named by aria-label only: o: { kind: input|select|checkbox, label, value, options, type, maxlength,
+	 * disabled, onChange( value ) }. A select takes options [{ value, label }]. A checkbox gives true or false, the rest the text. */
+	function control( o ) {
+		var kind = o.kind || 'input';
+		var el;
+		if ( 'select' === kind ) {
+			el = h(
+				'select',
+				{ class: 'v2-input', 'aria-label': o.label, disabled: o.disabled ? true : null },
+				( o.options || [] ).map( function ( opt ) {
+					return h( 'option', { value: opt.value, selected: String( opt.value ) === String( o.value ) ? true : null }, [
+						opt.label
+					] );
+				} )
+			);
+		} else if ( 'checkbox' === kind ) {
+			el = h( 'input', {
+				type: 'checkbox',
+				class: 'v2-checkbox',
+				'aria-label': o.label,
+				checked: o.value ? true : null,
+				disabled: o.disabled ? true : null
+			} );
+		} else {
+			el = h( 'input', {
+				type: o.type || 'text',
+				class: 'v2-input',
+				'aria-label': o.label,
+				value: null === o.value || undefined === o.value ? '' : o.value,
+				maxlength: o.maxlength || null,
+				autocomplete: 'off',
+				spellcheck: 'false',
+				disabled: o.disabled ? true : null
+			} );
+		}
+		if ( o.onChange ) {
+			el.addEventListener( 'checkbox' === kind || 'select' === kind ? 'change' : 'input', function () {
+				o.onChange( 'checkbox' === kind ? el.checked : el.value );
+			} );
+		}
+		return el;
+	}
+
+	/* A tick with its words and, under it, an optional hint and the field's refusal: o: { label, hint, checked, name, disabled, onChange( on ) }.
+	 * Returns { node, input, error }. */
+	function check( o ) {
+		var id = uid( 'v2-c' );
+		var input = h( 'input', {
+			type: 'checkbox',
+			class: 'v2-checkbox',
+			id: id,
+			name: o.name || null,
+			checked: o.checked ? true : null,
+			disabled: o.disabled ? true : null,
+			'aria-describedby': o.hint ? id + '-hint' : null
+		} );
+		var box = h( 'div', { class: 'v2-check' }, [
+			h( 'label', { class: 'v2-check__label', for: id }, [ input, h( 'span', {}, [ o.label ] ) ] ),
+			o.hint ? h( 'p', { class: 'v2-muted v2-field__hint', id: id + '-hint' }, [ o.hint ] ) : null
+		] );
+		if ( o.onChange ) {
+			input.addEventListener( 'change', function () {
+				o.onChange( input.checked );
+			} );
+		}
+		return {
+			input: input,
+			node: box,
+			error: function ( text ) {
+				return fieldError( box, input, id, text );
+			}
+		};
+	}
+
+	/* Details the customer opens: a summary line and a body (a long log). */
+	function disclosure( summary, body ) {
+		return h( 'details', { class: 'v2-disclosure' }, [ h( 'summary', {}, [ summary ] ), body ] );
 	}
 
 	// -- choices ------------------------------------------------------------------------------------------------
@@ -749,6 +879,9 @@
 		skeleton: skeleton,
 		section: section,
 		field: field,
+		control: control,
+		check: check,
+		disclosure: disclosure,
 		choices: choices,
 		modal: modal,
 		toast: toast,

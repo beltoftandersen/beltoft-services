@@ -158,6 +158,17 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 /* a field in use shows it with its border only (no ring anywhere on this page, see v2.css) */
 .bs-v2 .v2-input:focus-visible, .bs-v2 .bs-dialog :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--v2-accent); }
 .v2-field__hint { margin: 0; font-size: var(--v2-text-size-small); }
+.v2-field__row { display: flex; gap: var(--v2-space-2); }
+.v2-field__row .v2-input { flex: 1 1 auto; width: auto; }
+.v2-field__error { margin: 0; color: var(--v2-status-failed); font-size: var(--v2-text-size-small); }
+.v2-input[aria-invalid=true] { border-color: var(--v2-status-failed); }
+.v2-check { display: grid; gap: var(--v2-space-1); margin: 0 0 var(--v2-space-3); }
+.v2-check__label { display: inline-flex; align-items: flex-start; gap: var(--v2-space-2); cursor: pointer; }
+.v2-checkbox { accent-color: var(--v2-accent); }
+.v2-disclosure { margin: var(--v2-space-1) 0 0; }
+.v2-disclosure summary { cursor: pointer; color: var(--v2-text-soft); font-size: var(--v2-text-size-small); }
+.v2-disclosure summary:hover, .v2-disclosure summary:focus-visible { color: var(--v2-text); }
+.v2-disclosure pre { margin: var(--v2-space-2) 0 0; padding: var(--v2-space-3); overflow-x: auto; white-space: pre-wrap; border-radius: var(--v2-radius); background: var(--v2-field-bg); font: var(--v2-text-size-small) var(--v2-font-code); }
 .v2-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: var(--v2-space-2); margin: 0 0 var(--v2-space-4); padding: 0; border: 0; }
 .v2-choices > legend { grid-column: 1 / -1; padding: 0; }
 .v2-choice { position: relative; }

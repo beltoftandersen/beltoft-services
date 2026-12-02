@@ -58,6 +58,46 @@ final class Shell {
 	}
 
 	/**
+	 * The script files of the views with the address and version each is loaded by: the files of this plugin (view_scripts()), then the
+	 * files another plugin gives on the filter beltoft_services_v2_script_files, each as array( 'file' => absolute path, 'url' => address ).
+	 * Such a file is taken only when it is a readable .js file inside the plugins folder and its address is a plain http(s) one; its version
+	 * is its modification time and size, so a change of the file changes the build id like one of this plugin's own. The list must be the same
+	 * for every visitor: the page is shared.
+	 *
+	 * @return array<int, array{url: string, version: string}> In load order.
+	 */
+	public static function view_script_sources(): array {
+		$out = array();
+
+		foreach ( self::view_scripts() as $file ) {
+			$out[] = array( 'url' => plugins_url( $file, BELTOFT_SERVICES_FILE ), 'version' => Assets::version( $file ) );
+		}
+
+		/**
+		 * Script files of the v2 dashboard's views that live in another plugin, in load order after this plugin's own.
+		 *
+		 * @param array<int, array{file: string, url: string}> $files Files (absolute path and address).
+		 */
+		$more    = (array) apply_filters( 'beltoft_services_v2_script_files', array() );
+		$plugins = realpath( WP_PLUGIN_DIR );
+		$seen    = array();
+
+		foreach ( $more as $entry ) {
+			$file = is_array( $entry ) && is_string( $entry['file'] ?? null ) ? realpath( $entry['file'] ) : false;
+			$url  = is_array( $entry ) && is_string( $entry['url'] ?? null ) ? esc_url_raw( $entry['url'], array( 'http', 'https' ) ) : '';
+
+			if ( false === $file || false === $plugins || '' === $url || isset( $seen[ $file ] ) || ! preg_match( '#\.js$#D', $file ) || 0 !== strpos( $file, $plugins . DIRECTORY_SEPARATOR ) || ! is_readable( $file ) ) {
+				continue;
+			}
+
+			$seen[ $file ] = true;
+			$out[]         = array( 'url' => $url, 'version' => (string) filemtime( $file ) . '-' . (string) filesize( $file ) );
+		}
+
+		return $out;
+	}
+
+	/**
 	 * The addresses below the base that are the same page for a long time (a list, not a customer's own slug): the page cache keeps them
 	 * as long as the base, and a save in Bricks purges them.
 	 *
@@ -180,8 +220,12 @@ final class Shell {
 		if ( null === $build ) {
 			$files = '';
 
-			foreach ( array_merge( array( 'assets/api.js', 'assets/v2/app.js', 'assets/v2/ui.js', 'assets/usage-live.js', 'assets/v2/tokens.css', 'assets/v2/components.css', 'assets/v2/v2.css', 'assets/account.css' ), self::view_scripts() ) as $file ) {
+			foreach ( array( 'assets/api.js', 'assets/v2/app.js', 'assets/v2/ui.js', 'assets/usage-live.js', 'assets/v2/tokens.css', 'assets/v2/components.css', 'assets/v2/v2.css', 'assets/account.css' ) as $file ) {
 				$files .= Assets::version( $file );
+			}
+
+			foreach ( self::view_script_sources() as $source ) {
+				$files .= $source['url'] . $source['version'];
 			}
 
 			$build = substr( md5( BELTOFT_SERVICES_VERSION . $files . self::palette() . self::design() ), 0, 10 );
@@ -316,7 +360,7 @@ final class Shell {
 		// A second call in one request (a test, a preview) prints the same page again.
 		wp_styles()->done  = array_diff( wp_styles()->done, self::STYLES );
 		$scripts = array( self::SCRIPT . 'api', self::SCRIPT . 'ui' );
-		$files   = self::view_scripts();
+		$files   = self::view_script_sources();
 
 		foreach ( $files as $i => $file ) {
 			$scripts[] = self::SCRIPT . 'view-' . $i;
@@ -334,7 +378,7 @@ final class Shell {
 		$before = self::SCRIPT . 'ui';
 
 		foreach ( $files as $i => $file ) {
-			wp_register_script( self::SCRIPT . 'view-' . $i, $url( $file ), array( $before ), Assets::version( $file ), array( 'in_footer' => true, 'strategy' => 'defer' ) );
+			wp_register_script( self::SCRIPT . 'view-' . $i, $file['url'], array( $before ), $file['version'], array( 'in_footer' => true, 'strategy' => 'defer' ) );
 			$before = self::SCRIPT . 'view-' . $i;
 		}
 
