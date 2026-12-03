@@ -169,7 +169,8 @@ final class ServerLinks {
 	}
 
 	/**
-	 * The renewal sentence of a license ("Renews 29/11/2026", "Ends 29/11/2026"), or '' when nothing is known.
+	 * The renewal sentence of a license ("Renews 29/11/2026", "Ends 29/11/2026"), or '' when nothing is known
+	 * or the service is pay as you go.
 	 * From the subscription's own dates; one object load.
 	 *
 	 * @param array<string, mixed> $license License row.
@@ -177,8 +178,9 @@ final class ServerLinks {
 	public static function renewal( array $license ): string {
 		$id = (int) ( $license['subscription_id'] ?? 0 );
 
-		// A revoked license (a deleted pay-as-you-go service) shares the usage account's subscription, which goes on.
-		if ( $id <= 0 || 'revoked' === ( $license['status'] ?? '' ) || ! function_exists( 'wcs_get_subscription' ) ) {
+		// A pay as you go service does not renew: its subscription is the usage account, whose date is the day of the monthly bill.
+		// A revoked license (a deleted pay-as-you-go service) shares that subscription too, which goes on.
+		if ( $id <= 0 || 'usage' === ( $license['source'] ?? '' ) || 'revoked' === ( $license['status'] ?? '' ) || ! function_exists( 'wcs_get_subscription' ) ) {
 			return '';
 		}
 

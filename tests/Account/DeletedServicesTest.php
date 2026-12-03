@@ -152,7 +152,12 @@ final class DeletedServicesTest extends UsageTestCase {
 		$sub->save();
 
 		$this->assertSame( '', ServerLinks::renewal( Licenses::find( (int) $gone->license()['id'] ) ) );
-		$this->assertStringStartsWith( 'Renews', ServerLinks::renewal( Licenses::find( (int) $live->license()['id'] ) ) );
+		// A live pay as you go service does not renew either: the date is the day of the monthly bill.
+		$license = Licenses::find( (int) $live->license()['id'] );
+		$this->assertSame( '', ServerLinks::renewal( $license ) );
+		// A monthly service on its own subscription does.
+		$this->assertStringStartsWith( 'Renews', ServerLinks::renewal( array_merge( $license, array( 'source' => 'order' ) ) ) );
+		$this->assertSame( '', ServerLinks::renewal( array_merge( $license, array( 'source' => 'order', 'status' => 'revoked' ) ) ) );
 	}
 
 	public function test_the_heads_of_pay_as_you_go_services_show_no_renewal_and_have_the_state_line_and_the_buttons(): void {
@@ -163,7 +168,7 @@ final class DeletedServicesTest extends UsageTestCase {
 		$sub->save();
 		$db = $this->db( $user, $account->get_id(), 'live-db' );
 		wp_set_current_user( $user );
-		$this->assertStringStartsWith( 'Renews', ServerLinks::renewal( Licenses::find( (int) $db->license()['id'] ) ) );
+		$this->assertSame( '', ServerLinks::renewal( Licenses::find( (int) $db->license()['id'] ) ) );
 
 		$GLOBALS['wp']->query_vars['databases'] = (string) $db->license()['id'];
 		ob_start();
