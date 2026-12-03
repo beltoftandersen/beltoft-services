@@ -26,8 +26,9 @@
 .v2-header__actions { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: var(--v2-space-2); }
 .v2-header__actions .v2-confirm__ask { position: absolute; top: 100%; right: 0; z-index: 4; width: 26em; max-width: calc(100vw - var(--v2-space-6)); margin-top: var(--v2-space-2); box-shadow: 0 0 0 1px var(--v2-divider); background: var(--v2-box-bg-hover); }
 .v2-header__rename { display: inline-flex; align-items: baseline; gap: var(--v2-space-3); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
-.v2-header__hint { color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); opacity: 0; transition: opacity var(--v2-fast) var(--v2-ease); }
-.v2-header__rename:hover .v2-header__hint, .v2-header__rename:focus-visible .v2-header__hint { opacity: 1; }
+/* always shown: a control that appears on hover only is not found, and a phone has no hover */
+.v2-header__hint { color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); text-decoration: underline; text-underline-offset: 0.2em; transition: color var(--v2-fast) var(--v2-ease); }
+.v2-header__rename:hover .v2-header__hint, .v2-header__rename:focus-visible .v2-header__hint { color: var(--v2-text); }
 .v2-server-head > .v2-notice, .v2-server-head > p { margin-top: var(--v2-space-3); }
 
 /* state: a dot and the word, in the tone */
