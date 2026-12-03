@@ -204,6 +204,22 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-choice label:hover, .v2-choice label:focus-visible { background: var(--v2-box-bg); }
 .v2-choice input:checked + label { border-color: var(--v2-accent); background: var(--v2-selected-bg); }
 .v2-choice input:focus-visible + label { border-color: var(--v2-accent); background: var(--v2-box-bg); }
+.v2-choice label { height: 100%; box-sizing: border-box; gap: var(--v2-space-1); }
+.v2-choice__name { font-weight: var(--v2-weight-medium); }
+.v2-choice__logo { display: block; width: auto; height: var(--v2-logo-height); margin-bottom: var(--v2-space-2); align-self: flex-start; }
+.v2-choice__logo.is-mono { width: var(--v2-logo-height); background: currentColor; -webkit-mask: var(--v2-choice-logo) center / contain no-repeat; mask: var(--v2-choice-logo) center / contain no-repeat; }
+.v2-choice__why { color: var(--v2-text); }
+.v2-choice.is-off label { border-style: dashed; cursor: default; }
+.v2-choice.is-off label:hover { background: none; }
+.v2-choice.is-off .v2-choice__logo, .v2-choice.is-off .v2-choice__name, .v2-choice.is-off .v2-muted { opacity: 0.55; }
+/* a family with its versions: the select sits inside the tile, under the name */
+.v2-choice.has-select label { padding-bottom: calc(var(--bs-input-h) + var(--v2-space-5)); }
+.v2-choice__select { position: absolute; left: var(--v2-space-4); right: var(--v2-space-4); bottom: var(--v2-space-3); width: auto; }
+/* a plain list of choices with longer words: the radio shows, no tiles */
+.v2-choices.is-list { grid-template-columns: minmax(0, 1fr); max-width: var(--v2-field-width); gap: var(--v2-space-3); }
+.v2-choices.is-list .v2-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--v2-space-3); align-items: start; }
+.v2-choices.is-list .v2-choice input { position: static; opacity: 1; margin-top: var(--v2-space-1); accent-color: var(--v2-accent); }
+.v2-choices.is-list .v2-choice label, .v2-choices.is-list .v2-choice input:checked + label, .v2-choices.is-list .v2-choice input:focus-visible + label { padding: 0; border: 0; background: none; }
 .v2-choices-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--v2-space-4); margin: var(--v2-space-4) 0; }
 .v2-switch input, .v2-choice input[type=checkbox], .v2-ack input { accent-color: var(--v2-accent); }
 .v2-switch label { display: inline-flex; align-items: center; gap: var(--v2-space-2); cursor: pointer; }

@@ -688,13 +688,19 @@
 
 	// -- choices ------------------------------------------------------------------------------------------------
 
-	/* A group of radio choices (the system to install, the network to attach): o: { name, legend, options: [{ value, label, note, disabled }], value }.
-	 * Returns { node, value() }. A real radio group: arrow keys, one tab stop, a legend for the group. */
+	/* A group of radio choices (the system to install, the network to attach): o: { legend, list, options: [{ value, label, note, why, logo,
+	 * versions, disabled }], value }. note is a line or lines; why is the reason a choice is off; logo is { url, mono }; versions
+	 * ([{ value, label }]) puts a select in the tile and the tile's value is the version chosen; list draws a plain list for longer words.
+	 * Returns { node, value(), set( value ) }. A real radio group: arrow keys, one tab stop, a legend for the group. */
 	function choices( o ) {
-		var set = h( 'fieldset', { class: 'v2-choices' }, [ h( 'legend', { class: 'v2-label' }, [ o.legend ] ) ] );
+		var set = h( 'fieldset', { class: 'v2-choices' + ( o.list ? ' is-list' : '' ) }, [
+			h( 'legend', { class: 'v2-label' }, [ o.legend ] )
+		] );
 		var name = uid( 'v2-ch' );
+		var rows = [];
 		o.options.forEach( function ( opt ) {
 			var id = uid( 'v2-opt' );
+			var versions = opt.versions || [];
 			var input = h( 'input', {
 				type: 'radio',
 				name: name,
@@ -703,13 +709,51 @@
 				checked: String( opt.value ) === String( o.value ) ? true : null,
 				disabled: opt.disabled ? true : null
 			} );
+			var logo = opt.logo && opt.logo.url ? opt.logo : null;
+			var mark = null;
+			if ( logo && logo.mono ) {
+				// The single-colour glyph takes the colour of the text.
+				mark = h( 'span', { class: 'v2-choice__logo is-mono', 'aria-hidden': 'true' } );
+				mark.style.setProperty( '--v2-choice-logo', 'url("' + encodeURI( logo.url ) + '")' );
+			} else if ( logo ) {
+				mark = h( 'img', { class: 'v2-choice__logo', src: logo.url, alt: '', loading: 'lazy' } );
+			}
+			// The versions of a family: the tile's value is the version chosen, and choosing one chooses the tile.
+			var select =
+				versions.length > 1
+					? h(
+							'select',
+							{ class: 'v2-input v2-choice__select', 'aria-label': opt.label, disabled: opt.disabled ? true : null },
+							versions.map( function ( v ) {
+								return h( 'option', { value: v.value, selected: String( v.value ) === String( opt.value ) ? true : null }, [
+									v.label
+								] );
+							} )
+					  )
+					: null;
+			if ( select ) {
+				select.addEventListener( 'change', function () {
+					input.value = select.value;
+					input.checked = true;
+					input.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+				} );
+			}
+			rows.push( { input: input, select: select, versions: versions } );
 			set.appendChild(
-				h( 'div', { class: 'v2-choice' }, [
+				h( 'div', { class: 'v2-choice' + ( opt.disabled ? ' is-off' : '' ) + ( select ? ' has-select' : '' ) }, [
 					input,
-					h( 'label', { for: id }, [
-						h( 'span', {}, [ opt.label ] ),
-						opt.note ? h( 'small', { class: 'v2-muted' }, [ opt.note ] ) : null
-					] )
+					h(
+						'label',
+						{ for: id },
+						[ mark, h( 'span', { class: 'v2-choice__name' }, [ opt.label ] ) ]
+							.concat(
+								[].concat( opt.note || [] ).map( function ( line ) {
+									return line ? h( 'small', { class: 'v2-muted' }, [ line ] ) : null;
+								} )
+							)
+							.concat( [ opt.why ? h( 'small', { class: 'v2-choice__why' }, [ opt.why ] ) : null ] )
+					),
+					select
 				] )
 			);
 		} );
@@ -720,8 +764,15 @@
 				return on ? on.value : '';
 			},
 			set: function ( value ) {
-				set.querySelectorAll( 'input' ).forEach( function ( input ) {
-					input.checked = String( input.value ) === String( value ) && ! input.disabled;
+				rows.forEach( function ( row ) {
+					var has = row.versions.some( function ( v ) {
+						return String( v.value ) === String( value );
+					} );
+					if ( row.select && has ) {
+						row.select.value = String( value );
+						row.input.value = String( value );
+					}
+					row.input.checked = String( row.input.value ) === String( value ) && ! row.input.disabled;
 				} );
 			}
 		};

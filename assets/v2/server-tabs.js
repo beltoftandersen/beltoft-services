@@ -669,8 +669,8 @@
 		if ( p.options.length ) {
 			os = ui.choices( {
 				legend: t.operatingSystem,
-				options: p.options.map( function ( o ) {
-					return { value: o.id, label: o.label };
+				options: ( p.groups && p.groups.length ? p.groups : p.options ).map( function ( o ) {
+					return { value: o.value || o.id, label: o.name || o.label, logo: o.logo, versions: o.versions };
 				} ),
 				value: p.current
 			} );

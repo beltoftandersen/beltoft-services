@@ -255,6 +255,26 @@ final class V2Panes {
 			$options[] = array( 'id' => (int) $id, 'label' => (string) $label, 'family' => (string) ( $families[ (int) $id ] ?? '' ) );
 		}
 
+		// One tile per system with its versions inside, as the classic form groups them (Tiles::os_items()).
+		$groups = array();
+
+		foreach ( Tiles::os_items( (string) $state['os_cluster'], (array) $state['os_options'], (int) $state['os_current'] ) as $item ) {
+			$versions = json_decode( (string) ( $item['attrs']['data-versions'] ?? '' ), true );
+			$list     = array();
+
+			foreach ( is_array( $versions ) ? $versions : array() as $v ) {
+				$list[] = array( 'value' => (int) $v['value'], 'label' => (string) $v['short'] );
+			}
+
+			$label    = (string) ( $state['os_options'][ (int) $item['value'] ] ?? $item['name'] );
+			$groups[] = array(
+				'value'    => (int) $item['value'],
+				'name'     => $list ? (string) $item['name'] : $label,
+				'logo'     => Tiles::os_logo_file( (int) $item['value'], $label, (string) ( $families[ (int) $item['value'] ] ?? '' ) ),
+				'versions' => $list,
+			);
+		}
+
 		/**
 		 * Extra fields of the Reinstall tab of the v2 dashboard (the app choice), as plain data.
 		 *
@@ -267,6 +287,7 @@ final class V2Panes {
 
 		return array(
 			'options'    => $options,
+			'groups'     => $groups,
 			'current'    => (int) $state['os_current'],
 			'extra_disks' => (bool) $state['extra_disks']['items'],
 			'warning'    => (string) $state['snapshot_warnings']['reinstall'],

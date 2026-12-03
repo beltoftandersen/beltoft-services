@@ -26,12 +26,9 @@
 				return {
 					value: String( i ),
 					label: x.name,
-					note: [ x.line, x.runs, x.why ]
-						.filter( Boolean )
-						.map( function ( part ) {
-							return part.replace( /\.+$/, '' );
-						} )
-						.join( '. ' ),
+					logo: x.logo,
+					note: [ x.line, x.runs ],
+					why: x.why,
 					disabled: x.disabled
 				};
 			} ),
@@ -116,7 +113,7 @@
 					{ value: 'own', label: s.useOwn, note: s.useOwnText },
 					{ value: 'none', label: s.noDomain, note: s.noDomainText }
 				);
-				mode = ui.choices( { legend: s.domain, options: modes, value: dom.current ? 'keep' : 'none' } );
+				mode = ui.choices( { legend: s.domain, list: true, options: modes, value: dom.current ? 'keep' : 'none' } );
 				zone = dom.zones.length
 					? ui.field( {
 							kind: 'select',

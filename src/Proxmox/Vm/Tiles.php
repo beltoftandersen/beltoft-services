@@ -135,6 +135,52 @@ final class Tiles {
 	 * @return string SVG markup (the plugin's own file).
 	 */
 	public static function os_logo( int $vmid, string $label, string $family ): string {
+		return self::logo( self::os_slug( $vmid, $label, $family ) );
+	}
+
+	/**
+	 * A logo as a file for a page that draws it as an image (the v2 dashboard): the address and whether it is the single-colour
+	 * generic glyph, which the page colours as text.
+	 *
+	 * @param string $slug Slug in assets/logos, or empty.
+	 * @return array{url: string, mono: bool}
+	 */
+	public static function logo_file( string $slug ): array {
+		$url = self::logo_url( $slug );
+
+		return '' !== $url ? array( 'url' => $url, 'mono' => false ) : array( 'url' => self::logo_url( 'generic' ), 'mono' => true );
+	}
+
+	/**
+	 * The logo file of an operating system (see os_logo() and logo_file()).
+	 *
+	 * @param int    $vmid   Template VMID.
+	 * @param string $label  Label of the template.
+	 * @param string $family Family of the template, or empty.
+	 * @return array{url: string, mono: bool}
+	 */
+	public static function os_logo_file( int $vmid, string $label, string $family ): array {
+		return self::logo_file( self::os_slug( $vmid, $label, $family ) );
+	}
+
+	/**
+	 * The logo file of an app (see app_logo() and logo_file()).
+	 *
+	 * @param array<string, mixed> $app Definition.
+	 * @return array{url: string, mono: bool}
+	 */
+	public static function app_logo_file( array $app ): array {
+		return self::logo_file( (string) ( $app['logo'] ?? '' ) );
+	}
+
+	/**
+	 * The slug of the logo of an operating system: by family and label, a filter may name another logo.
+	 *
+	 * @param int    $vmid   Template VMID.
+	 * @param string $label  Label of the template.
+	 * @param string $family Family of the template, or empty.
+	 */
+	private static function os_slug( int $vmid, string $label, string $family ): string {
 		$haystack = strtolower( $family . ' ' . $label );
 		$slug     = '';
 
@@ -154,9 +200,7 @@ final class Tiles {
 		 * @param string $family Family, or empty.
 		 */
 		$slug = apply_filters( 'beltoft_services_os_logo', $slug, $vmid, $label, $family );
-		$slug = is_string( $slug ) && 1 === preg_match( '/^[a-z0-9-]+$/D', $slug ) ? $slug : '';
-
-		return self::logo( $slug );
+		return is_string( $slug ) && 1 === preg_match( '/^[a-z0-9-]+$/D', $slug ) ? $slug : '';
 	}
 
 	/**

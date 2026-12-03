@@ -322,6 +322,7 @@ final class AppReinstall {
 				'value'    => (string) $item['value'],
 				'app'      => $app,
 				'name'     => (string) $item['name'],
+				'logo'     => (array) ( $item['file'] ?? Tiles::app_logo_file( array() ) ),
 				'line'     => (string) ( $item['line'] ?? '' ),
 				'runs'     => (string) ( $item['runs'] ?? '' ),
 				'disabled' => ! empty( $item['disabled'] ),
@@ -402,6 +403,7 @@ final class AppReinstall {
 				'name'    => __( 'No app', 'beltoft-services' ),
 				'line'    => __( 'Keep the server as it is', 'beltoft-services' ),
 				'logo'    => Tiles::app_logo( array() ),
+				'file'    => Tiles::app_logo_file( array() ),
 				'checked' => true,
 				'attrs'   => array( 'data-none' => '1' ),
 			);
@@ -431,6 +433,7 @@ final class AppReinstall {
 					'line'    => (string) ( $options['app']['summary'] ?? '' ),
 					'runs'    => Apps::runs_on( $cluster, $families ),
 					'logo'    => Tiles::app_logo( (array) $options['app'] ),
+					'file'    => Tiles::app_logo_file( (array) $options['app'] ),
 					'checked' => self::NONE !== $options['selected'],
 					'attrs'   => array(
 						'data-versions' => (string) wp_json_encode( $versions ),
@@ -447,6 +450,7 @@ final class AppReinstall {
 				'name'    => __( 'No app', 'beltoft-services' ),
 				'line'    => __( 'Just the operating system', 'beltoft-services' ),
 				'logo'    => Tiles::app_logo( array() ),
+				'file'    => Tiles::app_logo_file( array() ),
 				'checked' => self::NONE === $options['selected'],
 				'attrs'   => array( 'data-none' => '1' ),
 			);
@@ -489,6 +493,7 @@ final class AppReinstall {
 				'line'     => (string) ( $entry['def']['summary'] ?? '' ),
 				'runs'     => Apps::runs_on( $cluster, $families ),
 				'logo'     => Tiles::app_logo( (array) $entry['def'] ),
+				'file'     => Tiles::app_logo_file( (array) $entry['def'] ),
 				'disabled' => ! $usable,
 				'why'      => $usable ? '' : AppField::needs( (array) $current['version'] ),
 				'attrs'    => array(
