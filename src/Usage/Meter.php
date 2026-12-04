@@ -246,8 +246,8 @@ final class Meter {
 		} elseif ( ! $items && Currency::base() !== $currency ) {
 			$reason = 'The product has no price in that currency, so nothing is metered.';
 		} elseif ( ! $items ) {
-			// In the shop's currency no items can be a free plan (no monthly figure), which stays silent. A plan or a driver that is
-			// gone is a fault: the hours are owed.
+			// In the shop's currency no items can be a free plan (no monthly figure): the admin is told below and nothing is owed.
+			// A plan or a driver that is gone is a fault: the hours are owed.
 			$reason = self::fault( $resource, $license );
 		}
 
@@ -259,6 +259,23 @@ final class Meter {
 		}
 
 		if ( ! $items ) {
+			// A plan with no monthly figure may be free on purpose: nothing is owed for that time, but the admin is told once.
+			$plan = wc_get_product( (int) ( $license['variation_id'] ?? 0 ) );
+
+			if ( $plan instanceof \WC_Product_Variation ) {
+				list( , $monthly ) = Currency::with( $currency, static fn() => Rates::monthly( $plan ) );
+
+				if ( null === $monthly ) {
+					Alerts::notify(
+						/* translators: %d: resource id */
+						sprintf( __( 'Usage service %d has no price', 'beltoft-services' ), $id ),
+						array( sprintf( 'Resource %1$d runs on a pay as you go plan (variation %2$d) with no monthly price in %3$s, so it is not metered and costs the customer nothing. Set the price if that is not intended; the time without a price is not billed later.', $id, $plan->get_id(), $currency ) ),
+						$resource,
+						'beltoft_services_usage_no_price_' . $id
+					);
+				}
+			}
+
 			return 0;
 		}
 

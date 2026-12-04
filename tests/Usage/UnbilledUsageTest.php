@@ -170,6 +170,21 @@ class UnbilledUsageTest extends UsageTestCase {
 		$this->assertCount( 1, $this->sent( 'not metered' ) );
 	}
 
+	public function test_a_plan_without_a_price_tells_the_admin_and_nothing_is_owed(): void {
+		$v    = $this->usage_product();
+		$user = $this->new_user();
+		$r    = $this->usage_vm( $v['u-None'], $user, 5 );
+
+		$plan = wc_get_product( $v['u-None']->get_id() );
+		$plan->update_meta_data( \BeltoftServices\Usage\Rates::META_MONTHLY, '' );
+		$plan->save();
+
+		$this->assertSame( 0, Meter::run( time() ) );
+		$this->assertSame( 0, Meter::run( time() ) );
+		$this->assertCount( 1, $this->sent( 'has no price' ) );
+		$this->assertNull( Resource::find( $r->id() )->get( Meter::UNMETERED_SINCE ), 'The time without a price is not billed later.' );
+	}
+
 	public function test_a_trashed_unpaid_usage_invoice_gives_its_rows_back(): void {
 		$user = $this->new_user();
 		$sub  = $this->usage_account( $user );
