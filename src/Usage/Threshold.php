@@ -161,6 +161,13 @@ final class Threshold {
 			return false;
 		}
 
+		// No usage lines (another order took the rows in the same moment): no empty paid order is left behind.
+		if ( '' === (string) $order->get_meta( Renewal::META_LINES ) ) {
+			$order->delete( true );
+
+			return false;
+		}
+
 		// A scheduled renewal sets the payment method the same way (WC_Subscriptions_Manager::process_renewal()).
 		$order->set_payment_method( $account->get_payment_method() );
 		$order->update_meta_data( Renewal::META_EARLY, 'yes' );

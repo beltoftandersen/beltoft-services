@@ -130,7 +130,8 @@ final class Renewal {
 			$group['cap']    = $cap;
 			$group['raw']    = $raw;
 			$group['charge'] = $charge;
-			$group['capped'] = $raw > $room;
+			// Capped when the cap took at least a cent off, not when only the rounding to cents did.
+			$group['capped'] = round( $raw, 2 ) > $charge;
 			$lines[]         = $group;
 			$total          += $charge;
 		}

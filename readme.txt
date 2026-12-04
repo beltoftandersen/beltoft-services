@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.72.9
+Stable tag: 0.72.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,11 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.72.10 =
+* A usage invoice line says "capped" only when the monthly cap took at least a cent off, not when only the rounding to cents did.
+* An early usage bill whose usage was taken by another order in the same moment is removed instead of being completed as a paid order of 0.
+* An order of 0 no longer sends the admin mail "No usage minimum" for a currency without a minimum.
 
 = 0.72.9 =
 * A pay as you go service whose plan has no monthly price in the shop's currency is still not metered, but the admin is now told, at most once a day per service ("Usage service N has no price"). The time without a price is not billed later.
