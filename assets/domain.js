@@ -312,7 +312,7 @@
 		if ( bs.locked( scope ) ) { return; }
 		if ( ! code ) { bs.fail( null, form.getAttribute( 'data-empty' ) || __( 'Enter the transfer code.', 'beltoft-services' ), input ); return; }
 		var handle = bs.busy( form.getAttribute( 'data-busy' ) || __( 'Working…', 'beltoft-services' ), scope, button );
-		window.fetch( form.getAttribute( 'data-cart' ), {
+		( window.beltoftServicesFetch || window.fetch )( form.getAttribute( 'data-cart' ), {
 			method: 'POST',
 			credentials: 'same-origin',
 			headers: { 'Content-Type': 'application/json', 'X-WC-Nonce': form.getAttribute( 'data-store-nonce' ), 'X-WP-Nonce': form.getAttribute( 'data-rest-nonce' ) },
