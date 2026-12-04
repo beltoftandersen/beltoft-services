@@ -29,6 +29,11 @@ final class Renewal {
 	public const META_EARLY  = '_beltoft_services_usage_early';
 
 	/**
+	 * Order meta: the ids of the ledger rows an order gave back (comma separated). An order that can be paid again takes them back.
+	 */
+	public const META_RELEASED = '_beltoft_services_usage_released';
+
+	/**
 	 * Set by Threshold while it builds an early bill (a carried one is then dropped, see Minimum).
 	 *
 	 * @var bool
@@ -41,6 +46,15 @@ final class Renewal {
 	public static function register(): void {
 		add_filter( 'wcs_renewal_order_created', array( __CLASS__, 'filter' ), 20, 2 );
 		add_action( 'woocommerce_order_status_cancelled', array( __CLASS__, 'cancelled' ) );
+		// An unpaid invoice that is trashed or deleted gives its rows back too (orders table, and the posts table of an older shop).
+		add_action( 'woocommerce_before_trash_order', array( __CLASS__, 'removed' ) );
+		add_action( 'woocommerce_before_delete_order', array( __CLASS__, 'removed' ) );
+		add_action( 'wp_trash_post', array( __CLASS__, 'removed_post' ) );
+		add_action( 'before_delete_post', array( __CLASS__, 'removed_post' ) );
+		// An invoice that gave its rows back and can be paid again (opened again, restored, a late payment) takes them back.
+		add_action( 'woocommerce_order_status_changed', array( __CLASS__, 'reopened' ), 10, 3 );
+		add_action( 'woocommerce_untrash_order', array( __CLASS__, 'restored' ) );
+		add_action( 'untrashed_post', array( __CLASS__, 'restored_post' ) );
 		add_filter( 'beltoft_services_order_cancel_refused', array( __CLASS__, 'refuse_cancel' ), 10, 2 );
 	}
 
@@ -537,10 +551,107 @@ final class Renewal {
 	public static function cancelled( $order_id ): void {
 		$order = wc_get_order( (int) $order_id );
 
-		if ( $order instanceof \WC_Order && '' !== (string) $order->get_meta( self::META_LINES ) ) {
-			Ledger::release( (int) $order_id );
-			$order->delete_meta_data( self::META_LINES );
-			$order->save();
+		if ( $order instanceof \WC_Order ) {
+			self::give_back( $order );
+		}
+	}
+
+	/**
+	 * Gives the rows of a usage invoice back and remembers which they were.
+	 *
+	 * @param \WC_Order $order Order.
+	 */
+	private static function give_back( \WC_Order $order ): void {
+		if ( '' === (string) $order->get_meta( self::META_LINES ) ) {
+			return;
+		}
+
+		$ids = Ledger::ids_of_order( (int) $order->get_id() );
+
+		Ledger::release( (int) $order->get_id() );
+		$order->delete_meta_data( self::META_LINES );
+		$order->update_meta_data( self::META_RELEASED, implode( ',', $ids ) );
+		$order->save();
+	}
+
+	/**
+	 * An unpaid usage invoice that is trashed or deleted gives its rows back; a paid one keeps them (paid usage is never billed again).
+	 *
+	 * @param mixed $order_id Order.
+	 */
+	public static function removed( $order_id ): void {
+		$order = wc_get_order( (int) $order_id );
+
+		if ( $order instanceof \WC_Order && ! $order->is_paid() && ! $order->get_date_paid() ) {
+			self::give_back( $order );
+		}
+	}
+
+	/**
+	 * The same for a shop that keeps its orders as posts. A post of another kind can share its number with an order: it is left alone.
+	 *
+	 * @param mixed $post_id Post.
+	 */
+	public static function removed_post( $post_id ): void {
+		if ( 'shop_order' === get_post_type( (int) $post_id ) ) {
+			self::removed( $post_id );
+		}
+	}
+
+	/**
+	 * An invoice that gave its rows back and leaves cancelled (opened again, or paid late) takes them back.
+	 *
+	 * @param mixed $order_id Order.
+	 * @param mixed $from     Status before.
+	 * @param mixed $to       Status now.
+	 */
+	public static function reopened( $order_id, $from = '', $to = '' ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundBeforeLastUsed -- action signature.
+		if ( ! in_array( (string) $to, array( 'cancelled', 'trash' ), true ) ) {
+			self::restored( $order_id );
+		}
+	}
+
+	/**
+	 * Takes back the rows an order gave away. Rows that another order billed in the meantime stay there, and the admin is told:
+	 * this order still charges for them.
+	 *
+	 * @param mixed $order_id Order.
+	 */
+	public static function restored( $order_id ): void {
+		$order = wc_get_order( (int) $order_id );
+
+		if ( ! $order instanceof \WC_Order || '' === (string) $order->get_meta( self::META_RELEASED ) || in_array( $order->get_status(), array( 'cancelled', 'trash' ), true ) ) {
+			return;
+		}
+
+		$ids     = array_filter( array_map( 'intval', explode( ',', (string) $order->get_meta( self::META_RELEASED ) ) ) );
+		$claimed = Ledger::claim( $ids, (int) $order->get_id(), (string) $order->get_currency() );
+
+		$order->delete_meta_data( self::META_RELEASED );
+		if ( $claimed ) {
+			$order->update_meta_data( self::META_LINES, 'yes' );
+		}
+		$order->save();
+
+		if ( count( $claimed ) < count( $ids ) ) {
+			Alerts::notify(
+				/* translators: %d: order id */
+				sprintf( __( 'Usage may be billed twice on order %d', 'beltoft-services' ), (int) $order->get_id() ),
+				array( sprintf( 'Order %1$d was cancelled or trashed, gave its %2$d usage rows back and is now open or paid again. %3$d of them were billed by another order in the meantime, and this order still charges for them. Check both orders and refund one if the customer paid twice.', (int) $order->get_id(), count( $ids ), count( $ids ) - count( $claimed ) ) ),
+				null,
+				'beltoft_services_usage_twice_' . (int) $order->get_id()
+			);
+		}
+	}
+
+	/**
+	 * The same for a shop that keeps its orders as posts.
+	 *
+	 * @param mixed $post_id Post.
+	 */
+	public static function restored_post( $post_id ): void {
+		if ( 'shop_order' === get_post_type( (int) $post_id ) ) {
+			self::restored( $post_id );
 		}
 	}
 }
