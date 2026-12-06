@@ -214,6 +214,16 @@ final class V2Panes {
 			// The word that opens the database to everyone, in the page language and in English (the route knows both).
 			'phrase'     => array( 'send' => DbAccess::CONFIRM_WORLD, 'shown' => DbAccess::phrase_world() ),
 			'has_public' => '' !== (string) $a['address'] || '' !== (string) $a['address6'],
+			// The test of the visitor's own connection, as the classic box prints it (no test page, no button).
+			'ipv6_test'  => '' === \BeltoftServices\Proxmox\Ipv4\Ipv6Test::url() ? null : array(
+				'url'      => \BeltoftServices\Proxmox\Ipv4\Ipv6Test::url(),
+				'timeout'  => 5000,
+				'label'    => __( 'Check my connection', 'beltoft-services' ),
+				'checking' => __( 'Checking your connection', 'beltoft-services' ),
+				'yes'      => __( 'Your connection has IPv6. You can connect to this database.', 'beltoft-services' ),
+				'no'       => __( 'Your connection has no IPv6. Buy an IPv4 address, or connect from your own server over the private network.', 'beltoft-services' ),
+				'unknown'  => __( 'We could not check. Your browser says it has no network.', 'beltoft-services' ),
+			),
 		);
 	}
 

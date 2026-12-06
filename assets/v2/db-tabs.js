@@ -103,6 +103,10 @@
 			);
 		}
 
+		if ( p.ipv6_test ) {
+			kids.push( h( 'p', {}, [ S.ipv6Check( p.ipv6_test ) ] ) );
+		}
+
 		return kids;
 	}
 
