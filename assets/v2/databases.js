@@ -487,7 +487,9 @@
 						ui.button( {
 							label: t.downloadCa,
 							tone: 'secondary',
-							href: ctx.holder.root + d.id + '/db-ca?_wpnonce=' + encodeURIComponent( ctx.holder.nonce )
+							onClick: function () {
+								download( ctx, d );
+							}
 						} )
 					] )
 				);
@@ -602,9 +604,18 @@
 		return renderList( { data: { rows: rows, buttons: [] }, live: { rows: live } }, ctx ).querySelector( '.v2-table' );
 	} );
 
+	/* The certificate is a plain download of the classic route (the browser follows a link); the address is made when it is clicked, because
+	 * the page may be drawn before the REST nonce has arrived. */
+	function download( ctx, d ) {
+		if ( ctx.holder ) {
+			window.location.assign( ctx.holder.root + d.id + '/db-ca?_wpnonce=' + encodeURIComponent( ctx.holder.nonce ) );
+		}
+	}
+
 	window.bsV2Db = {
 		panes: panes,
 		conn: conn,
-		reveal: reveal
+		reveal: reveal,
+		download: download
 	};
 } )();

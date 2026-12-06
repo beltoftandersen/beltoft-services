@@ -179,9 +179,14 @@
 			three.push(
 				h( 'p', { class: 'v2-muted' }, [
 					t.dbCaFile + ' ',
-					h( 'a', { href: ctx.holder.root + d.id + '/db-ca?_wpnonce=' + encodeURIComponent( ctx.holder.nonce ) }, [
-						t.downloadCa
-					] )
+					ui.button( {
+						label: t.downloadCa,
+						tone: 'secondary',
+						small: true,
+						onClick: function () {
+							D.download( ctx, d );
+						}
+					} )
 				] )
 			);
 		}
