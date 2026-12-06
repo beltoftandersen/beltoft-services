@@ -1182,6 +1182,7 @@
 		renderList: renderList,
 		renderServer: renderServer,
 		header: header,
+		progress: progress,
 		panes: panes,
 		act: act,
 		call: call,

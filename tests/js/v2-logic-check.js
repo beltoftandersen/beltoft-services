@@ -8,6 +8,7 @@ const plugin = process.argv[ 2 ].replace( /\/?$/, '/' );
 const fw = require( plugin + 'assets/fw-match.js' );
 const server = require( plugin + 'assets/v2/server-logic.js' );
 const app = require( plugin + 'assets/v2/app-logic.js' );
+const db = require( plugin + 'assets/v2/db-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -203,6 +204,35 @@ async function actions() {
 	same( [ ok, p.log.toasts[ 0 ].end, p.log.follow.rounds, p.log.follow.interval, p.log.reloads, closed ],
 		[ true, [ 'done', 'IPv6 was added and the server restarted.' ], 120, 5000, 0, 1 ], 'the job\'s own words, the caller\'s wait, no reload when told to keep, the form closed' );
 }
+
+// -- databases (db-logic.js) -----------------------------------------------------------------------------------
+same( [ db.tabOf( 'databases/a' ), db.tabOf( 'databases/a/access' ), db.dataRoute( 'databases/a/access' ) ], [ 'overview', 'access', 'databases/a' ], 'the tab and the data route of a database address' );
+same( db.rowOf( { name: 'databases', data: { rows: [ { route: 'databases/a', name: 'A' } ] } }, 'databases/a' ).name, 'A', 'a database opened from the list is named at once' );
+same( [ db.rowOf( { name: 'servers', data: { rows: [ { route: 'databases/a', name: 'A' } ] } }, 'databases/a' ), db.rowOf( null, 'x' ) ], [ null, null ], 'no list on screen, no name' );
+const dbWords = { running: 'Running', stopped: 'Stopped', busy: 'Busy' };
+same( db.headStatus( { show_power: true, power: 'running' }, dbWords ), { tone: 'ok', text: 'Running' }, 'a ready database that runs' );
+same( db.headStatus( { show_power: true, power: 'stopped' }, dbWords ), { tone: 'off', text: 'Stopped' }, 'a ready database that is stopped' );
+same( db.headStatus( { show_power: true, power: 'running', power_busy: true }, dbWords ), { tone: 'busy', text: 'Busy' }, 'a power change in progress' );
+same( db.headStatus( { show_power: false, badge: 'Being set up', tone: 'busy' }, dbWords ), { tone: 'busy', text: 'Being set up' }, 'a database that is not ready shows its state' );
+same( db.headStatus( null, dbWords ).text, '', 'no head, no word' );
+same( [ db.wait( { name: 'databases' } ), db.wait( { name: 'database', live: { head: { busy: true } } } ), db.wait( { name: 'database', live: { flags: { resetting: true } } } ),
+	db.wait( { name: 'database', live: { flags: { policy_working: true } } } ), db.wait( { name: 'database', live: { head: { group: 'getting-ready' } } } ),
+	db.wait( { name: 'database', live: {}, data: { panes: { overview: { kind: 'restoring' } } } } ), db.wait( { name: 'database', live: {}, data: { panes: { overview: { kind: 'ready' } } } } ) ],
+	[ 0, 5000, 5000, 5000, 5000, 5000, 0 ], 'a database is read again by itself only while something runs on it' );
+same( [ db.withPassword( 'psql://u:PASSWORD@h/d', 'x y' ), db.withPassword( 'psql://u:PASSWORD@h/d', '' ) ], [ 'psql://u:x y@h/d', 'psql://u:PASSWORD@h/d' ], 'the password goes into the lines only while it is on screen' );
+same( [ db.waitKey( 'building' ), db.waitKey( 'restoring' ), db.waitKey( 'paused' ), db.waitKey( 'failed' ), db.waitKey( 'ready' ) ], [ 'waitBuilding', 'waitRestoring', 'waitPaused', 'waitFailed', '' ], 'the sentence of a database that is not ready' );
+same( [ db.pill( { state: 'allowed' } ), db.pill( { state: 'open' } ), db.pill( { state: 'missing' } ), db.pill( { state: 'unreachable' } ), db.pill( { state: 'unknown' } ), db.pill( null ) ], [ 'ok', 'ok', 'bad', 'bad', '', '' ], 'the pill of the connect box' );
+same( [ db.addressStep( { state: 'missing', can_allow: true } ), db.addressStep( { state: 'missing', can_allow: false } ), db.addressStep( { state: 'open' } ) ], [ 'missing-add', 'missing', 'open' ], 'step one of the connect box' );
+same( [ db.families( { ipv6_only: true, hosts: [ 1 ] } ), db.families( { ipv6_only: false, hosts: [ 1, 2 ] } ), db.families( { ipv6_only: false, hosts: [ 1 ] } ) ], [ 'v6only', 'both', 'v4only' ], 'the kinds of address a database has' );
+same( [ db.ipv4Mode( { address: '1.2.3.4', removing: true } ), db.ipv4Mode( { address: '1.2.3.4', remove_url: 'u' } ), db.ipv4Mode( { address: '1.2.3.4', delete: {} } ), db.ipv4Mode( { address: '1.2.3.4' } ),
+	db.ipv4Mode( { address: '', adding: true } ), db.ipv4Mode( { address: '', sold_out: true } ), db.ipv4Mode( { address: '', add_url: 'u' } ), db.ipv4Mode( { address: '' } ) ],
+	[ 'removing', 'remove', 'delete', 'has', 'adding', 'sold_out', 'add', 'none' ], 'the IPv4 block, in the order the classic page asks' );
+same( [ db.policyMode( {}, { policy_can_set: true } ), db.policyMode( {}, { policy_can_set: true, policy_working: true } ), db.policyMode( {}, { stopped: true } ), db.policyMode( {}, {} ) ],
+	[ 'form', 'working', 'stopped', 'current' ], 'the memory setting block' );
+same( [ db.storageMode( { growing: true, options: [ 1 ] } ), db.storageMode( { options: [ 1 ] } ), db.storageMode( { options: [], full: true } ), db.storageMode( { options: [] } ) ], [ 'growing', 'options', 'full', 'none' ], 'the storage block' );
+same( [ db.backupsMode( { enabled: false, add_url: 'u' } ), db.backupsMode( { enabled: false, add_url: '' } ), db.backupsMode( { enabled: true, list: [] } ), db.backupsMode( { enabled: true, list: [ 1 ] } ) ], [ 'add', 'unavailable', 'first', 'list' ], 'the Backups tab' );
+same( [ db.passwordMode( { can_reset: true } ), db.passwordMode( { stopped: true } ), db.passwordMode( { resetting: true } ), db.passwordMode( {} ) ], [ 'form', 'stopped', 'resetting', 'none' ], 'the New password tab' );
+same( [ db.accessNote( { access_state: 'applying' } ), db.accessNote( { access_state: 'failed' } ), db.accessNote( { access_state: '' } ) ], [ 'applying', 'failed', '' ], 'the note of an access change' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );

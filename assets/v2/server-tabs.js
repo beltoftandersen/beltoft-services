@@ -516,6 +516,9 @@
 		return h( 'p', { class: 'v2-actions' }, [ btn, out ] );
 	}
 
+	// Shared with the database's Access tab, which has the same check.
+	S.ipv6Check = ipv6Check;
+
 	// -- access ---------------------------------------------------------------------------------------------------
 
 	panes.access = function ( p, d, live, ctx ) {

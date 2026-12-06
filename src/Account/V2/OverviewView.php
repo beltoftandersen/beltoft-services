@@ -121,7 +121,8 @@ final class OverviewView implements View {
 		/**
 		 * The blocks of the overview that a view of the dashboard draws itself (the server rows, with their live bars). A feature adds:
 		 * key (its script draws the rows under ui.part( 'overview.<key>' )), heading, empty, route and more (the link to its list), rows
-		 * (static, at most $limit) and count (all of the customer's, for "nothing yet").
+		 * (static, at most $limit) and count (all of the customer's, for "nothing yet"). A block with replaces (a key of Overview::AREAS)
+		 * takes the place of that classic section, so the area is not listed twice.
 		 *
 		 * @param array<int, array<string, mixed>> $blocks Blocks so far.
 		 * @param array<string, mixed>             $data   OverviewData::data().
@@ -131,10 +132,12 @@ final class OverviewView implements View {
 
 		$out['sections'][] = $this->section( 'domains', ServiceArea::by_key( 'domains' )->label(), ServiceArea::by_key( 'domains' )->empty_line(), ServiceArea::by_key( 'domains' )->all_label(), (string) $data['domains_url'], array_slice( array_map( array( $this, 'domain_row' ), (array) $data['domains'] ), 0, $limit ) );
 
+		$replaced = array_column( $out['blocks'], 'replaces' );
+
 		foreach ( Overview::AREAS as $key => $area_key ) {
 			$area = ServiceArea::find( $area_key );
 
-			if ( ! $area ) {
+			if ( ! $area || in_array( $key, $replaced, true ) ) {
 				continue;
 			}
 
