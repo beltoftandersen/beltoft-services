@@ -241,6 +241,19 @@ final class Ledger {
 	}
 
 	/**
+	 * The ids of the rows an order holds.
+	 *
+	 * @param int $order_id Order.
+	 * @return int[]
+	 */
+	public static function ids_of_order( int $order_id ): array {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- own table.
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT id FROM %i WHERE order_id = %d', self::table(), $order_id ) ) );
+	}
+
+	/**
 	 * Frees the rows of an order (it was cancelled), so the next renewal bills them.
 	 *
 	 * @param int $order_id Order.

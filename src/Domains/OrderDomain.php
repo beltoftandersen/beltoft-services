@@ -130,7 +130,8 @@ final class OrderDomain {
 	 */
 	public static function enqueue(): void {
 		wp_enqueue_style( self::HANDLE, plugins_url( 'assets/order-domain.css', BELTOFT_SERVICES_FILE ), array(), \BeltoftServices\Assets::version( 'assets/order-domain.css' ) );
-		wp_enqueue_script( self::HANDLE, plugins_url( 'assets/order-domain.js', BELTOFT_SERVICES_FILE ), array(), \BeltoftServices\Assets::version( 'assets/order-domain.js' ), true );
+		FreshNonces::enqueue();
+		wp_enqueue_script( self::HANDLE, plugins_url( 'assets/order-domain.js', BELTOFT_SERVICES_FILE ), array( FreshNonces::HANDLE ), \BeltoftServices\Assets::version( 'assets/order-domain.js' ), true );
 		wp_localize_script( self::HANDLE, 'beltoftServicesOrderDomain', self::config() );
 	}
 

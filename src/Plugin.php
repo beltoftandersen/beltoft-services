@@ -115,6 +115,7 @@ final class Plugin {
 		Bricks\Integration::register();
 		Domains\BricksElements::register();
 		Domains\Cart::register();
+		Domains\FreshNonces::register();
 		Domains\PendingLines::register();
 		Domains\TldRules::register();
 		Domains\DkAgreement::register();

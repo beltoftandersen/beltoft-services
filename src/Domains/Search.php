@@ -329,7 +329,8 @@ final class Search {
 	public static function enqueue_assets(): void {
 		$asset_dir = plugin_dir_path( BELTOFT_SERVICES_FILE ) . 'assets/';
 		self::enqueue_style();
-		wp_enqueue_script( 'beltoft-services-domain-search', plugins_url( 'assets/domain-search.js', BELTOFT_SERVICES_FILE ), array( 'wp-i18n' ), (string) filemtime( $asset_dir . 'domain-search.js' ), true );
+		FreshNonces::enqueue();
+		wp_enqueue_script( 'beltoft-services-domain-search', plugins_url( 'assets/domain-search.js', BELTOFT_SERVICES_FILE ), array( 'wp-i18n', FreshNonces::HANDLE ), (string) filemtime( $asset_dir . 'domain-search.js' ), true );
 		wp_set_script_translations( 'beltoft-services-domain-search', 'beltoft-services', plugin_dir_path( BELTOFT_SERVICES_FILE ) . 'languages' );
 	}
 

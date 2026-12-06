@@ -53,10 +53,21 @@ final class Threshold {
 		$made = 0;
 
 		foreach ( Ledger::open_users() as $user_id ) {
-			$account = Account::for_user( $user_id, array( 'active' ) );
+			// One account that breaks must not stop the early bills of the others.
+			try {
+				$account = Account::for_user( $user_id, array( 'active' ) );
 
-			if ( $account && self::check( $account ) ) {
-				++$made;
+				if ( $account && self::check( $account ) ) {
+					++$made;
+				}
+			} catch ( \Throwable $e ) {
+				\BeltoftServices\Alerts::notify(
+					/* translators: %d: customer id */
+					sprintf( __( 'Early usage bill failed for customer %d', 'beltoft-services' ), (int) $user_id ),
+					array( sprintf( 'The early bill check of customer %1$d threw %2$s in %3$s line %4$d. The other customers were checked.', (int) $user_id, get_class( $e ), basename( $e->getFile() ), $e->getLine() ) ),
+					null,
+					'beltoft_services_usage_early_failed_' . (int) $user_id
+				);
 			}
 		}
 
@@ -146,6 +157,13 @@ final class Threshold {
 			$order->delete( true );
 			$account->update_meta_data( self::META_HOLD, (string) time() );
 			$account->save();
+
+			return false;
+		}
+
+		// No usage lines (another order took the rows in the same moment): no empty paid order is left behind.
+		if ( '' === (string) $order->get_meta( Renewal::META_LINES ) ) {
+			$order->delete( true );
 
 			return false;
 		}

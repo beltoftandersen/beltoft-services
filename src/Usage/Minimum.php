@@ -101,9 +101,14 @@ final class Minimum {
 	 * @param string $currency    Currency of the invoice, '' for the current one.
 	 */
 	public static function carries( int $total_cents, int $user_id, string $currency = '' ): bool {
+		// An order of 0 is never carried, and does not ask for the minimum (which mails the admin for a currency without one).
+		if ( $total_cents < 1 ) {
+			return false;
+		}
+
 		$minimum = (int) round( self::amount( $currency ) * 100 );
 
-		if ( $minimum < 1 || $total_cents < 1 ) {
+		if ( $minimum < 1 ) {
 			return false;
 		}
 

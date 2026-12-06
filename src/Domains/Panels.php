@@ -22,7 +22,8 @@ final class Panels {
 			return;
 		}
 
-		wp_enqueue_script( 'beltoft-services-domain', plugins_url( 'assets/domain.js', BELTOFT_SERVICES_FILE ), is_string( $parent ) ? array( $parent, \BeltoftServices\Status::HANDLE, \BeltoftServices\Status::API_HANDLE, 'wp-i18n' ) : array( \BeltoftServices\Status::HANDLE, \BeltoftServices\Status::API_HANDLE, 'wp-i18n' ), \BeltoftServices\Assets::version( 'assets/domain.js' ), true );
+		FreshNonces::enqueue();
+		wp_enqueue_script( 'beltoft-services-domain', plugins_url( 'assets/domain.js', BELTOFT_SERVICES_FILE ), is_string( $parent ) ? array( $parent, \BeltoftServices\Status::HANDLE, \BeltoftServices\Status::API_HANDLE, 'wp-i18n', FreshNonces::HANDLE ) : array( \BeltoftServices\Status::HANDLE, \BeltoftServices\Status::API_HANDLE, 'wp-i18n', FreshNonces::HANDLE ), \BeltoftServices\Assets::version( 'assets/domain.js' ), true );
 		wp_set_script_translations( 'beltoft-services-domain', 'beltoft-services', plugin_dir_path( BELTOFT_SERVICES_FILE ) . 'languages' );
 
 		// The row-by-row DNS records editor of a domain's page.

@@ -174,7 +174,7 @@
 	}
 
 	function json( url, options ) {
-		return window.fetch( url, options ).then( function ( response ) {
+		return ( window.beltoftServicesFetch || window.fetch )( url, options ).then( function ( response ) {
 			return response.json().catch( function () {
 				return {};
 			} ).then( function ( data ) {

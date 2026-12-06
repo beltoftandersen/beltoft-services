@@ -39,7 +39,7 @@
 
   // Adds a domain to the order and goes on to the checkout. The root holds the endpoints and nonces.
   async function add(root, domain, mode, authCode, dns) {
-    const response = await fetch(root.dataset.cart, {
+    const response = await (window.beltoftServicesFetch || fetch)(root.dataset.cart, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', 'X-WC-Nonce': root.dataset.nonce, 'X-WP-Nonce': root.dataset.restNonce },
@@ -380,7 +380,7 @@
     async function recommendation(domain) {
       if (!root.dataset.transferDns) return null;
       try {
-        const response = await fetch(root.dataset.transferDns + '?domain=' + encodeURIComponent(domain), {
+        const response = await (window.beltoftServicesFetch || fetch)(root.dataset.transferDns + '?domain=' + encodeURIComponent(domain), {
           credentials: 'same-origin',
           headers: { 'X-WC-Nonce': root.dataset.nonce, 'X-WP-Nonce': root.dataset.restNonce }
         });

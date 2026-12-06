@@ -50,6 +50,12 @@ final class Meter {
 	public const MAX_CATCHUP_HOURS = 1080;
 
 	/**
+	 * Option: the last full hour (unix time) a finished run looked at. A run that follows a stop longer than BACKFILL_HOURS (a stuck
+	 * queue, the plugin switched off) starts at the hour after it, within MAX_CATCHUP_HOURS, so the hours of the stop are written.
+	 */
+	public const OPTION_LAST = 'beltoft_services_usage_meter_last';
+
+	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
@@ -103,6 +109,22 @@ final class Meter {
 		$last    = Ledger::hour( $now ) - HOUR_IN_SECONDS; // The last full hour.
 		$horizon = $last - ( self::BACKFILL_HOURS - 1 ) * HOUR_IN_SECONDS;
 		$written = 0;
+		$done    = (int) get_option( self::OPTION_LAST, 0 );
+
+		// The meter stood still for longer than it looks back: start at the first hour no run has looked at.
+		if ( $done > 0 && $done + HOUR_IN_SECONDS < $horizon ) {
+			$floor   = $last - ( self::MAX_CATCHUP_HOURS - 1 ) * HOUR_IN_SECONDS;
+			$horizon = max( $floor, $done + HOUR_IN_SECONDS );
+
+			if ( $done + HOUR_IN_SECONDS < $floor ) {
+				Alerts::notify(
+					__( 'Usage meter did not run', 'beltoft-services' ),
+					array( sprintf( 'The usage meter last finished the hour %1$s, longer than %2$d hours ago. Only the last %2$d hours are written; the older ones are not billed.', gmdate( 'Y-m-d H:i', $done ), self::MAX_CATCHUP_HOURS ) ),
+					null,
+					'beltoft_services_usage_meter_stop'
+				);
+			}
+		}
 
 		self::$currencies = array();
 
@@ -112,18 +134,34 @@ final class Meter {
 
 		foreach ( (array) $rows as $row ) {
 			$seen[ (int) $row['id'] ] = true;
-			$written                 += self::meter( (int) $row['id'], $row, $horizon, $last );
+
+			// One resource that breaks must not stop the ones after it, nor the early bills and the counted services below.
+			try {
+				$written += self::meter( (int) $row['id'], $row, $horizon, $last );
+			} catch ( \Throwable $e ) {
+				self::failed( (int) $row['id'], $row, $e );
+			}
 		}
 
 		// A resource that carries a marker is owed hours even when it was closed long ago (it is not listed above any more).
 		foreach ( Resource::ids_with_meta_value( self::UNMETERED_SINCE ) as $id ) {
 			$id  = (int) $id;
-			$row = isset( $seen[ $id ] ) ? null : Licenses::activation( $id );
-			$own = $row ? Resource::find( $id ) : null;
+			$row = null;
 
-			if ( $row && $own && 'usage' === (string) ( $own->license()['source'] ?? '' ) ) {
-				$written += self::meter( $id, $row, $horizon, $last );
+			try {
+				$row = isset( $seen[ $id ] ) ? null : Licenses::activation( $id );
+				$own = $row ? Resource::find( $id ) : null;
+
+				if ( $row && $own && 'usage' === (string) ( $own->license()['source'] ?? '' ) ) {
+					$written += self::meter( $id, $row, $horizon, $last );
+				}
+			} catch ( \Throwable $e ) {
+				self::failed( $id, is_array( $row ?? null ) ? $row : array(), $e );
 			}
+		}
+
+		if ( $last > $done ) {
+			update_option( self::OPTION_LAST, $last, false );
 		}
 
 		// Counted services: pull their events, then bill the ones that are old enough (no extra schedule).
@@ -162,6 +200,19 @@ final class Meter {
 		// Billing starts in the hour the resource first was ready, which is recorded when it gets there. One that never got
 		// ready bills nothing: a failed build, or a placeholder that was paused or closed (marked deleted) before it was built.
 		if ( null === $ready ) {
+			// A service that is ready without a recorded time (its licence was moved to pay as you go after it was built) is billed
+			// from now on, never for the time before it was noticed, and the admin is told.
+			if ( ! $closed && 'ready' === $resource->get( 'state' ) ) {
+				$resource->set( array( self::READY_AT => time() ) );
+				Alerts::notify(
+					/* translators: %d: resource id */
+					sprintf( __( 'Usage service %d had no ready time', 'beltoft-services' ), $id ),
+					array( sprintf( 'Resource %d is ready on a pay as you go licence, but the time it got ready was never recorded, so it was not metered. It is metered from now on; the time before is not billed.', $id ) ),
+					$resource,
+					'beltoft_services_usage_ready_' . $id
+				);
+			}
+
 			return 0;
 		}
 
@@ -194,22 +245,37 @@ final class Meter {
 			$reason = 'The currency of the usage account could not be used for the rates.';
 		} elseif ( ! $items && Currency::base() !== $currency ) {
 			$reason = 'The product has no price in that currency, so nothing is metered.';
+		} elseif ( ! $items ) {
+			// In the shop's currency no items can be a free plan (no monthly figure): the admin is told below and nothing is owed.
+			// A plan or a driver that is gone is a fault: the hours are owed.
+			$reason = self::fault( $resource, $license );
 		}
 
 		if ( '' !== $reason ) {
-			if ( null === $resource->get( self::UNMETERED_SINCE ) ) {
-				$last_row = Ledger::last_hour( $id );
-				$first    = max( Ledger::hour( (int) strtotime( $row['activated_at'] . ' UTC' ) ), Ledger::hour( (int) $ready ) );
-
-				$resource->set( array( self::UNMETERED_SINCE => null !== $last_row ? max( $first, $last_row + HOUR_IN_SECONDS ) : $first ) );
-			}
-
+			self::mark( $resource, $row );
 			self::alert( $resource, $currency, $reason );
 
 			return 0;
 		}
 
 		if ( ! $items ) {
+			// A plan with no monthly figure may be free on purpose: nothing is owed for that time, but the admin is told once.
+			$plan = wc_get_product( (int) ( $license['variation_id'] ?? 0 ) );
+
+			if ( $plan instanceof \WC_Product_Variation ) {
+				list( , $monthly ) = Currency::with( $currency, static fn() => Rates::monthly( $plan ) );
+
+				if ( null === $monthly ) {
+					Alerts::notify(
+						/* translators: %d: resource id */
+						sprintf( __( 'Usage service %d has no price', 'beltoft-services' ), $id ),
+						array( sprintf( 'Resource %1$d runs on a pay as you go plan (variation %2$d) with no monthly price in %3$s, so it is not metered and costs the customer nothing. Set the price if that is not intended; the time without a price is not billed later.', $id, $plan->get_id(), $currency ) ),
+						$resource,
+						'beltoft_services_usage_no_price_' . $id
+					);
+				}
+			}
+
 			return 0;
 		}
 
@@ -257,6 +323,76 @@ final class Meter {
 		}
 
 		return $written;
+	}
+
+	/**
+	 * Why a resource with no items cannot be metered at all, or '' when nothing is wrong with its plan and driver.
+	 *
+	 * @param Resource             $resource Resource.
+	 * @param array<string, mixed> $license  Its licence row.
+	 */
+	private static function fault( Resource $resource, array $license ): string {
+		$vid = (int) ( $license['variation_id'] ?? 0 );
+
+		// The post is asked too: a product that was deleted can still be answered from the object cache.
+		if ( $vid < 1 || false === get_post_status( $vid ) || ! wc_get_product( $vid ) instanceof \WC_Product_Variation ) {
+			return 'The plan (variation) of its licence no longer exists, so nothing is metered.';
+		}
+
+		if ( null === \BeltoftServices\Drivers\Registry::get( (string) $resource->get( 'driver' ) ) ) {
+			return 'Its driver is not registered, so nothing is metered.';
+		}
+
+		return '';
+	}
+
+	/**
+	 * Keeps the first hour a resource could not be metered, so the next run that works starts there.
+	 *
+	 * @param Resource             $resource Resource.
+	 * @param array<string, mixed> $row      Its activation columns.
+	 */
+	private static function mark( Resource $resource, array $row ): void {
+		$ready = $resource->get( self::READY_AT );
+
+		if ( null === $ready || null !== $resource->get( self::UNMETERED_SINCE ) || empty( $row['activated_at'] ) ) {
+			return;
+		}
+
+		$last_row = Ledger::last_hour( $resource->id() );
+		$first    = max( Ledger::hour( (int) strtotime( $row['activated_at'] . ' UTC' ) ), Ledger::hour( (int) $ready ) );
+
+		$resource->set( array( self::UNMETERED_SINCE => null !== $last_row ? max( $first, $last_row + HOUR_IN_SECONDS ) : $first ) );
+	}
+
+	/**
+	 * A resource whose metering threw: its hours stay owed and the admin is told once. The message of the error is not mailed
+	 * (it can hold anything); its class and place are.
+	 *
+	 * @param int                  $id  Activation id.
+	 * @param array<string, mixed> $row Its activation columns.
+	 * @param \Throwable           $e   What was thrown.
+	 */
+	private static function failed( int $id, array $row, \Throwable $e ): void {
+		$resource = null;
+
+		try {
+			$resource = Resource::find( $id );
+
+			if ( $resource ) {
+				self::mark( $resource, $row );
+			}
+		} catch ( \Throwable $inner ) {
+			$resource = null;
+		}
+
+		Alerts::notify(
+			/* translators: %d: resource id */
+			sprintf( __( 'Usage meter failed for resource %d', 'beltoft-services' ), $id ),
+			array( sprintf( 'Metering resource %1$d threw %2$s in %3$s line %4$d. The other resources were metered. Its hours are written once it works again.', $id, get_class( $e ), basename( $e->getFile() ), $e->getLine() ) ),
+			$resource,
+			'beltoft_services_usage_failed_' . $id
+		);
 	}
 
 	/** @var array<int, string> Currency per usage account subscription id, for one run. */

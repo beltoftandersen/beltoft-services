@@ -94,6 +94,65 @@ class BoundaryTest extends UsageTestCase {
 		$this->assertTrue( Renewal::statement( $rows )['lines'][0]['capped'], 'One hour more than the room is capped.' );
 	}
 
+	public function test_a_line_cut_by_rounding_only_is_not_called_capped(): void {
+		$month = (int) strtotime( gmdate( 'Y-m-01 00:00:00', strtotime( '-1 month' ) ) . ' UTC' );
+
+		while ( 31 !== (int) gmdate( 't', $month ) ) {
+			$month = (int) strtotime( gmdate( 'Y-m-01 00:00:00', $month - DAY_IN_SECONDS ) . ' UTC' );
+		}
+
+		$rows = array();
+
+		// 730 hours at 0.0137 are 10.001: the cap is 10.00 and the charge is 10.00, nothing but a tenth of a cent is cut.
+		for ( $i = 0; $i < (int) Rates::HOURS; $i++ ) {
+			$rows[] = array( 'id' => 0, 'resource_id' => 502, 'item' => 'server', 'unit' => 'hour', 'quantity' => 1.0, 'rate' => 0.0137, 'hour_bucket' => gmdate( 'Y-m-d H:i:s', $month + $i * HOUR_IN_SECONDS ) );
+		}
+
+		$line = Renewal::statement( $rows )['lines'][0];
+		$this->assertSame( 10.0, $line['charge'] );
+		$this->assertFalse( $line['capped'] );
+
+		$rows[] = array( 'id' => 0, 'resource_id' => 502, 'item' => 'server', 'unit' => 'hour', 'quantity' => 1.0, 'rate' => 0.0137, 'hour_bucket' => gmdate( 'Y-m-d H:i:s', $month + (int) Rates::HOURS * HOUR_IN_SECONDS ) );
+		$this->assertTrue( Renewal::statement( $rows )['lines'][0]['capped'], 'One hour more is a cent over the cap.' );
+	}
+
+	public function test_an_early_bill_whose_rows_went_to_another_order_leaves_no_empty_order(): void {
+		$user = $this->new_user();
+		$sub  = $this->usage_account( $user );
+		$this->hours( 503, $user, 100 );
+
+		// Another order takes the rows between the check and the making of the early bill.
+		$steal = static function ( $order ) use ( $user ) {
+			Ledger::claim( array_column( Ledger::unbilled( $user, Ledger::hour( time() ), 'EUR' ), 'id' ), 999999, 'EUR' );
+
+			return $order;
+		};
+		add_filter( 'wcs_renewal_order_created', $steal, 10 );
+		$made = Threshold::check( $sub );
+		remove_filter( 'wcs_renewal_order_created', $steal, 10 );
+
+		$this->assertFalse( $made );
+		$this->assertSame( array(), array_values( wcs_get_subscription( $sub->get_id() )->get_related_orders( 'ids', 'renewal' ) ) );
+	}
+
+	public function test_an_order_of_zero_does_not_ask_for_the_minimum(): void {
+		$subjects = array();
+		$catch    = static function ( $pre, $atts ) use ( &$subjects ) {
+			$subjects[] = (string) $atts['subject'];
+
+			return true;
+		};
+		add_filter( 'pre_wp_mail', $catch, 10, 2 );
+		$zero  = \BeltoftServices\Usage\Minimum::carries( 0, $this->new_user(), 'SEK' );
+		$none  = count( $subjects );
+		\BeltoftServices\Usage\Minimum::carries( 100, $this->new_user(), 'SEK' );
+		remove_filter( 'pre_wp_mail', $catch, 10 );
+
+		$this->assertFalse( $zero );
+		$this->assertSame( 0, $none, 'No admin mail for an order of 0.' );
+		$this->assertCount( 1, array_filter( $subjects, static fn( $s ) => false !== strpos( $s, 'No usage minimum' ) ), 'An order with an amount still tells the admin.' );
+	}
+
 	public function test_a_ledger_row_at_exactly_the_cutoff_hour_stays_unbilled(): void {
 		$user = $this->new_user();
 		$hour = Ledger::hour( time() ) - 5 * HOUR_IN_SECONDS;
