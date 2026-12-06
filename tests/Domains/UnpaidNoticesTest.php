@@ -367,6 +367,20 @@ class UnpaidNoticesTest extends TestCase {
 		$this->assertSame( 1, $count( 'restore window ended' ) );
 	}
 
+	public function test_a_late_renewal_year_with_no_restore_asks_staff_for_a_refund_once_the_window_ends(): void {
+		$r = $this->lapsed( 'yearpaid-example.com' );
+		$r->set( array( 'restore_year_paid' => array( 'order' => 4321, 'baseline' => (string) $r->get( 'expires_at' ) ) ) );
+		Notices::process( Resource::find( $r->id() ), $this->when( '+1 day' ) );
+		$count = fn() => count( array_filter( $this->mails, static fn( $m ) => str_contains( (string) $m['subject'], 'Refund the renewal paid after expiry: yearpaid-example.com' ) ) );
+		$this->assertSame( 0, $count(), 'Not while the window is open.' );
+		Notices::process( Resource::find( $r->id() ), $this->when( '+41 days' ) );
+		Notices::process( Resource::find( $r->id() ), $this->when( '+42 days' ) );
+		$this->assertSame( 1, $count() );
+		$text = implode( "\n", array_column( array_filter( $this->mails, static fn( $m ) => str_contains( (string) $m['subject'], 'Refund the renewal' ) ), 'message' ) );
+		$this->assertStringContainsString( '4321', $text );
+		$this->assertStringNotContainsString( '—', $text );
+	}
+
 	public function test_a_window_nobody_knows_alerts_staff(): void {
 		$r = $this->lapsed( 'unpaid-example.no' );
 		Notices::process( $r, $this->when( '+1 day' ) );

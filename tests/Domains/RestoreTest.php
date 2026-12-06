@@ -561,10 +561,39 @@ class RestoreTest extends TestCase {
 		$order = $this->paid_order( $r );
 		$result = Restore::run( Resource::find( $r->id() ), (string) $order->get_id() );
 		$this->assertTrue( $result->is_failed() );
-		$this->assertSame( array(), $fake->calls(), 'No registrar call at all, not even a read.' );
+		$this->assertCount( 0, $this->calls( $fake, 'POST' ), 'No registrar write.' );
+		$this->assertCount( 0, $this->calls( $fake, 'PUT' ), 'No registrar write.' );
 		$this->assertStringContainsString( 'Restore .dk by hand: restore-example.dk', $this->staff_text() );
 		$this->assertTrue( (bool) ( $result->meta()[ Jobs::EXPECTED ] ?? false ) );
 		$this->assertNotSame( '', (string) $result->meta()[ Jobs::TEXT ] );
+	}
+
+	public function test_dk_still_expired_at_the_registrar_alerts_staff_and_posts_nothing(): void {
+		$r        = $this->expired( 'restore-example.dk' );
+		$baseline = (string) $r->get( 'expires_at' );
+		$fake     = $this->fake();
+		$order    = $this->paid_order( $r );
+		$fake->reply( 'GET', '/domains/777', $this->domain_reply( $baseline, 'DEL' ) );
+		$result = Restore::run( Resource::find( $r->id() ), (string) $order->get_id() );
+		$this->assertTrue( $result->is_failed() );
+		$this->assertCount( 0, $this->calls( $fake, 'POST' ) );
+		$this->assertStringContainsString( 'Restore .dk by hand: restore-example.dk', $this->staff_text() );
+	}
+
+	public function test_dk_restored_by_hand_is_finished_without_a_refund_alert_or_a_registrar_post(): void {
+		$r        = $this->expired( 'restore-example.dk' );
+		$baseline = (string) $r->get( 'expires_at' );
+		$next     = gmdate( 'Y-m-d H:i:s', strtotime( $baseline . ' UTC +1 year' ) );
+		$fake     = $this->fake();
+		$order    = $this->paid_order( $r );
+		$fake->reply( 'GET', '/domains/777', $this->domain_reply( $next ) );
+		$result = Restore::run( Resource::find( $r->id() ), (string) $order->get_id() );
+		$this->assertTrue( $result->is_done(), (string) $result->error() );
+		$this->assertSame( array( (string) $order->get_id() ), $result->meta()['restored_orders'] );
+		$this->assertSame( $next, $result->meta()['expires_at'] );
+		$this->assertCount( 0, $this->calls( $fake, 'POST' ) );
+		$this->assertStringNotContainsString( 'already restored', $this->staff_text() );
+		$this->assertStringNotContainsString( 'Restore .dk by hand', $this->staff_text() );
 	}
 
 	public function test_dk_can_still_be_paid_for(): void {

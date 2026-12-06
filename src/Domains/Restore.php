@@ -596,6 +596,19 @@ final class Restore {
 		}
 
 		if ( str_ends_with( strtolower( $domain ), '.dk' ) ) {
+			// Staff restore a .dk by hand. Only a read: once the registrar shows it active with a later date, the paid order is finished (no refund alert, nothing written).
+			$baseline = (string) ( $meta['baseline'] ?? '' );
+			$id       = (string) $r->get( 'remote_id' );
+			$detail   = '' !== $id && '' !== $baseline ? Clients::registrar()->request( 'GET', '/domains/' . $id ) : null;
+
+			if ( is_array( $detail ) ) {
+				$expiry = RestoreFacts::expiry_of( $detail );
+
+				if ( 'ACT' === strtoupper( (string) ( $detail['status'] ?? '' ) ) && Renewals::later( $expiry, $baseline ) ) {
+					return self::finish( $r, $order, $order_id, $detail, $expiry, $done, (array) $r->get( 'restore_started' ), (array) $r->get( 'restore_posted' ), (array) $r->get( 'restore_renew_started' ) );
+				}
+			}
+
 			return self::dk_by_hand( $r, $order_id, $domain );
 		}
 
