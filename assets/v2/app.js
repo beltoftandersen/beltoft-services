@@ -238,8 +238,13 @@
 	function ctx() {
 		var route = currentRoute();
 		return {
-			holder: state.holder,
-			usage: state.usage,
+			// Read when used, not when drawn: a page painted from the stored copy is drawn before the boot answer set them.
+			get holder() {
+				return state.holder;
+			},
+			get usage() {
+				return state.usage;
+			},
 			routeUrl: routeUrl,
 			classic: classic,
 			shell: strings,
