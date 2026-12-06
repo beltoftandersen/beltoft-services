@@ -252,6 +252,8 @@ class V2PanesTest extends TestCase {
 		$this->assertSame( (string) $view['user'], $panes['overview']['user'] );
 		$this->assertSame( count( $view['connections'] ), count( $panes['overview']['connections'] ) );
 		$this->assertSame( (int) $view['storage']['gb'], $panes['overview']['storage']['gb'] );
+		$this->assertStringContainsString( (string) $view['storage']['gb'] . ' GB', $panes['overview']['storage']['text'], 'The storage block always says how much storage there is.' );
+		$this->assertNotSame( '', (string) ( $panes['overview']['managed']['text'] ?? 'x' ) );
 		$this->assertSame( (int) $view['backups']['days'], $panes['backups']['days'] );
 		$this->assertSame( array( 'send', 'shown' ), array_keys( $panes['password']['phrase'] ) );
 		$this->assertSame( array( 'send', 'shown' ), array_keys( $panes['access']['phrase'] ) );

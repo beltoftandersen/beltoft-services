@@ -156,6 +156,8 @@ final class V2Panes {
 			) : null,
 			'storage'         => $ready ? array(
 				'gb'      => (int) $storage['gb'],
+				/* translators: %d: size of the data disk in GB */
+				'text'    => sprintf( __( 'Your database has %d GB of storage.', 'beltoft-services' ), (int) $storage['gb'] ),
 				'growing' => (bool) $storage['growing'],
 				'manual'  => (bool) $storage['manual'],
 				'options' => $options,
