@@ -630,7 +630,10 @@
 			} );
 	}
 
-	function monitoring( ctx, d, m ) {
+	/* The charts of monitoring (CPU, memory, network, disk activity) with the range buttons, read from <id>/metrics. d: { id, t } with the
+	 * words of the charts; m: { chart, states, alerts_shown, alerts_on }; extra: nodes another page puts above the range buttons. A page
+	 * of another feature (a hosting account) calls it as bsV2Servers.monitoring. */
+	function monitoring( ctx, d, m, extra ) {
 		var t = d.t;
 		var range = 'hour';
 		var notice = h( 'p', { class: 'v2-muted', role: 'status' }, [ t.loadingUsage ] );
@@ -860,6 +863,9 @@
 
 		Object.keys( charts ).forEach( function ( k ) {
 			grid.appendChild( charts[ k ].node );
+		} );
+		( extra || [] ).forEach( function ( node ) {
+			wrapper.appendChild( node );
 		} );
 		wrapper.appendChild( h( 'div', { class: 'v2-toolbar' }, [ buttons ] ) );
 		wrapper.appendChild( notice );
@@ -1183,6 +1189,7 @@
 		renderServer: renderServer,
 		header: header,
 		progress: progress,
+		monitoring: monitoring,
 		panes: panes,
 		act: act,
 		call: call,

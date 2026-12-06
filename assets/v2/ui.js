@@ -681,6 +681,23 @@
 		};
 	}
 
+	/* A list of things to do with a tick on each: rows: [{ done, label, action, state }]. state is the hidden word for a screen reader
+	 * ("Done" / "To do"); action is a node (a button) that sits at the end of an open row. */
+	function checklist( rows ) {
+		return h(
+			'ul',
+			{ class: 'v2-checklist' },
+			rows.map( function ( row ) {
+				return h( 'li', { class: 'v2-checklist__item' + ( row.done ? ' is-done' : '' ) }, [
+					row.state ? h( 'span', { class: 'v2-sr' }, [ row.state ] ) : null,
+					h( 'span', { class: 'v2-checklist__mark', 'aria-hidden': 'true' }, [ row.done ? '\u2713' : '\u25cb' ] ),
+					h( 'span', { class: 'v2-checklist__label' }, [ row.label ] ),
+					row.action || null
+				] );
+			} )
+		);
+	}
+
 	/* Details the customer opens: a summary line and a body (a long log). */
 	function disclosure( summary, body ) {
 		return h( 'details', { class: 'v2-disclosure' }, [ h( 'summary', {}, [ summary ] ), body ] );
@@ -1013,6 +1030,7 @@
 		control: control,
 		check: check,
 		disclosure: disclosure,
+		checklist: checklist,
 		group: group,
 		choices: choices,
 		modal: modal,

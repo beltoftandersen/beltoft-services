@@ -279,4 +279,15 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertSame( array(), array_values( array_diff( $words( $net, 's' ), array_keys( \BeltoftServices\Proxmox\Network\NetworkTab::strings() + \BeltoftServices\Proxmox\Network\Ipv6Tab::strings() ) ) ), 'A network word is missing.' );
 		$this->assertSame( array(), array_values( array_diff( $words( $read( 'console-tab' ), 'cs' ), array_keys( \BeltoftServices\Proxmox\Console\ConsoleTab::strings() ) ) ), 'A console word is missing.' );
 	}
+
+	public function test_the_checklist_component_and_the_monitoring_charts_are_there_for_other_areas(): void {
+		$ui  = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/ui.js' );
+		$srv = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/servers.js' );
+		$css = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/components.css' );
+
+		$this->assertMatchesRegularExpression( '/^\t\tchecklist: checklist,$/m', $ui );
+		$this->assertMatchesRegularExpression( '/^\t\tmonitoring: monitoring,$/m', $srv );
+		$this->assertStringContainsString( '.v2-checklist__item', $css );
+		$this->assertDoesNotMatchRegularExpression( '/hosting/i', $ui . $css, 'The core names no feature.' );
+	}
 }
