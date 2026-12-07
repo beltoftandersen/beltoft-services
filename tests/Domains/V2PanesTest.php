@@ -246,4 +246,29 @@ class V2PanesTest extends TestCase {
 
 		$this->assertSame( $new, array_values( array_intersect( $new, array_keys( V2Words::words() ) ) ) );
 	}
+
+	public function test_the_record_editor_words_are_the_classic_editors_own_strings(): void {
+		$classic = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'templates/account/domain-page.php' );
+		$words   = V2Words::words();
+
+		foreach ( array( 'dnsAdd', 'dnsEdit', 'dnsDelete', 'dnsSave', 'dnsActions', 'dnsStatus', 'dnsDeleteQ', 'dnsSaved', 'dnsDeleted', 'dnsNeedValue', 'dnsNeedNumber', 'dnsNetwork', 'dnsSetHint', 'dnsNameHint', 'dnsEditLabel', 'dnsName', 'dnsType', 'dnsTtl', 'dnsValue', 'dnsPriority', 'dnsWeight', 'dnsPort', 'dnsFlag', 'dnsTag', 'dnsOff', 'ttl300', 'ttlOther' ) as $key ) {
+			$this->assertStringContainsString( "__( '" . $words[ $key ] . "', 'beltoft-services' )", $classic, "$key is not a string of the classic editor." );
+		}
+	}
+
+	public function test_the_record_types_of_the_editor_are_the_ones_the_server_takes(): void {
+		$const = ( new \ReflectionClassConstant( \BeltoftServices\Domains\Records::class, 'TYPES' ) )->getValue();
+		$js    = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/dns-editor.js' );
+
+		preg_match( "/var TYPES = \\[ (.+?) \\];/", $js, $m );
+		$this->assertSame( $const, array_map( static fn( $x ) => trim( $x, " '" ), explode( ',', $m[1] ) ), 'The classic editor and the server list the same types (the v2 editor is checked against the classic script by the node check).' );
+	}
+
+	public function test_a_zone_the_customer_edits_is_never_in_the_cached_pane_and_a_paused_one_is_flagged(): void {
+		$pane = $this->answer( $this->domain( array( 'domain' => 'paused-zone.com', 'records_off' => true ), 'dns' ) )['body']['data']['panes']['dns'];
+
+		$this->assertTrue( $pane['off'], 'A paused zone offers no buttons.' );
+		$this->assertArrayNotHasKey( 'rows', $pane );
+		$this->assertStringNotContainsString( 'value', (string) wp_json_encode( array_keys( $pane ) ) );
+	}
 }

@@ -76,26 +76,308 @@
 		return words[ key ] ? words[ key ] : fill( words.ttlOther, ttl );
 	}
 
-	/* One DNS record as the page shows it: a tag (the type), a line (the name), whether it is switched off, and its labelled values. The
-	 * priority, weight, port, flag and tag are values of their own, as the classic editor has them as columns. */
-	function recordFields( row, words, fill ) {
-		var fields = [];
+	// -- DNS records: the same shapes the classic editor (assets/dns-editor.js) works with. The server (Records, RecordRoutes) is the judge of every
+	// value; this only decides what is worth sending and builds the request the classic script builds. A node check compares the lists below
+	// with the ones in the classic script, so they cannot drift apart unseen.
 
-		function add( label, value ) {
-			if ( undefined !== value && null !== value && '' !== value ) {
-				fields.push( { label: label, value: String( value ) } );
-			}
+	var TYPES = [ 'A', 'AAAA', 'CNAME', 'MX', 'TXT', 'SRV', 'CAA' ];
+	var EXTRAS = { MX: [ 'priority' ], SRV: [ 'priority', 'weight', 'port' ], CAA: [ 'flag', 'tag' ] };
+	var TAGS = [ 'issue', 'issuewild', 'iodef' ];
+	var TTLS = [ 60, 300, 3600, 14400, 86400 ];
+
+	function present( value ) {
+		return undefined !== value && null !== value && '' !== value;
+	}
+
+	/* The number fields and the tag a type takes, in the order they are said ([] for a type with none). */
+	function extraKeys( type ) {
+		return EXTRAS[ type ] || [];
+	}
+
+	/* The value of a record the way DNS people read it: "10 mail.example.com", "10 5 5060 sip.example.com", '0 issue "letsencrypt.org"'. */
+	function recordValue( row ) {
+		var parts = extraKeys( row.type )
+			.map( function ( key ) {
+				return row[ key ];
+			} )
+			.filter( present );
+
+		parts.push( 'CAA' === row.type ? '"' + row.value + '"' : row.value );
+
+		return parts.join( ' ' );
+	}
+
+	/* A record name as the editor holds it: lower case, no closing dot, '@' for the zone itself, the zone cut off a name inside it. */
+	function normName( name, zone ) {
+		var n = String( name || '' )
+			.trim()
+			.toLowerCase()
+			.replace( /\.$/, '' );
+		var z = String( zone || '' ).toLowerCase();
+
+		if ( '' === n || n === z ) {
+			return '@';
+		}
+		if ( z && n.slice( -( z.length + 1 ) ) === '.' + z ) {
+			return n.slice( 0, -( z.length + 1 ) );
 		}
 
-		add( words.dnsPriority, row.priority );
-		add( words.dnsWeight, row.weight );
-		add( words.dnsPort, row.port );
-		add( words.dnsFlag, row.flag );
-		add( words.dnsTag, row.tag );
-		add( words.dnsValue, row.value );
-		add( words.dnsTtl, ttlText( row.ttl, words, fill ) );
+		return n;
+	}
 
-		return { tag: row.type, text: row.name, off: !! row.disabled, fields: fields };
+	/* The set a record belongs to: its name and type. */
+	function setKey( row, zone ) {
+		return normName( row.name, zone ) + '|' + String( row.type ).toUpperCase();
+	}
+
+	/* The rows as the table holds them: names normalised, the zone itself first, then by name, type and the order the server gave. */
+	function sortRows( rows, zone ) {
+		return rows
+			.map( function ( row, i ) {
+				return { row: Object.assign( {}, row, { name: normName( row.name, zone ) } ), i: i };
+			} )
+			.sort( function ( a, b ) {
+				var an = a.row.name;
+				var bn = b.row.name;
+
+				if ( an !== bn ) {
+					if ( '@' === an ) {
+						return -1;
+					}
+					if ( '@' === bn ) {
+						return 1;
+					}
+
+					return an < bn ? -1 : 1;
+				}
+				if ( a.row.type !== b.row.type ) {
+					return a.row.type < b.row.type ? -1 : 1;
+				}
+
+				return a.i - b.i;
+			} )
+			.map( function ( item ) {
+				return item.row;
+			} );
+	}
+
+	/* How many records share this record's name and type: a set of several keeps its name and type. */
+	function setSize( rows, zone, row ) {
+		var key = setKey( row, zone );
+
+		return rows.filter( function ( r ) {
+			return setKey( r, zone ) === key;
+		} ).length;
+	}
+
+	/* The TTL choices: the five of the classic editor, and the record's own when it is another number. */
+	function ttlChoices( current ) {
+		var list = TTLS.slice();
+		var n = parseInt( current, 10 );
+
+		if ( n && -1 === list.indexOf( n ) ) {
+			list.push( n );
+			list.sort( function ( a, b ) {
+				return a - b;
+			} );
+		}
+
+		return list;
+	}
+
+	/* What the customer typed, as a record, or the word key of why it is not worth sending. vals: strings by field name (name, type, ttl,
+	 * value, priority, weight, port, flag, tag). Only the plain shape: an empty value, a number field that is not whole digits. The
+	 * server judges everything else (an address, a host name, the length of a text). */
+	function readValues( vals, zone ) {
+		var type = String( vals.type || '' );
+		var row = {
+			name: normName( vals.name, zone ),
+			type: type,
+			ttl: parseInt( vals.ttl, 10 ) || 3600,
+			value: String( vals.value || '' ).trim()
+		};
+		var problem = '' === row.value ? 'dnsNeedValue' : '';
+
+		extraKeys( type ).forEach( function ( key ) {
+			var text = String( undefined === vals[ key ] ? '' : vals[ key ] ).trim();
+
+			if ( 'tag' === key ) {
+				row.tag = text;
+
+				return;
+			}
+			if ( ! /^\d+$/.test( text ) ) {
+				problem = problem || 'dnsNeedNumber';
+
+				return;
+			}
+			row[ key ] = parseInt( text, 10 );
+		} );
+
+		return { row: row, problem: problem };
+	}
+
+	/* A record as the routes take it; withTtl for the rows the customer saw (the route compares them). */
+	function payload( row, withTtl ) {
+		var out = { value: String( row.value ) };
+
+		extraKeys( row.type ).forEach( function ( key ) {
+			out[ key ] = 'tag' === key ? String( row.tag ) : parseInt( row[ key ], 10 );
+		} );
+		if ( withTtl ) {
+			out.ttl = parseInt( row.ttl, 10 ) || 3600;
+		}
+
+		return out;
+	}
+
+	function inSet( rows, zone, key ) {
+		return rows.filter( function ( r ) {
+			return setKey( r, zone ) === key;
+		} );
+	}
+
+	/* The request that saves a record: original is the row being changed (null for a new one), next is readValues().row. A new name or
+	 * type moves the set (it has the one record); else the set at that name and type is sent whole, with the rows the customer saw as
+	 * `expect`, so the route can refuse a set that changed meanwhile. Returns { method, path, body, keys: the sets the answer replaces }. */
+	function saveRequest( zone, rows, original, next ) {
+		var nextKey = setKey( next, zone );
+		var oldKey = original ? setKey( original, zone ) : null;
+		var seen;
+		var records = [];
+		var placed = false;
+
+		function enc( row ) {
+			return encodeURIComponent( row.type ) + '/' + encodeURIComponent( row.name );
+		}
+		if ( ! original || oldKey === nextKey ) {
+			seen = inSet( rows, zone, nextKey );
+			seen.forEach( function ( row ) {
+				if ( original && row === original ) {
+					records.push( payload( next, false ) );
+					placed = true;
+				} else {
+					records.push( payload( row, false ) );
+				}
+			} );
+			if ( ! placed ) {
+				records.push( payload( next, false ) );
+			}
+
+			return {
+				method: 'PUT',
+				path: enc( next ),
+				body: {
+					ttl: next.ttl,
+					records: records,
+					expect: seen.map( function ( row ) {
+						return payload( row, true );
+					} )
+				},
+				keys: [ nextKey ]
+			};
+		}
+
+		return {
+			method: 'PUT',
+			path: enc( original ),
+			body: {
+				ttl: next.ttl,
+				records: [ payload( next, false ) ],
+				expect: inSet( rows, zone, oldKey ).map( function ( row ) {
+					return payload( row, true );
+				} ),
+				new_name: next.name,
+				new_type: next.type
+			},
+			keys: [ oldKey, nextKey ]
+		};
+	}
+
+	/* The request that deletes one record: the whole set when it is the only one, else the set without it. */
+	function deleteRequest( zone, rows, row ) {
+		var key = setKey( row, zone );
+		var set = inSet( rows, zone, key );
+		var path = encodeURIComponent( row.type ) + '/' + encodeURIComponent( row.name );
+
+		if ( set.length > 1 ) {
+			return {
+				method: 'PUT',
+				path: path,
+				body: {
+					ttl: parseInt( row.ttl, 10 ) || 3600,
+					records: set
+						.filter( function ( r ) {
+							return r !== row;
+						} )
+						.map( function ( r ) {
+							return payload( r, false );
+						} ),
+					expect: set.map( function ( r ) {
+						return payload( r, true );
+					} )
+				},
+				keys: [ key ]
+			};
+		}
+
+		return { method: 'DELETE', path: path, body: null, keys: [ key ] };
+	}
+
+	/* The table after a change: the sets the request named are replaced by the rows the route answered with. */
+	function mergeRows( zone, rows, keys, returned ) {
+		return sortRows(
+			rows
+				.filter( function ( r ) {
+					return -1 === keys.indexOf( setKey( r, zone ) );
+				} )
+				.concat( returned || [] ),
+			zone
+		);
+	}
+
+	/* What a feature says about a record before it is deleted (an email domain uses MX, SPF and DKIM), '' for nothing. */
+	function noteFor( notes, row, zone ) {
+		var text = '';
+
+		( notes || [] ).forEach( function ( note ) {
+			if (
+				! text &&
+				note.name === normName( row.name, zone ) &&
+				String( note.type ).toUpperCase() === String( row.type ).toUpperCase() &&
+				( ! note.match ||
+					0 ===
+						String( row.value || '' )
+							.toLowerCase()
+							.indexOf( String( note.match ).toLowerCase() ) )
+			) {
+				text = note.text;
+			}
+		} );
+
+		return text;
+	}
+
+	/* The field a refusal belongs to, by the code the route gave ('' when it is about the change as a whole). */
+	function fieldOfCode( code ) {
+		if ( /^(bad_ip|bad_txt|bad_target|bad_number|bad_caa|bad_record)$/.test( code ) ) {
+			return 'value';
+		}
+
+		return /^(bad_name|outside_zone|cname_apex|cname_conflict)$/.test( code ) ? 'name' : '';
+	}
+
+	/* The words of a refused change: the route's own text when it gave one (a bad value, a set that changed, a pause, the limit), else the
+	 * line for a call that did not get through. */
+	function replyProblem( words, reply ) {
+		if ( reply && reply.expired ) {
+			return words.expired;
+		}
+		if ( reply && reply.data && 'string' === typeof reply.data.message && '' !== reply.data.message ) {
+			return reply.data.message;
+		}
+
+		return words.dnsNetwork;
 	}
 
 	/* The records the tab draws now: all of them, or the first few with a button for the rest. */
@@ -244,7 +526,24 @@
 		renewText: renewText,
 		wait: wait,
 		ttlText: ttlText,
-		recordFields: recordFields,
+		TYPES: TYPES,
+		EXTRAS: EXTRAS,
+		TAGS: TAGS,
+		TTLS: TTLS,
+		extraKeys: extraKeys,
+		recordValue: recordValue,
+		normName: normName,
+		setKey: setKey,
+		sortRows: sortRows,
+		setSize: setSize,
+		ttlChoices: ttlChoices,
+		readValues: readValues,
+		saveRequest: saveRequest,
+		deleteRequest: deleteRequest,
+		mergeRows: mergeRows,
+		noteFor: noteFor,
+		fieldOfCode: fieldOfCode,
+		replyProblem: replyProblem,
 		recordsShown: recordsShown,
 		nsMode: nsMode,
 		parseHosts: parseHosts,

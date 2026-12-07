@@ -251,11 +251,39 @@ same( [ dom.renewText( { id: '1', expires: '1 Jan 2027' }, { 1: { renews: 'Renew
 same( [ dom.wait( { name: 'domains' } ), dom.wait( { name: 'domain', live: { head: { busy: true } } } ), dom.wait( { name: 'domain', live: { head: { group: 'getting-ready' } } } ), dom.wait( { name: 'domain', live: { head: { group: 'ready' } } } ) ],
 	[ 0, 5000, 5000, 0 ], 'a domain is read again by itself only while something runs on it' );
 const domWords = { ttl300: '5 minutes', ttlOther: '%d seconds', dnsPriority: 'Priority', dnsPort: 'Port', dnsWeight: 'Weight', dnsFlag: 'Flag', dnsTag: 'Tag', dnsValue: 'Value', dnsTtl: 'TTL' };
-same( dom.recordFields( { type: 'MX', name: '@', ttl: 300, value: 'mail.example.com', priority: 10 }, domWords, domFill ),
-	{ tag: 'MX', text: '@', off: false, fields: [ { label: 'Priority', value: '10' }, { label: 'Value', value: 'mail.example.com' }, { label: 'TTL', value: '5 minutes' } ] }, 'an MX record: priority, value, TTL in words' );
-same( dom.recordFields( { type: 'SRV', name: '_sip', ttl: 77, value: 'sip.example.com', priority: 1, weight: 5, port: 5060, disabled: true }, domWords, domFill ).fields.map( ( f ) => f.label + ':' + f.value ),
-	[ 'Priority:1', 'Weight:5', 'Port:5060', 'Value:sip.example.com', 'TTL:77 seconds' ], 'an SRV record: its numbers are values of their own, an odd TTL in seconds' );
-same( dom.recordFields( { type: 'CAA', name: '@', ttl: 300, flag: 0, tag: 'issue', value: 'letsencrypt.org' }, domWords, domFill ).fields.map( ( f ) => f.label ), [ 'Flag', 'Tag', 'Value', 'TTL' ], 'a CAA record keeps a flag of 0' );
+const rec = ( type, name, extra ) => Object.assign( { type, name, ttl: 300, value: 'x' }, extra || {} );
+same( [ dom.recordValue( rec( 'MX', '@', { priority: 10, value: 'mail.example.com' } ) ), dom.recordValue( rec( 'SRV', '_sip', { priority: 10, weight: 5, port: 5060, value: 'sip.example.com' } ) ),
+	dom.recordValue( rec( 'CAA', '@', { flag: 0, tag: 'issue', value: 'letsencrypt.org' } ) ), dom.recordValue( rec( 'A', 'www', { value: '203.0.113.7' } ) ), dom.recordValue( rec( 'TXT', '@', { value: 'v=spf1 -all' } ) ) ],
+	[ '10 mail.example.com', '10 5 5060 sip.example.com', '0 issue "letsencrypt.org"', '203.0.113.7', 'v=spf1 -all' ], 'the value line of a record, the way DNS people read it (a flag of 0 stays)' );
+same( [ dom.extraKeys( 'A' ), dom.extraKeys( 'MX' ), dom.extraKeys( 'SRV' ), dom.extraKeys( 'CAA' ) ], [ [], [ 'priority' ], [ 'priority', 'weight', 'port' ], [ 'flag', 'tag' ] ], 'the fields a type takes besides the value' );
+same( [ dom.normName( 'WWW.Example.com.', 'example.com' ), dom.normName( 'example.com', 'example.com' ), dom.normName( '', 'example.com' ), dom.normName( 'mail', 'example.com' ), dom.normName( 'x.other.org', 'example.com' ) ], [ 'www', '@', '@', 'mail', 'x.other.org' ], 'a record name as the editor holds it' );
+same( dom.sortRows( [ rec( 'TXT', 'www' ), rec( 'MX', 'example.com' ), rec( 'A', 'www.example.com' ), rec( 'A', 'api' ) ], 'example.com' ).map( ( r ) => r.name + ' ' + r.type ), [ '@ MX', 'api A', 'www A', 'www TXT' ], 'the zone first, then by name and type' );
+same( [ dom.ttlChoices( 300 ), dom.ttlChoices( 77 ), dom.ttlChoices( 100000 ) ], [ [ 60, 300, 3600, 14400, 86400 ], [ 60, 77, 300, 3600, 14400, 86400 ], [ 60, 300, 3600, 14400, 86400, 100000 ] ], 'the TTL choices, and a record\'s own odd one' );
+same( [ dom.readValues( { name: '', type: 'A', ttl: '300', value: '' }, 'e.com' ).problem, dom.readValues( { name: 'www', type: 'MX', ttl: '300', value: 'm.e.com', priority: 'ten' }, 'e.com' ).problem,
+	dom.readValues( { name: 'www', type: 'A', ttl: '300', value: '1.2.3.4', priority: 'ten' }, 'e.com' ).problem, dom.readValues( { name: 'www', type: 'MX', ttl: '300', value: 'm.e.com', priority: '10' }, 'e.com' ) ],
+	[ 'dnsNeedValue', 'dnsNeedNumber', '', { row: { name: 'www', type: 'MX', ttl: 300, value: 'm.e.com', priority: 10 }, problem: '' } ], 'only a plainly wrong shape is held back: no value, a number field that is not digits (a field the type does not take is not read)' );
+const zone = 'e.com';
+const rows = [ rec( 'MX', '@', { priority: 10, value: 'a.e.com' } ), rec( 'MX', '@', { priority: 20, value: 'b.e.com' } ), rec( 'A', 'www', { value: '1.1.1.1' } ) ];
+same( dom.saveRequest( zone, rows, null, { name: 'www', type: 'A', ttl: 300, value: '2.2.2.2' } ),
+	{ method: 'PUT', path: 'A/www', body: { ttl: 300, records: [ { value: '1.1.1.1' }, { value: '2.2.2.2' } ], expect: [ { value: '1.1.1.1', ttl: 300 } ] }, keys: [ 'www|A' ] }, 'a new record joins the set at its name and type, with the set the customer saw as expect' );
+same( dom.saveRequest( zone, rows, rows[ 1 ], { name: '@', type: 'MX', ttl: 3600, value: 'c.e.com', priority: 30 } ).body,
+	{ ttl: 3600, records: [ { value: 'a.e.com', priority: 10 }, { value: 'c.e.com', priority: 30 } ], expect: [ { value: 'a.e.com', priority: 10, ttl: 300 }, { value: 'b.e.com', priority: 20, ttl: 300 } ] }, 'a changed record replaces itself in its set, the others go as they are' );
+same( dom.saveRequest( zone, rows, rows[ 2 ], { name: 'mail', type: 'CNAME', ttl: 300, value: 'x.e.com' } ),
+	{ method: 'PUT', path: 'A/www', body: { ttl: 300, records: [ { value: 'x.e.com' } ], expect: [ { value: '1.1.1.1', ttl: 300 } ], new_name: 'mail', new_type: 'CNAME' }, keys: [ 'www|A', 'mail|CNAME' ] }, 'a new name or type moves the set in one request' );
+same( [ dom.deleteRequest( zone, rows, rows[ 2 ] ), dom.deleteRequest( zone, rows, rows[ 0 ] ).body ],
+	[ { method: 'DELETE', path: 'A/www', body: null, keys: [ 'www|A' ] }, { ttl: 300, records: [ { value: 'b.e.com', priority: 20 } ], expect: [ { value: 'a.e.com', priority: 10, ttl: 300 }, { value: 'b.e.com', priority: 20, ttl: 300 } ] } ], 'a lone record is deleted as a set, one of several leaves the rest' );
+same( dom.mergeRows( zone, rows, [ 'www|A' ], [ rec( 'A', 'www', { value: '2.2.2.2' } ) ] ).map( ( r ) => r.name + ' ' + r.value ), [ '@ a.e.com', '@ b.e.com', 'www 2.2.2.2' ], 'the answer of the route replaces the set that changed' );
+same( dom.mergeRows( zone, rows, [ 'www|A' ], [] ).length, 2, 'a deleted set is gone' );
+same( [ dom.setSize( rows, zone, rows[ 0 ] ), dom.setSize( rows, zone, rows[ 2 ] ) ], [ 2, 1 ], 'a set of several records keeps its name and type' );
+same( [ dom.noteFor( [ { name: '@', type: 'mx', match: '', text: 'Mail uses this.' } ], rows[ 0 ], zone ), dom.noteFor( [ { name: '@', type: 'TXT', text: 'x' } ], rows[ 0 ], zone ), dom.noteFor( [ { name: '@', type: 'MX', match: 'B.', text: 'b' } ], rows[ 1 ], zone ) ], [ 'Mail uses this.', '', 'b' ], 'the note a feature has on a record, before it is deleted' );
+same( [ dom.fieldOfCode( 'bad_ip' ), dom.fieldOfCode( 'cname_conflict' ), dom.fieldOfCode( 'stale' ), dom.fieldOfCode( '' ) ], [ 'value', 'name', '', '' ], 'the field a refusal is shown at' );
+same( [ dom.replyProblem( { dnsNetwork: 'N', expired: 'E' }, { data: { message: 'The address is not valid.' } } ), dom.replyProblem( { dnsNetwork: 'N', expired: 'E' }, { data: null } ), dom.replyProblem( { dnsNetwork: 'N', expired: 'E' }, { expired: true } ) ], [ 'The address is not valid.', 'N', 'E' ], 'the server\'s own words are shown' );
+{
+	// The lists of the classic editor and these must be the same: read them out of the classic script.
+	const classic = require( 'fs' ).readFileSync( plugin + 'assets/dns-editor.js', 'utf8' );
+	const take = ( name ) => eval( '(' + classic.match( new RegExp( 'var ' + name + ' = ([^;]+);' ) )[ 1 ] + ')' );
+	same( [ take( 'TYPES' ), take( 'EXTRAS' ), take( 'TAGS' ), take( 'TTLS' ) ], [ dom.TYPES, dom.EXTRAS, dom.TAGS, dom.TTLS ], 'the types, fields, tags and TTLs are the classic editor\'s' );
+}
 same( [ dom.recordsShown( [ 1, 2, 3 ], false, 2 ), dom.recordsShown( [ 1, 2, 3 ], true, 2 ), dom.recordsShown( [ 1, 2 ], false, 2 ) ], [ [ 1, 2 ], [ 1, 2, 3 ], [ 1, 2 ] ], 'the records shown at first and all of them' );
 same( [ dom.nsMode( { can: true, dns_only: false }, true ), dom.nsMode( { can: true, dns_only: true }, true ), dom.nsMode( { can: true, dns_only: false }, false ), dom.nsMode( { can: false }, true ) ], [ 'form', 'check', 'list', 'list' ], 'what the name server block offers' );
 same( [ dom.parseHosts( 'NS1.Example.com., ns2.example.com ns1.example.com' ), dom.parseHosts( '' ) ], [ [ 'ns1.example.com', 'ns2.example.com' ], [] ], 'custom name servers as the route reads them' );
