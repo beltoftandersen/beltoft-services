@@ -288,6 +288,8 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/^\t\tchecklist: checklist,$/m', $ui );
 		$this->assertMatchesRegularExpression( '/^\t\tmonitoring: monitoring,$/m', $srv );
 		$this->assertStringContainsString( '.v2-checklist__item', $css );
+		$this->assertMatchesRegularExpression( '/^\t\trecords: records,$/m', $ui );
+		$this->assertStringContainsString( '.v2-records__item', $css );
 		$this->assertDoesNotMatchRegularExpression( '/hosting/i', $ui . $css, 'The core names no feature.' );
 	}
 }

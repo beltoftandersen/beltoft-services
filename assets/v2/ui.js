@@ -698,6 +698,35 @@
 		);
 	}
 
+	/* A list of records, each one a block: a short code tag, a sentence that says what it is for and a state at the far end, then
+	 * labelled values with a Copy button each. rows: [{ tag, text, state: node, fields: [{ label, value }] }]. words: { copy, copied,
+	 * label } (label names the list for a screen reader). A long value wraps inside its own box; the tag and the state never wrap. */
+	function records( rows, words ) {
+		return h(
+			'ul',
+			{ class: 'v2-records', 'aria-label': words.label || null },
+			rows.map( function ( row ) {
+				return h( 'li', { class: 'v2-records__item' }, [
+					h( 'div', { class: 'v2-records__head' }, [
+						h( 'code', { class: 'v2-records__tag' }, [ row.tag ] ),
+						row.text ? h( 'span', { class: 'v2-records__text' }, [ row.text ] ) : null,
+						row.state ? h( 'span', { class: 'v2-records__state' }, [ row.state ] ) : null
+					] ),
+					h(
+						'div',
+						{ class: 'v2-records__fields' },
+						( row.fields || [] ).map( function ( f ) {
+							return h( 'div', { class: 'v2-records__field' }, [
+								h( 'span', { class: 'v2-records__label' }, [ f.label ] ),
+								copyable( f.value, words )
+							] );
+						} )
+					)
+				] );
+			} )
+		);
+	}
+
 	/* Details the customer opens: a summary line and a body (a long log). */
 	function disclosure( summary, body ) {
 		return h( 'details', { class: 'v2-disclosure' }, [ h( 'summary', {}, [ summary ] ), body ] );
@@ -1031,6 +1060,7 @@
 		check: check,
 		disclosure: disclosure,
 		checklist: checklist,
+		records: records,
 		group: group,
 		choices: choices,
 		modal: modal,

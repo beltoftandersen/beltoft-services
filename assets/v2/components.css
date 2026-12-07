@@ -81,6 +81,21 @@
 .v2-copy { padding: 0 var(--v2-space-2); border: 1px solid var(--v2-divider); border-radius: var(--v2-radius); background: none; color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); line-height: var(--v2-button-height-small); cursor: pointer; transition: color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease); }
 .v2-copy:hover, .v2-copy:focus-visible { border-color: var(--v2-accent); color: var(--v2-text); }
 
+.v2-records { margin: 0; padding: 0; list-style: none; }
+.v2-records__item { display: grid; gap: var(--v2-space-2); padding: var(--v2-space-3) 0; border-top: 1px solid var(--v2-divider); }
+.v2-records__item:first-child { border-top: 0; }
+.v2-records__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--v2-space-1) var(--v2-space-3); }
+.v2-records__tag { flex: none; padding: 0 var(--v2-space-2); border-radius: var(--v2-radius); background: var(--v2-field-bg); font-family: var(--v2-font-code); font-size: var(--v2-text-size-small); white-space: nowrap; }
+.v2-records__text { flex: 1 1 16em; min-width: 0; }
+.v2-records__state { flex: none; max-width: 100%; margin-left: auto; font-size: var(--v2-text-size-small); }
+.v2-records__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--v2-space-2) var(--v2-space-4); }
+.v2-records__field { display: grid; gap: var(--v2-space-1); min-width: 0; }
+.v2-records__label { color: var(--v2-text-muted); font-size: var(--v2-text-size-small); }
+.v2-records__field .v2-copyable { display: flex; flex-wrap: nowrap; align-items: baseline; gap: var(--v2-space-3); min-width: 0; }
+.v2-records__field .v2-copyable code { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.v2-records__field .v2-copy { flex: none; }
+@media (max-width: 640px) { .v2-records__fields { grid-template-columns: minmax(0, 1fr); } .v2-records__state { margin-left: 0; } }
+
 /* stat with a bar (the live script writes the width and the figure) */
 .v2-usage { display: grid; gap: var(--v2-space-4); }
 .v2-stat[hidden] { display: none; }
