@@ -7,6 +7,7 @@
 
 namespace BeltoftServices\Storage;
 
+use BeltoftServices\Account\V2\Head;
 use BeltoftServices\Resource;
 use BeltoftServices\Settings;
 
@@ -70,11 +71,37 @@ final class V2Panes {
 	 * @return array<string, mixed>
 	 */
 	public static function live( Resource $r ): array {
+		return array( 'head' => self::head( $r ) ) + self::read( $r );
+	}
+
+	/**
+	 * The head as the classic head states it: a ready or paused box that does nothing says Active or Access off.
+	 *
+	 * @param Resource $r Box.
+	 * @return array<string, mixed>
+	 */
+	private static function head( Resource $r ): array {
+		$head = Head::of( $r );
+
+		if ( in_array( (string) $r->get( 'state' ), array( 'ready', 'paused' ), true ) && ! $head['busy'] ) {
+			$head['badge'] = StoragePanel::status_text( $r );
+		}
+
+		return $head;
+	}
+
+	/**
+	 * The box's own facts, read from the provider for a box that is set up.
+	 *
+	 * @param Resource $r Box.
+	 * @return array<string, mixed>
+	 */
+	private static function read( Resource $r ): array {
 		$state = (string) $r->get( 'state' );
 		$set   = in_array( $state, array( 'ready', 'paused' ), true ) && '' !== Boxes::id( $r );
 
 		if ( ! $set ) {
-			return array( 'head' => V2Views::head( $r ), 'set_up' => false );
+			return array( 'set_up' => false );
 		}
 
 		if ( 'ready' === $state ) {
@@ -85,7 +112,6 @@ final class V2Panes {
 		$c   = Boxes::connection( $r );
 		$off = 'paused' === $state || (int) $r->get( 'storage_locked_at' ) > 0;
 		$out = array(
-			'head'   => V2Views::head( $r ),
 			'set_up' => true,
 			'off'    => $off,
 			'facts'  => array(

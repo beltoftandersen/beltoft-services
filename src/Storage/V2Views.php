@@ -10,12 +10,10 @@ namespace BeltoftServices\Storage;
 use BeltoftLicenses\Account\Endpoint;
 use BeltoftLicenses\Account\View as LicenseView;
 use BeltoftServices\Account\MenuCounts;
-use BeltoftServices\Account\Panel;
 use BeltoftServices\Account\ServerLinks;
 use BeltoftServices\Account\ServiceArea;
 use BeltoftServices\Account\Slugs;
 use BeltoftServices\Account\V2\View;
-use BeltoftServices\Progress;
 use BeltoftServices\Resource;
 
 defined( 'ABSPATH' ) || exit;
@@ -289,45 +287,5 @@ final class V2Views implements View {
 		$resource = $this->owned_box( $user_id, $arg );
 
 		return $resource ? V2Panes::live( $resource ) : array();
-	}
-
-	/**
-	 * The head of a page as the classic head reads it, for the live part.
-	 *
-	 * @param Resource $r Box.
-	 * @return array<string, mixed>
-	 */
-	public static function head( Resource $r ): array {
-		$state                = (string) $r->get( 'state' );
-		$group                = Panel::group( $state, $r );
-		$build                = Progress::build( $r );
-		$steps                = array();
-		list( $badge, $tone ) = ServiceArea::state( $r );
-
-		foreach ( (array) ( $build['steps'] ?? array() ) as $step ) {
-			$steps[] = array( 'label' => (string) $step['label'], 'status' => (string) $step['status'], 'status_label' => (string) ( $step['status_label'] ?? '' ) );
-		}
-
-		// The classic page names the state of a ready or paused box in its own words (Active, Access off).
-		if ( in_array( $state, array( 'ready', 'paused' ), true ) && empty( $build['active'] ) ) {
-			$badge = StoragePanel::status_text( $r );
-		}
-
-		return array(
-			'group'    => $group,
-			'badge'    => $badge,
-			'tone'     => $tone,
-			'message'  => ! empty( $build['active'] ) ? '' : Panel::message( $state, $r ),
-			'busy'     => (bool) $build['active'],
-			'progress' => ! empty( $build['active'] ) || 'idle' !== (string) ( $build['phase'] ?? 'idle' ) ? array(
-				'phase' => (string) ( $build['phase'] ?? '' ),
-				'text'  => (string) ( $build['text'] ?? '' ),
-				'steps' => $steps,
-				'note'  => (string) ( $build['note'] ?? '' ),
-				'hosts' => array_map( 'strval', (array) ( $build['hosts'] ?? array() ) ),
-				'link'  => ! empty( $build['link']['url'] ) ? array( 'url' => (string) $build['link']['url'], 'label' => (string) ( $build['link']['label'] ?? '' ) ) : null,
-				'leave' => (string) ( $build['leave'] ?? '' ),
-			) : null,
-		);
 	}
 }

@@ -12,6 +12,7 @@ const db = require( plugin + 'assets/v2/db-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
 const storage = require( plugin + 'assets/v2/storage-logic.js' );
+const ded = require( plugin + 'assets/v2/ded-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -349,6 +350,27 @@ same( storage.planArgs( 'day', 3 ), { every: 'day', hour: '3' }, 'the snapshot p
 const planWords = { off: 'Off', day: 'Every day', week: 'Every week', month: 'Every month', hour: 'at hour (UTC)' };
 same( [ storage.planSummary( { every: 'off', hour: 3 }, planWords ), storage.planSummary( { every: 'week', hour: 5 }, planWords ), storage.planSummary( null, planWords ), storage.planSummary( { every: 'year', hour: 1 }, planWords ) ],
 	[ 'Off', 'Every week, at hour (UTC) 5', 'Off', 'Off' ], 'the plan in one line' );
+
+// -- dedicated servers (ded-logic.js) --------------------------------------------------------------------------
+same( [ ded.tabOf( 'dedicated/a' ), ded.tabOf( 'dedicated/a/network' ), ded.dataRoute( 'dedicated/a/network' ) ], [ 'overview', 'network', 'dedicated/a' ], 'the tab and the data route of a dedicated server address' );
+same( ded.rowOf( { name: 'dedicated', data: { rows: [ { route: 'dedicated/a', name: 'web-1' } ] } }, 'dedicated/a' ).name, 'web-1', 'a server opened from the list is named at once' );
+same( [ ded.rowOf( { name: 'storage', data: { rows: [ { route: 'dedicated/a', name: 'A' } ] } }, 'dedicated/a' ), ded.rowOf( null, 'x' ) ], [ null, null ], 'no list on screen, no name' );
+same( [ ded.wait( { name: 'dedicated' } ), ded.wait( { name: 'dedicated_server', live: { head: { busy: true } } } ), ded.wait( { name: 'dedicated_server', live: { head: { group: 'getting-ready' } } } ),
+	ded.wait( { name: 'dedicated_server', live: { head: { group: 'ready' } } } ) ], [ 0, 5000, 5000, 0 ], 'a server is read again by itself only while a task runs or it is set up' );
+same( [ ded.controlsMode( { controls: true } ), ded.controlsMode( { controls: false } ), ded.controlsMode( null ) ], [ 'controls', 'unavailable', 'unavailable' ], 'the controls are drawn only for a delivered server' );
+same( [ ded.fresh( null, 5, 1000 ), ded.fresh( { id: 5, at: 1000 }, 5, 20999 ), ded.fresh( { id: 5, at: 1000 }, 5, 21000 ), ded.fresh( { id: 6, at: 1000 }, 5, 1500 ) ], [ false, true, false, false ], 'a read of the controls is reused for twenty seconds, for the same server' );
+same( [ ded.needsCode( { status: 403, data: { code: 'step_up' } } ), ded.needsCode( { status: 403, data: { code: 'other' } } ), ded.needsCode( { status: 409, data: { code: 'step_up' } } ), ded.needsCode( null ) ], [ true, false, false, false ], 'only a refusal that asks for the emailed code is asked again with it' );
+same( [ ded.rescueMode( null ), ded.rescueMode( { active: false } ), ded.rescueMode( { active: true, password: false } ), ded.rescueMode( { active: true, password: true } ) ], [ 'none', 'off', 'on', 'on-password' ], 'what the rescue part draws' );
+same( [ ded.powerStep( { code: true } ), ded.powerStep( { code: false } ), ded.powerStep( null ) ], [ 'dedicated_power', '', '' ], 'a hardware reset and the power button ask for the code' );
+same( ded.newRule(), { name: '', ip_version: 'ipv4', src_ip: '', dst_ip: '', src_port: '', dst_port: '', protocol: 'tcp', tcp_flags: '', action: 'accept' }, 'a new firewall rule is IPv4 TCP accept' );
+same( ded.firewallBody( 'active', [ { name: 'ssh', ip_version: 'ipv4', src_ip: '', dst_ip: '203.0.113.1', src_port: '1024', dst_port: '22', protocol: 'tcp', tcp_flags: 'syn', action: 'accept', extra: 'x' }, { name: null } ] ).input,
+	[ { name: 'ssh', ip_version: 'ipv4', src_ip: '', dst_ip: '203.0.113.1', src_port: '1024', dst_port: '22', protocol: 'tcp', tcp_flags: 'syn', action: 'accept' },
+		{ name: '', ip_version: '', src_ip: '', dst_ip: '', src_port: '', dst_port: '', protocol: '', tcp_flags: '', action: '' } ], 'a firewall rule keeps every field the server knows and nothing else' );
+same( [ ded.rdnsStart( { ipv4: [ '203.0.113.7', '203.0.113.8' ] } ), ded.rdnsStart( { ipv4: [] } ), ded.rdnsStart( null ) ], [ '203.0.113.7', '', '' ], 'the reverse DNS form starts with the first IPv4 address' );
+same( [ ded.reinstallMode( { state: 'running', images: [ 1 ] }, { phrase: { send: 'a' } } ), ded.reinstallMode( { state: '', images: [] }, { phrase: { send: 'a' } } ), ded.reinstallMode( { state: '', images: [ 1 ] }, { phrase: null } ),
+	ded.reinstallMode( { state: 'failed', images: [ 1 ] }, { phrase: { send: 'a' } } ), ded.reinstallMode( { state: '', images: [ 1 ] }, { phrase: { send: 'a' } } ) ], [ 'running', 'unavailable', 'unavailable', 'failed', 'form' ], 'what the Reinstall tab draws' );
+same( ded.systemOptions( [ { value: 'Debian-12.tar.gz', name: 'Debian', logo: { url: 'u' }, versions: [ { value: 'a', label: '12' }, { value: 'b', label: '11' } ], line: '12' }, { value: 'Alma-9.tar.gz', name: 'Alma', logo: null, versions: [], line: '9' } ] ).map( ( o ) => [ o.label, o.note ] ),
+	[ [ 'Debian', '' ], [ 'Alma', '9' ] ], 'a family with versions shows the select, a single system its version line' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
