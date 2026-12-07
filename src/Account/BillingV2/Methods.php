@@ -87,7 +87,7 @@ final class Methods {
 		return array(
 			'rows' => $rows,
 			'note' => Card::note_text( $user_id ),
-			'add'  => function_exists( 'WC' ) && WC()->payment_gateways && WC()->payment_gateways->get_available_payment_gateways() ? (string) wc_get_endpoint_url( 'add-payment-method' ) : '',
+			'add'  => function_exists( 'WC' ) && WC()->payment_gateways && WC()->payment_gateways->get_available_payment_gateways() ? (string) wc_get_account_endpoint_url( 'add-payment-method' ) : '',
 		);
 	}
 }

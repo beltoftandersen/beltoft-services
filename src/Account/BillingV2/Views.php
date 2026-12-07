@@ -207,8 +207,35 @@ final class Views implements View {
 		return $tabs;
 	}
 
+	/**
+	 * Runs a callback with the shop's request in the language of the answer, so the links WooCommerce gives (checkout, cart, account
+	 * endpoints) are the pages of that language, as on the classic page.
+	 *
+	 * @param callable $fn Callback.
+	 * @return mixed
+	 */
+	private static function in_language( callable $fn ) {
+		if ( ! class_exists( '\Zerolang\Request' ) ) {
+			return $fn();
+		}
+
+		return \Zerolang\Request::in_language( strtolower( substr( determine_locale(), 0, 2 ) ), $fn );
+	}
+
 	/** @inheritDoc */
 	public function build( int $user_id, string $name, string $arg ): ?array {
+		return self::in_language( fn() => $this->built( $user_id, $name, $arg ) );
+	}
+
+	/**
+	 * The static part.
+	 *
+	 * @param int    $user_id Customer.
+	 * @param string $name    View.
+	 * @param string $arg     Argument.
+	 * @return array<string, mixed>|null
+	 */
+	private function built( int $user_id, string $name, string $arg ): ?array {
 		$words = Words::data();
 
 		if ( 'billing_subscription' === $name ) {
@@ -253,6 +280,19 @@ final class Views implements View {
 
 	/** @inheritDoc */
 	public function live( int $user_id, string $name, string $arg, array $static ): array {
+		return self::in_language( fn() => $this->lived( $user_id, $name, $arg, $static ) );
+	}
+
+	/**
+	 * The live part.
+	 *
+	 * @param int                  $user_id Customer.
+	 * @param string               $name    View.
+	 * @param string               $arg     Argument.
+	 * @param array<string, mixed> $static  The static part.
+	 * @return array<string, mixed>
+	 */
+	private function lived( int $user_id, string $name, string $arg, array $static ): array {
 		if ( 'billing_subscription' === $name ) {
 			$sub = Subs::owned( $user_id, $arg );
 
