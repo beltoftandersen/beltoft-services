@@ -51,7 +51,7 @@ $beltoft_hosts_text = \BeltoftServices\Domains\DomainPage::hosts_text( $d );
 			<?php if ( ! $d['dns_only'] ) : ?>
 				<div><dt><?php esc_html_e( 'Transfer lock', 'beltoft-services' ); ?></dt><dd><?php echo esc_html( $d['locked'] ? __( 'Locked', 'beltoft-services' ) : __( 'Unlocked', 'beltoft-services' ) ); ?></dd></div>
 			<?php endif; ?>
-			<div><dt><?php esc_html_e( 'DNS', 'beltoft-services' ); ?></dt><dd><?php echo esc_html( \BeltoftServices\Domains\DomainPage::dns_text( $d ) ); ?></dd></div>
+			<div><dt><?php esc_html_e( 'DNS', 'beltoft-services' ); ?></dt><dd> <?php echo esc_html( \BeltoftServices\Domains\DomainPage::dns_text( $d ) ); ?></dd></div>
 		</dl>
 		<?php do_action( 'beltoft_services_domain_overview_end', $r, $d ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- the plugin's own prefix. ?>
 		<?php if ( $d['dns_only'] && true === $d['parent_ds'] && 'ours' !== $d['delegation'] ) : ?>
