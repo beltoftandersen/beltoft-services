@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.72.11
+Stable tag: 0.72.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,9 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.72.12 =
+* The sentences "This did not finish. We have been told and will look into it." and "This was not done. Your server was not changed." are now given when the outcome is read, so a customer on the Danish site reads them in Danish. Outcomes stored before keep working.
 
 = 0.72.11 =
 * A paid restore of a .dk domain is finished once our staff have restored it by hand: the registrar is read, and when the domain is active with a later date the order is closed, the subscription is made active and the renewal dates are set. Nothing is written at the registrar for .dk before that.

@@ -127,7 +127,7 @@ final class MailView {
 			'working'     => null !== $marker,
 			'action'      => $marker ? $marker['action'] : '',
 			'label'       => $marker ? $marker['label'] : '',
-			'last_result' => is_array( $last ) && in_array( $last['action'] ?? '', Mailboxes::ACTIONS, true ) ? $last : null,
+			'last_result' => is_array( $last ) && in_array( $last['action'] ?? '', Mailboxes::ACTIONS, true ) ? \BeltoftServices\JobActions::shown( $last ) : null,
 		);
 	}
 
