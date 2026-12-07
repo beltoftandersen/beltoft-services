@@ -138,8 +138,7 @@ final class Ssl extends ServiceArea {
 	public function row( array $view, Resource $resource ): array {
 		list( $state, $tone ) = self::state( $resource );
 
-		$status = (string) $resource->get( 'ssl_status' );
-		$to     = (string) $resource->get( 'ssl_valid_to' );
+		$valid = self::valid_to( $resource );
 
 		return array(
 			'id'      => $resource->id(),
@@ -148,8 +147,19 @@ final class Ssl extends ServiceArea {
 			'details' => (string) ( $view['product'] ?? '' ),
 			'state'   => 'ready' === (string) $resource->get( 'state' ) ? Panels::status_text( $resource ) : $state,
 			'tone'    => $tone,
-			'extra'   => 'ACT' === $status && '' !== $to ? sprintf( /* translators: %s: date. */ __( 'Valid to %s', 'beltoft-services' ), wp_date( get_option( 'date_format' ), (int) strtotime( $to . ' UTC' ) ) ) : '',
+			'extra'   => '' !== $valid ? sprintf( /* translators: %s: date. */ __( 'Valid to %s', 'beltoft-services' ), $valid ) : '',
 			'action'  => array(),
 		);
+	}
+
+	/**
+	 * The date an active certificate is valid to, as the site shows dates, '' when there is none.
+	 *
+	 * @param Resource $resource Resource.
+	 */
+	public static function valid_to( Resource $resource ): string {
+		$to = (string) $resource->get( 'ssl_valid_to' );
+
+		return 'ACT' === (string) $resource->get( 'ssl_status' ) && '' !== $to ? wp_date( get_option( 'date_format' ), (int) strtotime( $to . ' UTC' ) ) : '';
 	}
 }
