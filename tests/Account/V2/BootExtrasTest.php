@@ -47,11 +47,11 @@ final class BootExtrasTest extends TestCase {
 		$this->assertSame( array(), BootExtras::extras( array(), 0 ) );
 	}
 
-	public function test_without_the_shop_session_no_notice_is_told(): void {
+	public function test_a_notice_left_in_the_shop_session_is_not_told_by_the_boot(): void {
 		$user = self::factory()->user->create();
 		wp_set_current_user( $user );
 
-		$this->assertSame( array(), BootExtras::extras( array(), $user )['flash'] );
+		$this->assertArrayNotHasKey( 'flash', BootExtras::extras( array(), $user ) );
 	}
 
 	public function test_the_boot_filter_is_answered_by_the_class(): void {

@@ -1,21 +1,19 @@
 <?php
 /**
- * What the dashboard's boot call says about the customer besides who they are: the numbers beside the menu and the notices that wait.
+ * What the dashboard's boot call says about the customer besides who they are: the numbers beside the menu.
  *
  * @package BeltoftServices
  */
 
 namespace BeltoftServices\Account\V2;
 
-use BeltoftServices\Account\Flash;
 use BeltoftServices\Account\MenuCounts;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The classic My Account shows the number of a customer's services on each menu item (MenuCounts, for the theme) and tells what a post
- * of the account area did in the status bar (Flash). The dashboard gets both from the boot call, the one call per page load that is
- * for this customer alone: the page itself is the same for everybody. A script draws each under ui.part( 'boot.<key>' ).
+ * The classic My Account shows the number of a customer's services on each menu item (MenuCounts, for the theme). The dashboard gets it from the boot call, the one call per page load that is
+ * for this customer alone: the page itself is the same for everybody. A script draws each key under ui.part( 'boot.<key>' ).
  */
 final class BootExtras {
 
@@ -44,7 +42,7 @@ final class BootExtras {
 	}
 
 	/**
-	 * Answers beltoft_services_v2_boot: counts (dashboard route => number of services) and flash (lines to tell once).
+	 * Answers beltoft_services_v2_boot: counts (dashboard route => number of services). The waiting shop notices are NOT told here: a classic page prints and clears its own (Flash::print), the v2 Billing area reads the ones of the classic page it follows, so a notice left in the session by some other request would only pop up on an unrelated page and in the wrong language.
 	 *
 	 * @param mixed $extras  Extras so far.
 	 * @param mixed $user_id The customer.
@@ -68,7 +66,6 @@ final class BootExtras {
 		}
 
 		$extras['counts'] = $counts;
-		$extras['flash']  = Flash::take();
 
 		return $extras;
 	}

@@ -278,12 +278,6 @@
 		} );
 	} );
 
-	ui.part( 'boot.flash', function ( list ) {
-		( list || [] ).forEach( function ( item ) {
-			ui.toast( item.text, 'fail' === item.tone ? 'error' : 'ok' );
-		} );
-	} );
-
 	ui.view( {
 		segment: '',
 		names: [ 'overview' ],
