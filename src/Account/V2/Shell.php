@@ -472,6 +472,8 @@ final class Shell {
 		<?php foreach ( Router::menu() as $item ) : ?>
 			<a href="<?php echo esc_url( $base . ( '' === $item['route'] ? '' : trailingslashit( $item['route'] ) ) ); ?>" data-v2 data-route="<?php echo esc_attr( $item['route'] ); ?>"><?php echo esc_html( $item['label'] ); ?></a>
 		<?php endforeach; ?>
+		<?php /* Log out carries a nonce of the customer: the shared page cannot hold it, so the link is empty here and the boot answer fills it in (app.js). */ ?>
+		<a class="bs-v2__rail-logout" id="bs-v2-rail-logout" data-logout hidden><?php echo esc_html( $strings['logout'] ); ?></a>
 		<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
 	</nav>
 	<main class="bs-v2__main woocommerce-MyAccount-content" id="bs-v2-main" tabindex="-1" aria-live="polite" aria-busy="true">

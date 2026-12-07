@@ -245,6 +245,35 @@ final class ApiTokens {
 	}
 
 	/**
+	 * The "How to use the API" guide of the page when no documentation address is set: the two example commands and the table of
+	 * requests, in one place for the classic template and the v2 dashboard.
+	 *
+	 * @param string $username Login name.
+	 * @param string $base     Base address of the API, with a trailing slash.
+	 * @return array{examples: array{0: string, 1: string}, rows: array<int, array{0: string, 1: string, 2: string}>}
+	 */
+	public static function guide( string $username, string $base ): array {
+		$read    = __( 'Read', 'beltoft-services' );
+		$actions = __( 'Actions', 'beltoft-services' );
+
+		return array(
+			'examples' => array(
+				'curl -u "' . $username . ':YOUR TOKEN" ' . $base . 'resources/123',
+				'curl -u "' . $username . ':YOUR TOKEN" -X POST ' . $base . 'resources/123/actions/reboot',
+			),
+			'rows'     => array(
+				array( 'GET resources/123', __( 'Status of a service.', 'beltoft-services' ), $read ),
+				array( 'GET resources/123/metrics', __( 'Usage figures of a server.', 'beltoft-services' ), $read ),
+				array( 'GET usage', __( 'Current usage of your servers.', 'beltoft-services' ), $read ),
+				array( 'GET resources/123/dns-records', __( 'The DNS records of a domain.', 'beltoft-services' ), $read ),
+				array( 'GET domains/check', __( 'Whether a domain name is available.', 'beltoft-services' ), $read ),
+				array( 'POST resources/123/actions/reboot', __( 'Asks for an action on a service, for example start, shutdown or reboot. The reply is 202 and the work runs in the background.', 'beltoft-services' ), $actions ),
+				array( 'PUT or DELETE resources/123/dns-records/A/www', __( 'Sets or removes one DNS record set.', 'beltoft-services' ), $actions ),
+			),
+		);
+	}
+
+	/**
 	 * The Claude Code command that adds the server.
 	 *
 	 * With no token the command builds the header itself, from YOUR_TOKEN typed by hand (the pipe through tr works with
