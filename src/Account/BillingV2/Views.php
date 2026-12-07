@@ -122,7 +122,7 @@ final class Views implements View {
 		}
 
 		// billing/orders/p2: the second page of the order list (the arg is "orders:2").
-		if ( 3 === $count && 'orders' === $segments[1] && 1 === preg_match( '/^p([2-9]|[1-9][0-9]{1,3})$/', (string) $segments[2], $page ) ) {
+		if ( 3 === $count && 'orders' === $segments[1] && 1 === preg_match( '/^p([2-9]|[1-9][0-9]{1,3})$/D', (string) $segments[2], $page ) ) {
 			return array( 'name' => 'billing', 'arg' => 'orders:' . $page[1] );
 		}
 

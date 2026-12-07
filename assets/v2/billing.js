@@ -18,21 +18,51 @@
 
 	// -- a classic request, followed ----------------------------------------------------------------------------
 
-	/* The notices a classic page printed, as { kind, text, id }: an error list item (with the field it names) or a message. Only the
-	 * notice area of the page counts (.woocommerce-notices-wrapper): a page may carry a standing notice of its own elsewhere (the "confirm
-	 * your email" line), and that is not the answer to the request. */
+	/* The notices a classic page printed, as { kind, text, id }: an error list item (with the field it names) or a message. */
 	function notices( doc ) {
 		var out = [];
-		var area = '.woocommerce-notices-wrapper ';
 
-		doc.querySelectorAll( area + '.woocommerce-error li' ).forEach( function ( node ) {
+		doc.querySelectorAll( '.woocommerce-error li' ).forEach( function ( node ) {
 			out.push( { kind: 'error', text: node.textContent.replace( /\s+/g, ' ' ).trim(), id: node.getAttribute( 'data-id' ) || '' } );
 		} );
-		doc.querySelectorAll( area + '.woocommerce-message, ' + area + '.woocommerce-info' ).forEach( function ( node ) {
+		// The hidden flash line of the account pages (the gift card add-on's refusals and confirmations are printed so).
+		doc.querySelectorAll( '[data-bs-flash]' ).forEach( function ( node ) {
+			out.push( {
+				kind: 'fail' === node.getAttribute( 'data-bs-flash' ) ? 'error' : 'ok',
+				text: node.textContent.replace( /\s+/g, ' ' ).trim(),
+				id: ''
+			} );
+		} );
+		doc.querySelectorAll( '.woocommerce-message, .woocommerce-info' ).forEach( function ( node ) {
 			out.push( { kind: 'ok', text: node.textContent.replace( /\s+/g, ' ' ).trim(), id: '' } );
 		} );
 
 		return out;
+	}
+
+	/* A page may carry a standing notice of its own ("confirm your email") that is not the answer to the request. The answer is a notice the
+	 * shop printed once: it is gone when the same page is read again. So the notices of the reply that the second reading also has are
+	 * dropped, and what is left is what the server said to this request. */
+	function answered( found, url ) {
+		if ( ! found.length ) {
+			return Promise.resolve( found );
+		}
+
+		return window
+			.fetch( url, { method: 'GET', credentials: 'same-origin' } )
+			.then( function ( res ) {
+				return res.text();
+			} )
+			.then( function ( html ) {
+				var standing = notices( new window.DOMParser().parseFromString( html, 'text/html' ) ).map( function ( n ) {
+					return n.text;
+				} );
+
+				return logic.freshNotices( found, standing );
+			} )
+			.catch( function () {
+				return found;
+			} );
 	}
 
 	/* Sends a request the classic page takes (a link of the shop, a form post, an admin-ajax call) and follows the answer. Resolves to
@@ -56,7 +86,11 @@
 			}
 
 			return res.text().then( function ( html ) {
-				return logic.reply( notices( new window.DOMParser().parseFromString( html, 'text/html' ) ), res.url, res.ok );
+				return answered( notices( new window.DOMParser().parseFromString( html, 'text/html' ) ), res.url ).then(
+					function ( found ) {
+						return logic.reply( found, res.url, res.ok );
+					}
+				);
 			} );
 		} );
 	}

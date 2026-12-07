@@ -73,6 +73,23 @@
 		return { url: final || '', text: texts.join( ' ' ), error: bad, errors: errors, ok: !! ok };
 	}
 
+	/* The notices of a reply without the ones a second reading of the same page also shows (those stand on the page; the answer does not). */
+	function freshNotices( found, standing ) {
+		var left = ( standing || [] ).slice();
+
+		return ( found || [] ).filter( function ( n ) {
+			var at = left.indexOf( n.text );
+
+			if ( at > -1 ) {
+				left.splice( at, 1 );
+
+				return false;
+			}
+
+			return true;
+		} );
+	}
+
 	/* The same address, as an address: no query, no hash, no closing slash. */
 	function pageOf( url ) {
 		return String( url || '' )
@@ -241,6 +258,7 @@
 		rowOf: rowOf,
 		rowTitle: rowTitle,
 		reply: reply,
+		freshNotices: freshNotices,
 		pageOf: pageOf,
 		leaves: leaves,
 		outcome: outcome,
