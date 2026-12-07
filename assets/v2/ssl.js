@@ -584,12 +584,16 @@
 		}
 
 		wrap.appendChild( header( body, ctx ) );
-		pane.appendChild( ui.section( d.t.sslCertificate, [ ui.facts( live.facts || [], d.t ) ], d.note ) );
+		pane.appendChild( ui.section( d.t.sslCertificate, [ ui.facts( live.facts || [], d.t ) ] ) );
 		if ( live.validation ) {
 			pane.appendChild( validation( live.validation, d.t ) );
 		}
 		if ( live.downloads ) {
 			pane.appendChild( downloads( ctx, d, live.downloads ) );
+		}
+		// As in the classic page, the note comes after the pull address and the key (it speaks of the address above) and before the buttons.
+		if ( d.note ) {
+			pane.appendChild( h( 'p', { class: 'v2-muted' }, [ d.note ] ) );
 		}
 		if ( live.manage ) {
 			pane.appendChild( manage( ctx, d, live.manage ) );
