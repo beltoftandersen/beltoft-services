@@ -67,7 +67,7 @@ final class OverviewView implements View {
 			'next'         => __( 'Next payment', 'beltoft-services' ),
 			'due'          => __( 'Due', 'beltoft-services' ),
 			'covers'       => __( 'Covers', 'beltoft-services' ),
-			'more'         => __( 'More in the current My Account: activity, orders, billing and the other services.', 'beltoft-services' ),
+			'more'         => __( 'Everything here is also in the current My Account.', 'beltoft-services' ),
 			'welcome'      => __( 'Welcome', 'beltoft-services' ),
 			// The activity log: the classic section's own words.
 			'activity'        => __( 'Recent activity', 'beltoft-services' ),
