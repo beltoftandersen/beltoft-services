@@ -214,7 +214,7 @@
 				h( 'span', { class: 'v2-stat__label' }, [ o.label ] ),
 				h( 'span', { class: 'v2-stat__value', 'data-usage-text': o.key ? true : null }, [ o.value || ( known ? pct + '%' : '–' ) ] )
 			] ),
-			h( 'span', { class: 'v2-bar', role: 'img', 'aria-label': o.label + ' ' + ( o.value || ( known ? pct + '%' : '' ) ) }, [
+			h( 'span', { class: 'v2-meter', role: 'img', 'aria-label': o.label + ' ' + ( o.value || ( known ? pct + '%' : '' ) ) }, [
 				h( 'i', { 'data-usage-fill': o.key ? true : null, style: 'width:' + pct + '%' } )
 			] ),
 			o.sub || o.key ? h( 'small', { class: 'v2-stat__sub', 'data-usage-sub': o.key ? true : null }, [ o.sub || '' ] ) : null
