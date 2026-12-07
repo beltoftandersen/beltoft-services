@@ -131,7 +131,8 @@ $beltoft_services_fmt = (string) get_option( 'date_format' );
 	<details class="beltoft-services-api__docs">
 		<summary><?php esc_html_e( 'How to use the API', 'beltoft-services' ); ?></summary>
 		<p><?php esc_html_e( 'Send your username and token as HTTP Basic authentication over HTTPS. All replies are JSON. The examples use 123 for the id of a service; the ids are in the address of each service page.', 'beltoft-services' ); ?></p>
-		<pre><code><?php echo esc_html( 'curl -u "' . $username . ':YOUR TOKEN" ' . $base . 'resources/123' ); ?></code></pre>
+		<?php $beltoft_services_guide = \BeltoftServices\Account\ApiTokens::guide( $username, $base ); ?>
+		<pre><code><?php echo esc_html( $beltoft_services_guide['examples'][0] ); ?></code></pre>
 		<div class="beltoft-services-api__scroll"><table>
 			<thead>
 				<tr>
@@ -141,16 +142,12 @@ $beltoft_services_fmt = (string) get_option( 'date_format' );
 				</tr>
 			</thead>
 			<tbody>
-				<tr><td><code>GET resources/123</code></td><td><?php esc_html_e( 'Status of a service.', 'beltoft-services' ); ?></td><td><?php esc_html_e( 'Read', 'beltoft-services' ); ?></td></tr>
-				<tr><td><code>GET resources/123/metrics</code></td><td><?php esc_html_e( 'Usage figures of a server.', 'beltoft-services' ); ?></td><td><?php esc_html_e( 'Read', 'beltoft-services' ); ?></td></tr>
-				<tr><td><code>GET usage</code></td><td><?php esc_html_e( 'Current usage of your servers.', 'beltoft-services' ); ?></td><td><?php esc_html_e( 'Read', 'beltoft-services' ); ?></td></tr>
-				<tr><td><code>GET resources/123/dns-records</code></td><td><?php esc_html_e( 'The DNS records of a domain.', 'beltoft-services' ); ?></td><td><?php esc_html_e( 'Read', 'beltoft-services' ); ?></td></tr>
-				<tr><td><code>GET domains/check</code></td><td><?php esc_html_e( 'Whether a domain name is available.', 'beltoft-services' ); ?></td><td><?php esc_html_e( 'Read', 'beltoft-services' ); ?></td></tr>
-				<tr><td><code>POST resources/123/actions/reboot</code></td><td><?php esc_html_e( 'Asks for an action on a service, for example start, shutdown or reboot. The reply is 202 and the work runs in the background.', 'beltoft-services' ); ?></td><td><?php esc_html_e( 'Actions', 'beltoft-services' ); ?></td></tr>
-				<tr><td><code>PUT or DELETE resources/123/dns-records/A/www</code></td><td><?php esc_html_e( 'Sets or removes one DNS record set.', 'beltoft-services' ); ?></td><td><?php esc_html_e( 'Actions', 'beltoft-services' ); ?></td></tr>
+				<?php foreach ( $beltoft_services_guide['rows'] as $beltoft_services_row ) : ?>
+					<tr><td><code><?php echo esc_html( $beltoft_services_row[0] ); ?></code></td><td><?php echo esc_html( $beltoft_services_row[1] ); ?></td><td><?php echo esc_html( $beltoft_services_row[2] ); ?></td></tr>
+				<?php endforeach; ?>
 			</tbody>
 		</table></div>
-		<pre><code><?php echo esc_html( 'curl -u "' . $username . ':YOUR TOKEN" -X POST ' . $base . 'resources/123/actions/reboot' ); ?></code></pre>
+		<pre><code><?php echo esc_html( $beltoft_services_guide['examples'][1] ); ?></code></pre>
 		<p><?php esc_html_e( 'Every change made with a token is written to the history of the service. Passwords, console access and actions that destroy something, such as reinstall, restore and delete, are only available in your dashboard. Requests are limited per token; a reply of 429 means wait a minute.', 'beltoft-services' ); ?></p>
 	</details>
 	<?php endif; ?>

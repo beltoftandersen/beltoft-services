@@ -595,6 +595,7 @@
 			} )
 			.then( function ( boot ) {
 				var first;
+				var railLogout;
 				var last = null;
 				if ( ! boot ) {
 					return;
@@ -640,6 +641,13 @@
 				who.appendChild( h( 'span', {}, [ boot.user.name ] ) );
 				who.appendChild( h( 'a', { href: boot.logout, 'data-logout': true }, [ strings.logout ] ) );
 				who.querySelector( '[data-logout]' ).addEventListener( 'click', storeClear );
+				// The rail's Log out has no address in the shared page (the link carries this customer's nonce): the boot answer gives it.
+				railLogout = doc.getElementById( 'bs-v2-rail-logout' );
+				if ( railLogout ) {
+					railLogout.href = boot.logout;
+					railLogout.hidden = false;
+					railLogout.addEventListener( 'click', storeClear );
+				}
 
 				first = boot.first;
 				if ( 200 === first.status ) {

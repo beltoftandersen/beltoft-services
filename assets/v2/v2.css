@@ -26,6 +26,7 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 .bs-v2__layout { display: grid; grid-template-columns: var(--v2-menu-width) minmax(0, 1fr); gap: var(--v2-space-6) var(--v2-space-6); padding: var(--v2-space-6) var(--v2-edge) calc(var(--v2-space-6) * 2); }
 .bs-v2__rail { display: flex; flex-direction: column; gap: var(--v2-space-1); align-self: start; position: sticky; top: calc(var(--v2-topbar-height) + var(--v2-space-5)); }
 .bs-v2__rail a { display: block; padding: var(--v2-space-2) var(--v2-space-3); border-radius: var(--v2-radius); font-weight: var(--v2-weight-medium); text-decoration: none; color: var(--v2-text-muted); transition: background var(--v2-fast) var(--v2-ease), color var(--v2-fast) var(--v2-ease); }
+.bs-v2__rail a[hidden] { display: none; }
 .bs-v2__rail a:hover, .bs-v2__rail a:focus-visible { background: var(--v2-box-bg); color: var(--v2-text); }
 .bs-v2__rail a[aria-current="page"] { background: var(--v2-box-bg); color: var(--v2-accent); }
 .bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: var(--v2-space-4); padding-top: var(--v2-space-4); border-top: 1px solid var(--v2-divider); border-radius: 0; font-size: var(--v2-text-size-small); }

@@ -11,6 +11,7 @@ const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
+const account = require( plugin + 'assets/v2/account-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -334,6 +335,33 @@ same( mail.sentenceParts( 'Part of the %1$s plan of %2$s', 'Team' ), [ 'Part of 
 same( [ mail.canReveal( { reveal: true, email: 'a@x' }, null ), mail.canReveal( { reveal: false, email: 'a@x' }, null ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'a@x', password: 'p' } ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'b@x', password: 'p' } ) ],
 	[ true, false, false, true ], 'a password can be shown once, and not while it is on screen' );
 same( [ mail.revealed( { ok: true, data: { password: 'x' } } ), mail.revealed( { ok: true, data: { password: '' } } ), mail.revealed( { ok: false, status: 409, data: {} } ), mail.revealed( null ) ], [ true, false, false, null ].map( ( v ) => !! v ), 'a reveal that gave a password' );
+
+// -- account details (account-logic.js) ------------------------------------------------------------------------
+same( [ account.tabOf( 'account' ), account.tabOf( 'account/api-tokens' ), account.tabOf( 'account/' ) ], [ 'details', 'api-tokens', 'details' ], 'the tab of an account address' );
+same( [ account.dataRoute( 'account/claude' ), account.dataRoute( 'support' ), account.dataRoute( 'account' ) ], [ 'account', 'support', 'account' ], 'every tab is read from the answer of account' );
+same( [ account.activeTab( [ { slug: 'details' }, { slug: 'claude' } ], 'claude' ), account.activeTab( [ { slug: 'details' } ], 'claude' ), account.activeTab( [], 'x' ) ], [ 'claude', 'details', 'details' ], 'a tab the customer does not have falls back to the first' );
+same( [ account.tabRoute( 'details' ), account.tabRoute( 'api-tokens' ) ], [ 'account', 'account/api-tokens' ], 'the address of a tab' );
+const person = { first_name: 'Ann', last_name: 'Lee', display_name: 'Ann L', email: 'ann@example.org' };
+same( account.accountFields( 'N1', person, { account_first_name: 'Anna' } ), { action: 'save_account_details', 'save-account-details-nonce': 'N1', account_first_name: 'Anna', account_last_name: 'Lee', account_display_name: 'Ann L', account_email: 'ann@example.org' }, 'the details form sends the name and email, the changed one replaced' );
+same( Object.keys( account.accountFields( 'N1', person, { password_current: '', password_1: '', password_2: '' } ) ).filter( ( k ) => 0 === k.indexOf( 'password' ) ), [], 'empty password fields are not sent' );
+same( Object.keys( account.accountFields( 'N1', person, { password_current: 'a', password_1: 'b', password_2: 'b' } ) ).filter( ( k ) => 0 === k.indexOf( 'password' ) ), [ 'password_current', 'password_1', 'password_2' ], 'filled password fields are sent' );
+same( [ account.reloadsPage( { password_1: 'x' } ), account.reloadsPage( { account_email: 'a@b.c' } ), account.reloadsPage( null ) ], [ true, false, false ], 'only a new password ends the page\'s nonces' );
+same( account.createFields( { field: 'beltoft_api_token' }, 'N', 'CI', 'read', '123456' ), { beltoft_api_token: 'create', _wpnonce: 'N', token_name: 'CI', token_scope: 'read' }, 'a token without full access sends no code' );
+same( account.createFields( { field: 'beltoft_api_token' }, 'N', 'CI', 'full', '123456' ), { beltoft_api_token: 'create', _wpnonce: 'N', token_name: 'CI', token_scope: 'full', token_secret: '123456' }, 'a full access token sends the emailed code' );
+same( [ account.needsCode( 'full' ), account.needsCode( 'read' ), account.needsCode( 'actions' ) ], [ true, false, false ], 'only full access asks for the code' );
+same( account.tokenFields( { field: 'f' }, 'revoke', 'N', { token_uuid: 'u' } ), { f: 'revoke', _wpnonce: 'N', token_uuid: 'u' }, 'the revoke form' );
+same( account.freeFields( 7, 'a.example', 'N' ), { beltoft_licenses_free_site: '1', license_id: '7', domain: 'a.example', _wpnonce: 'N' }, 'the free-this-site form' );
+same( [ account.outcome( { errors: [ 'Your current password is incorrect.' ], messages: [] }, 'wc' ), account.outcome( { errors: [], messages: [ 'Account details changed successfully.' ] }, 'wc' ), account.outcome( { errors: [], messages: [] }, 'wc' ) ],
+	[ { ok: false, text: 'Your current password is incorrect.', expired: false }, { ok: true, text: 'Account details changed successfully.', expired: false }, { ok: false, text: '', expired: true } ], 'a WooCommerce reply: the server\'s error or message, and a reply that says nothing is an expired page' );
+same( [ account.outcome( { flash: { kind: 'done', text: 'The token was revoked.' } }, 'flash' ), account.outcome( { flash: { kind: 'fail', text: 'That token was not found.' } }, 'flash' ), account.outcome( { flash: null }, 'flash' ) ],
+	[ { ok: true, text: 'The token was revoked.', expired: false }, { ok: false, text: 'That token was not found.', expired: false }, { ok: false, text: '', expired: true } ], 'the token page\'s line' );
+same( [ account.freshCommand( 'claude mcp add x YOUR_TOKEN', 'claude mcp add x YOUR_TOKEN' ), account.freshCommand( 'claude mcp add x $(YOUR_TOKEN)', 'claude mcp add x "Basic abc"' ), account.freshCommand( 't', '' ) ], [ '', 'claude mcp add x "Basic abc"', '' ], 'the command that holds a new token is told from the template' );
+same( account.languageLinks( [ { code: 'en', label: 'English', url: '/en/a/account/' }, { code: 'da', label: 'Dansk', url: '/da/b/account/' } ], 'en', 'claude' ).map( ( l ) => [ l.code, l.current, l.href ] ),
+	[ [ 'en', true, '/en/a/account/claude/' ], [ 'da', false, '/da/b/account/claude/' ] ], 'the language links keep the tab' );
+same( account.languageLinks( [ { code: 'da', label: 'Dansk', url: '/da/b/account/' } ], 'en', 'details' )[ 0 ].href, '/da/b/account/', 'the first tab has no tab in its address' );
+same( [ account.switchValue( true ), account.switchValue( false ) ], [ '0', '1' ], 'the Claude switch asks for the opposite' );
+same( [ account.supportOffer( { tickets: 'https://x/t' } ), account.supportOffer( { tickets: '' } ), account.supportOffer( null ) ], [ { tickets: true }, { tickets: false }, { tickets: false } ], 'the ticket button is offered only with an address' );
+
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
