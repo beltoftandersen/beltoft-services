@@ -313,6 +313,8 @@ final class V2Panes {
 		if ( null !== $d['transfer_price'] ) {
 			$product = Cart::domain_product();
 			$in      = array(
+				'domain' => (string) $d['domain'],
+				'cart'   => esc_url_raw( rest_url( \BeltoftServices\Api\Routes::NAMESPACE . '/domains/cart' ) ),
 				'text' => self::plain(
 					sprintf(
 						/* translators: %s: transfer price per year */
