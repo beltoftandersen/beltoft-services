@@ -188,7 +188,7 @@ final class Routes {
 				'message'  => (string) $words['message'],
 				'progress' => Progress::build( $resource ),
 				// The outcome of the last customer action (action, ok, at, text) and the server's clock to compare it with.
-				'last_result' => is_array( $resource->get( Jobs::RESULT ) ) ? $resource->get( Jobs::RESULT ) : null,
+				'last_result' => \BeltoftServices\JobActions::shown( $resource->get( Jobs::RESULT ) ),
 				'now'      => time(),
 			) + self::status_extra( $resource ),
 			200

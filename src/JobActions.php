@@ -167,7 +167,9 @@ final class JobActions {
 			// Something works on the action now: the marker is believed (and resumed after a crash) from here for MARKER_TTL again.
 			Progress::touch( $resource, $action );
 
-			$result = Reconciler::call( static fn() => $driver->act( $resource, $action, $args ) );
+			// The driver's own outcome sentence (Jobs::TEXT) is built here, in a job with no page language: run the call in the
+			// language the customer ordered in. Reconciler::call() stays outside, so a thrown message is not translated.
+			$result = Reconciler::call( fn() => self::in_customer_language( $resource, static fn() => $driver->act( $resource, $action, $args ) ) );
 
 			self::acted( Resource::find( $activation_id ) ?? $resource, $action, $args, $result );
 		} finally {
@@ -175,6 +177,33 @@ final class JobActions {
 			self::$resumed     = $outer_resumed;
 			Locks::release( $lock );
 		}
+	}
+
+	/**
+	 * Runs a driver call in the customer's language, the language of the licence's order (OrderLanguage, the same as a service
+	 * email); the site's locale is put back afterwards, also when the call throws. Without an order or a stored language nothing is switched.
+	 *
+	 * @param Resource $r  Resource.
+	 * @param callable $fn What to run.
+	 * @return mixed What the callable returned.
+	 */
+	private static function in_customer_language( Resource $r, callable $fn ) {
+		$license = $r->license();
+		$order   = ! empty( $license['order_id'] ) ? wc_get_order( (int) $license['order_id'] ) : false;
+
+		if ( ! $order instanceof \WC_Order ) {
+			return $fn();
+		}
+
+		$out = null;
+		OrderLanguage::run(
+			$order,
+			static function () use ( &$out, $fn ): void {
+				$out = $fn();
+			}
+		);
+
+		return $out;
 	}
 
 	/**
@@ -331,6 +360,10 @@ final class JobActions {
 		JobFailures::failed( Resource::find( $r->id() ) ?? $r, $action, $args, 'failed' );
 	}
 
+	/** Kinds of the fixed sentence of an outcome (stored as `kind`). */
+	public const KIND_FAILED   = 'failed';
+	public const KIND_NOT_DONE = 'not_done';
+
 	/**
 	 * The outcome of a customer action for the card: {action, ok, at, text}. The text is fixed, for the customer.
 	 *
@@ -338,20 +371,71 @@ final class JobActions {
 	 * @param bool   $ok     Whether it was done.
 	 * @param bool   $failed Whether it failed part way (not just refused).
 	 * @param string $said   The driver's own sentence (Jobs::TEXT), for a done or a refused action.
-	 * @return array{action: string, ok: bool, at: int, text: string}
+	 * @return array{action: string, ok: bool, at: int, text: string, kind?: string}
 	 */
 	public static function result( string $action, bool $ok, bool $failed = false, string $said = '' ): array {
 		// A driver's sentence is plain text of at most TEXT_MAX characters, whatever it was built from.
 		$text = '' === $said ? '' : mb_substr( sanitize_text_field( $said ), 0, Jobs::TEXT_MAX );
 		$said = $text;
 
+		$kind = '';
+
 		if ( '' === $said && ! $ok ) {
-			$text = $failed
-				? __( 'This did not finish. We have been told and will look into it.', 'beltoft-services' )
-				: __( 'This was not done. Your server was not changed.', 'beltoft-services' );
+			$kind = $failed ? self::KIND_FAILED : self::KIND_NOT_DONE;
+			$text = self::sentence( $kind );
 		}
 
-		return array( 'action' => $action, 'ok' => $ok, 'at' => time(), 'text' => $text );
+		$out = array( 'action' => $action, 'ok' => $ok, 'at' => time(), 'text' => $text );
+
+		// Which fixed sentence the text is, so a reader gives it in its own language (the job has no page language).
+		if ( '' !== $kind ) {
+			$out['kind'] = $kind;
+		}
+
+		return $out;
+	}
+
+	/**
+	 * The fixed sentence of a kind, in the language of the current request (English in a job).
+	 *
+	 * @param string $kind KIND_FAILED or KIND_NOT_DONE.
+	 * @return string Empty for another kind.
+	 */
+	private static function sentence( string $kind ): string {
+		if ( self::KIND_FAILED === $kind ) {
+			return __( 'This did not finish. We have been told and will look into it.', 'beltoft-services' );
+		}
+
+		return self::KIND_NOT_DONE === $kind ? __( 'This was not done. Your server was not changed.', 'beltoft-services' ) : '';
+	}
+
+	/**
+	 * A stored outcome as a customer reads it: the one owner of the fixed sentences at read time. A result with a kind, or an
+	 * older one whose text is one of the two English sentences, gets the sentence in the current language; a driver's own
+	 * sentence and anything else is returned as it is.
+	 *
+	 * @param mixed $last A stored Jobs::RESULT.
+	 * @return array<string, mixed>|null Null when it is not an outcome array.
+	 */
+	public static function shown( $last ): ?array {
+		if ( ! is_array( $last ) ) {
+			return null;
+		}
+
+		$kind = (string) ( $last['kind'] ?? '' );
+
+		if ( '' === $kind ) {
+			$text = (string) ( $last['text'] ?? '' );
+			$kind = 'This did not finish. We have been told and will look into it.' === $text ? self::KIND_FAILED : ( 'This was not done. Your server was not changed.' === $text ? self::KIND_NOT_DONE : '' );
+		}
+
+		$said = self::sentence( $kind );
+
+		if ( '' !== $said ) {
+			$last['text'] = $said;
+		}
+
+		return $last;
 	}
 
 	/**

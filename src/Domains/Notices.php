@@ -385,6 +385,12 @@ final class Notices {
 
 		if ( Stage::ENDED === $stage['stage'] ) {
 			$events['ended'] = array( 'Domain restore window ended: ' . $domain, 'The restore window is over. The registrar or registry deletes or releases the domain. This plugin never deletes a registration.' );
+
+			$year = Restore::year_paid( $r );
+
+			if ( null !== $year ) {
+				$events['yearpaid'] = array( 'Refund the renewal paid after expiry: ' . $domain, sprintf( 'Renewal order %d was paid after the expiry and counted toward a restore that was never paid for. The restore window is over and nothing was bought at the registrar. Refund the order.', $year ) );
+			}
 		}
 
 		foreach ( $events as $event => $text ) {

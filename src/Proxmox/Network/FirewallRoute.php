@@ -132,7 +132,7 @@ final class FirewallRoute {
 			$view['live'] = 'error' === $live ? null : $live;
 		}
 
-		$view['last_result'] = is_array( $resource->get( Jobs::RESULT ) ) ? $resource->get( Jobs::RESULT ) : null;
+		$view['last_result'] = \BeltoftServices\JobActions::shown( $resource->get( Jobs::RESULT ) );
 		$view['now']         = time();
 
 		$response = new \WP_REST_Response( $view, 200 );
