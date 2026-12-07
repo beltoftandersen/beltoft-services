@@ -554,6 +554,14 @@ final class OverviewData {
 			);
 		}
 
+		// The title stored on the subscription is in the language it was bought in; the gateway's own title is in the language of the page.
+		$gateways = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+		$gateway  = $gateways[ (string) $subscription->get_payment_method() ] ?? null;
+
+		if ( $gateway instanceof \WC_Payment_Gateway && '' !== trim( wp_strip_all_tags( (string) $gateway->get_title() ) ) ) {
+			$title = trim( wp_strip_all_tags( (string) $gateway->get_title() ) );
+		}
+
 		if ( class_exists( '\WC_Payment_Tokens' ) ) {
 			$token = null;
 

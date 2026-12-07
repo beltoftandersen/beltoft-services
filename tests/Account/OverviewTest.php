@@ -557,6 +557,28 @@ class OverviewTest extends MonitoringTestCase {
 		$this->assertStringContainsString( '>Payment method</dt>', $html );
 	}
 
+	public function test_the_payment_method_is_named_as_its_gateway_is_named_now(): void {
+		$user = self::factory()->user->create();
+		$sub  = $this->subscription( $user, 'active', 10, 'Server' );
+		$this->auto_renewal( $sub, 'paypal' );
+		$sub->set_payment_method_title( 'Stored title' );
+		$sub->save();
+		$gateway        = new class() extends \WC_Payment_Gateway {
+		};
+		$gateway->id    = 'paypal';
+		$gateway->title = 'Title of today';
+		$add            = static fn( array $all ): array => array_merge( $all, array( $gateway ) );
+		add_filter( 'woocommerce_payment_gateways', $add );
+		WC()->payment_gateways()->init();
+		$this->as_user( $user );
+		$html = $this->html( 'next_payment' );
+		remove_filter( 'woocommerce_payment_gateways', $add );
+		WC()->payment_gateways()->init();
+
+		$this->assertStringContainsString( 'Title of today', $html, 'The title stored at purchase is in the language of the purchase; the gateway gives the one of the page.' );
+		$this->assertStringNotContainsString( 'Stored title', $html );
+	}
+
 	public function test_the_dates_are_converted_once_in_the_site_timezone(): void {
 		update_option( 'timezone_string', 'Europe/Copenhagen' );
 		$user = self::factory()->user->create();
