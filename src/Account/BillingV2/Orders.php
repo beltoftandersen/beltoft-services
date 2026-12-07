@@ -78,6 +78,7 @@ final class Orders {
 			'status' => Text::plain_text( wc_get_order_status_name( $order->get_status() ) ),
 			'tone'   => self::tone( $order->get_status() ),
 			/* translators: 1: formatted order total, 2: number of items bought. */
+			// phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- WooCommerce's own sentence, so its translation is used.
 			'total'  => Text::plain_text( sprintf( _n( '%1$s for %2$d item', '%1$s for %2$d items', $count, 'woocommerce' ), (string) Subs::shown( $order, static fn() => $order->get_formatted_order_total() ), $count ) ),
 		);
 	}

@@ -52,11 +52,14 @@ final class Words {
 			'bUnread'          => __( 'We could not read the answer. The page now shows the current state.', 'beltoft-services' ),
 			'bPrevious'        => __( 'Previous', 'woocommerce' ),
 			'bNext'            => __( 'Next', 'woocommerce' ),
+			/* translators: %d: number of ended subscriptions. */
 			'bEnded'           => __( 'Ended subscriptions (%d)', 'beltoft-services' ),
 			'bBack'            => __( 'Billing', 'beltoft-services' ),
 			'bBackSubs'        => __( 'Subscriptions', 'beltoft-services' ),
 			'bBackOrders'      => __( 'Orders and invoices', 'beltoft-services' ),
+			/* translators: %s: subscription number. */
 			'bSubTitle'        => __( 'Subscription #%s', 'beltoft-services' ),
+			/* translators: %s: order number. */
 			'bOrderTitle'      => __( 'Order #%s', 'woocommerce' ),
 			'bSubTotals'       => __( 'Subscription totals', 'woocommerce-subscriptions' ),
 			'bOrderDetails'    => __( 'Order details', 'woocommerce' ),
@@ -78,6 +81,7 @@ final class Words {
 			'bOrderCancelAsk'  => __( 'Cancel this order?', 'beltoft-services' ),
 			'bInvoices'        => __( 'Invoices', 'odoowoo-invoices' ),
 			'bDownloadInvoice' => __( 'Download invoice', 'odoowoo-invoices' ),
+			/* translators: %s: date. */
 			'bEndedOn'         => __( 'This subscription ended on %s.', 'beltoft-services' ),
 			'bEndedPlain'      => __( 'This subscription has ended.', 'beltoft-services' ),
 			'bPaygNote'        => __( 'Servers and other services billed by the hour are invoiced here once a month. The amount depends on use.', 'beltoft-services' ),
@@ -125,6 +129,7 @@ final class Words {
 			'bReserveLeft'     => __( "Left after this month's usage", 'beltoft-services' ),
 			'bReserveNote'     => __( 'Usage is counted including VAT, as on the invoice. This is an estimate: nothing is taken from your balance until the invoice is paid.', 'beltoft-services' ),
 			'bReserveCarried'  => __( 'This usage is under the minimum and is carried to next month, so no credit is used on it yet.', 'beltoft-services' ),
+			/* translators: %s: amount. */
 			'bReserveRest'     => __( 'Your usage is more than your balance. The rest, %s, is charged to your card.', 'beltoft-services' ),
 		);
 		// phpcs:enable

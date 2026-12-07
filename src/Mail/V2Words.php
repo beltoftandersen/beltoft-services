@@ -43,6 +43,7 @@ final class V2Words {
 			'mailPassword'       => __( 'Password', 'beltoft-services' ),
 			'mailSetPassword'    => __( 'Set new password', 'beltoft-services' ),
 			'mailResetStart'     => __( 'Setting the new password…', 'beltoft-services' ),
+			/* translators: %s: email address. */
 			'mailPasswordSet'    => __( 'The new password of %s is set. The old one no longer works.', 'beltoft-services' ),
 			'mailPasswordFor'    => /* translators: %s: mailbox address. */ __( 'New password for %s.', 'beltoft-services' ),
 			'mailBoxReady'       => /* translators: %s: the mailbox address. */ __( 'The mailbox %s is ready. Sign in with the password you chose.', 'beltoft-services' ),

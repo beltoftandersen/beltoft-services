@@ -39,6 +39,7 @@ final class V2Words {
 			'preparing'        => __( 'Preparing…', 'beltoft-services' ),
 			'switching'        => __( 'Switching…', 'beltoft-services' ),
 			'refused'          => __( 'This is not available right now.', 'beltoft-services' ),
+			/* translators: %s: the word to type. */
 			'typeConfirm'      => __( 'Type %s to confirm', 'beltoft-services' ),
 			'noPane'           => __( 'This tab is in the current My Account.', 'beltoft-services' ),
 			'domSections'      => __( 'Domain sections', 'beltoft-services' ),

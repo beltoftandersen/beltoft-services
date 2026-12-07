@@ -74,6 +74,7 @@ final class V2Words {
 			'dbHost'               => __( 'Host', 'beltoft-services' ),
 			'dbIpv4Address'        => __( 'IPv4 address', 'beltoft-services' ),
 			'dbIpv6Address'        => __( 'IPv6 address', 'beltoft-services' ),
+			/* translators: %s: address of a test page. */
 			'dbIpv6OnlyText'       => __( 'This database has an IPv6 address only. To connect from outside, your own connection needs IPv6. Test it at %s. Applications on your private network are not affected.', 'beltoft-services' ),
 			'dbLabel'              => __( 'Label', 'beltoft-services' ),
 			'dbLabelOptional'      => __( 'Label (optional)', 'beltoft-services' ),
