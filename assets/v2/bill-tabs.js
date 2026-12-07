@@ -285,7 +285,7 @@
 					function ( answer ) {
 						if ( logic.leaves( answer, c.forms.url ) ) {
 							toast.done( t.working );
-							window.location.assign( answer.url );
+							ui.leave( answer.url );
 
 							return;
 						}

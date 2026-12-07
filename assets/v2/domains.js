@@ -228,7 +228,7 @@
 								return post( r.restore.url, logic.formFields( r.restore, '1' ) ).then( function ( reply ) {
 									if ( logic.leaves( reply, r.restore.url ) ) {
 										toast.done( t.working );
-										window.location.assign( reply.url );
+										ui.leave( reply.url );
 
 										return;
 									}

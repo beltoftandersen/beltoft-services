@@ -86,7 +86,7 @@
 				} );
 			}
 			if ( 200 === reply.status && reply.data && reply.data.redirect ) {
-				window.location.href = reply.data.redirect;
+				ui.leave( reply.data.redirect );
 				return false;
 			}
 			if ( 202 !== reply.status ) {

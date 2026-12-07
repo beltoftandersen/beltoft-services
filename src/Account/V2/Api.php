@@ -34,7 +34,7 @@ final class Api {
 	/**
 	 * Requests per minute and customer to the data route.
 	 */
-	public const RATE_LIMIT = 60;
+	public const RATE_LIMIT = 120;
 
 	/**
 	 * Hooks.
@@ -112,7 +112,8 @@ final class Api {
 			wp_send_json( array( 'code' => 'beltoft_services_v2_nonce', 'message' => __( 'Please reload the page.', 'beltoft-services' ) ), 403 );
 		}
 
-		if ( \BeltoftServices\RateLimit::exceeded( get_current_user_id(), 'v2-data', self::RATE_LIMIT, Routes::WINDOW ) ) {
+		/** This filter is documented in src/Api/Routes.php */
+		if ( \BeltoftServices\RateLimit::exceeded( get_current_user_id(), 'v2-data', (int) apply_filters( 'beltoft_services_rest_rate_limit', self::RATE_LIMIT, 'v2-data' ), Routes::WINDOW ) ) {
 			wp_send_json( array( 'code' => 'beltoft_services_rate_limited', 'message' => __( 'Too many requests. Please wait a minute and try again.', 'beltoft-services' ) ), 429 );
 		}
 

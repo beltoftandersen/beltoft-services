@@ -1094,7 +1094,7 @@
 								function ( reply ) {
 									if ( reply.ok && reply.data && reply.data.checkout_url ) {
 										code.input.value = '';
-										window.location.assign( reply.data.checkout_url );
+										ui.leave( reply.data.checkout_url );
 
 										return;
 									}

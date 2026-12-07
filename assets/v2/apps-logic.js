@@ -44,11 +44,15 @@
 	/* Is the address one of this site (a path, or the site's own origin)? Without a page (the node cases) only a path is. */
 	function sameSite( url ) {
 		var text = String( url || '' );
-		var here = 'undefined' !== typeof location && location.origin ? location.origin : '';
-		if ( '/' === text.charAt( 0 ) && '/' !== text.charAt( 1 ) ) {
-			return true;
+		// In a page the address is read the way the browser reads it ("/\\other.site" is another site to a browser).
+		if ( 'undefined' !== typeof location && location.origin && 'function' === typeof URL ) {
+			try {
+				return new URL( text, location.href ).origin === location.origin;
+			} catch ( e ) {
+				return false;
+			}
 		}
-		return '' !== here && 0 === text.indexOf( here + '/' );
+		return /^\/(?![\/\\])/.test( text ) && ! /[\t\n\r]/.test( text );
 	}
 
 	/* Where an Open button leads: a page inside the dashboard ( { route } ), another page of the site in the same window ( { href } ), or the

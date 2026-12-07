@@ -12,12 +12,28 @@
 	var seq = 0;
 
 	/* h( 'a', { 'class': 'x', href: '/' }, [ child, 'text' ] ): an element. Text children are text nodes; null, false and undefined are skipped. */
-	var URL_ATTR = { href: true, src: true, action: true, formaction: true };
+	var URL_ATTR = { href: true, src: true, action: true, formaction: true, poster: true, data: true, ping: true, 'xlink:href': true };
 
-	/* Is this address safe to put in a link, an image or a form? A scheme other than http, https, mailto and tel is not. */
+	/* Is this address safe to put in a link, an image or a form, or to go to? It is read the way the browser reads it (which drops tabs and
+	 * line breaks inside the scheme); a scheme other than http, https, mailto and tel is not safe, and neither is an address that cannot be read. */
 	function safeUrl( url ) {
-		var scheme = /^[\s\u0000-\u001f]*([a-z][a-z0-9+.-]*):/i.exec( url );
-		return ! scheme || /^(https?|mailto|tel)$/i.test( scheme[ 1 ] );
+		try {
+			return /^(https?|mailto|tel):$/.test( new URL( String( url ), doc.baseURI ).protocol );
+		} catch ( e ) {
+			return false;
+		}
+	}
+
+	/* Go to an address a reply gave (a checkout, a panel), in this window or one opened before the call. Not when the address is not safe. */
+	function leave( url, win ) {
+		if ( ! safeUrl( url ) ) {
+			if ( win ) {
+				win.close();
+			}
+			return false;
+		}
+		( win || window ).location.assign( String( url ) );
+		return true;
 	}
 
 	function h( tag, attrs, children ) {
@@ -1071,6 +1087,8 @@
 		parts: parts,
 		part: part,
 		h: h,
+		safeUrl: safeUrl,
+		leave: leave,
 		add: add,
 		clear: clear,
 		uid: uid,

@@ -309,7 +309,8 @@ final class Views implements View {
 			case 'subscriptions':
 				return array( 'usage' => Usage::block( $user_id, false ) );
 			case 'orders':
-				return array( 'actions' => Orders::actions_of( (array) ( $static['pane']['rows'] ?? array() ) ) );
+				// The ids come from the cached list: an order that is no longer the customer's is left out.
+				return array( 'actions' => Orders::actions_of( array_values( array_filter( (array) ( $static['pane']['rows'] ?? array() ), static fn( $row ) => is_array( $row ) && null !== Orders::owned( $user_id, (string) ( $row['id'] ?? '' ) ) ) ) ) );
 			case 'payment-methods':
 				return Methods::live( $user_id );
 			case 'addresses':

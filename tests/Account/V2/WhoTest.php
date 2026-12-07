@@ -63,6 +63,8 @@ final class WhoTest extends TestCase {
 		$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app.js' );
 
 		$this->assertStringContainsString( Who::COOKIE . '=', $js, 'the script reads the cookie the server sets' );
+		$this->assertSame( 1, preg_match_all( '/^\tfunction loginMark\(/m', $js ), 'the reader exists' );
+		$this->assertSame( 0, preg_match( '/^\tvar loginMark\b/m', $js ), 'and no variable of the page hides it' );
 		$this->assertStringContainsString( "return mark ? 'bsv2:' + build + ':' + mark + ':' + route : '';", $js );
 		$this->assertSame( 0, preg_match( '/\.cookie\s*=[^=]/', $js ), 'the script never writes a cookie' );
 		// Every read and write of a copy goes through storeKey (the two fixed keys hold no data of a view).

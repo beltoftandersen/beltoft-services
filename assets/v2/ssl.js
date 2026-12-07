@@ -269,11 +269,7 @@
 
 					return;
 				}
-				if ( tab ) {
-					tab.location.href = reply.data.url;
-				} else {
-					window.location.href = reply.data.url;
-				}
+				ui.leave( reply.data.url, tab );
 				toast.close();
 			},
 			function () {

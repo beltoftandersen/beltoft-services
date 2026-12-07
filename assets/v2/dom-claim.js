@@ -557,7 +557,7 @@
 							).then(
 								function ( answer ) {
 									if ( answer && answer.checkout_url ) {
-										window.location.assign( answer.checkout_url );
+										ui.leave( answer.checkout_url );
 									} else {
 										ui.toast( t.failed, 'error', t.ok );
 										draw( claim.id );

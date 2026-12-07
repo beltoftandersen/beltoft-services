@@ -19,6 +19,34 @@ class ScriptTest extends \WP_UnitTestCase {
 		}
 	}
 
+	public function test_an_address_from_a_reply_is_gone_to_only_through_the_checked_helper(): void {
+		// The three that build their own address: the login page (app), the helper itself (ui), the certificate download (databases).
+		$own = array( 'app', 'ui', 'databases' );
+
+		foreach ( self::FILES as $file ) {
+			$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
+
+			if ( ! in_array( $file, $own, true ) ) {
+				$this->assertSame( 0, preg_match( '/location\s*\.\s*(assign|replace)\s*\(|location(\.href)?\s*=[^=]/', $js ), "$file goes to an address without ui.leave()" );
+			}
+		}
+
+		$ui = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/ui.js' );
+		$this->assertStringContainsString( "new URL( String( url ), doc.baseURI ).protocol", $ui, 'the address is read the way the browser reads it' );
+		$this->assertStringContainsString( 'if ( URL_ATTR[ key ] && ! safeUrl( String( attrs[ key ] ) ) ) {', $ui );
+	}
+
+	/** A variable of a script with the name of one of its functions takes the function's place when the script runs (found on staging 2026-12-07). */
+	public function test_no_variable_of_a_script_hides_one_of_its_functions(): void {
+		foreach ( self::FILES as $file ) {
+			$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
+			preg_match_all( '/^\tfunction ([A-Za-z0-9_$]+)\s*\(/m', $js, $functions );
+			preg_match_all( '/^\tvar ([A-Za-z0-9_$]+)\b/m', $js, $variables );
+
+			$this->assertSame( array(), array_values( array_intersect( $functions[1], $variables[1] ) ), "$file: a variable and a function share a name" );
+		}
+	}
+
 	public function test_nothing_of_the_customer_goes_to_local_storage_or_a_cookie(): void {
 		foreach ( self::FILES as $file ) {
 			$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );

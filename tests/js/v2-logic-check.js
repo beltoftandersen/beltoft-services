@@ -151,7 +151,7 @@ function page( script ) {
 		};
 	};
 	const window = {
-		bsV2UI: { h: () => ( {} ), view: () => {}, part: () => {}, toast, clear: () => {}, add: () => {} },
+		bsV2UI: { h: () => ( {} ), view: () => {}, part: () => {}, toast, clear: () => {}, add: () => {}, leave: ( url ) => { window.location.href = url; } },
 		bsV2ServerLogic: server,
 		beltoftApi: {
 			call: ( path, o ) => { log.calls.push( { path, method: o.method, body: o.body } ); return Promise.resolve( script.replies.shift() ); },
@@ -446,8 +446,8 @@ same( [ ssl.guideMode( { done: true } ), ssl.guideMode( null ), ssl.recordTone( 
 same( [ lic.sources( { own: [ { value: '1.2.3.4', label: 'S' } ] }, 'Other' ).map( ( o ) => o.value ), lic.needsAddress( 'other' ), lic.needsAddress( '1.2.3.4' ) ], [ [ '1.2.3.4', 'other' ], true, false ], 'the sources of a new address' );
 same( [ lic.problem( 'other', ' ' ), lic.problem( 'other', '1.2.3.4' ), lic.problem( '1.2.3.4', '' ), lic.moveArgs( 'other', ' 1.2.3.4 ' ), lic.moveArgs( '5.6.7.8', 'x' ) ], [ 'licNoIp', '', '', { source: 'other', ip: '1.2.3.4' }, { source: '5.6.7.8', ip: '' } ], 'the change of a licence address' );
 same( [ apps.withNonce( 'https://x.test/open', 'n 1' ), apps.withNonce( 'https://x.test/open?a=1', 'n' ) ], [ 'https://x.test/open?_wpnonce=n%201', 'https://x.test/open?a=1&_wpnonce=n' ], 'the nonce is added to the open route' );
-same( [ apps.openTarget( null, 'n' ), apps.openTarget( { internal: true, route: 'odoowoo' }, 'n' ), apps.openTarget( { internal: true, route: '', url: 'https://x.test/c' }, 'n' ), apps.openTarget( { internal: false, url: '/wp-json/x/open' }, 'n' ), apps.openTarget( { internal: false, url: 'https://other.test/open' }, 'n' ), apps.openTarget( { internal: false, url: '//other.test/open' }, 'n' ) ],
-	[ null, { route: 'odoowoo' }, { href: 'https://x.test/c' }, { href: '/wp-json/x/open?_wpnonce=n', external: true }, { href: 'https://other.test/open', external: true }, { href: '//other.test/open', external: true } ], 'where an Open button leads' );
+same( [ apps.openTarget( null, 'n' ), apps.openTarget( { internal: true, route: 'odoowoo' }, 'n' ), apps.openTarget( { internal: true, route: '', url: 'https://x.test/c' }, 'n' ), apps.openTarget( { internal: false, url: '/wp-json/x/open' }, 'n' ), apps.openTarget( { internal: false, url: 'https://other.test/open' }, 'n' ), apps.openTarget( { internal: false, url: '//other.test/open' }, 'n' ), apps.openTarget( { internal: false, url: '/\\other.test/open' }, 'n' ) ],
+	[ null, { route: 'odoowoo' }, { href: 'https://x.test/c' }, { href: '/wp-json/x/open?_wpnonce=n', external: true }, { href: 'https://other.test/open', external: true }, { href: '//other.test/open', external: true }, { href: '/\\other.test/open', external: true } ], 'where an Open button leads' );
 // -- domains: zone file import, domain claims, transfer steps ----------------------------------------------------
 same( [ dom.zoneFileProblem( { size: 200000, name: 'a.txt', type: 'text/plain' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.png', type: 'image/png' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.exe', type: '' }, null ),
 	dom.zoneFileProblem( { size: 10, name: 'zone', type: '' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.zone', type: 'text/plain' }, 'x\u0001y' ), dom.zoneFileProblem( { size: 10, name: 'a.zone', type: 'text/plain' }, '$ORIGIN x.' ) ],

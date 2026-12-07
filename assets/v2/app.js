@@ -67,13 +67,13 @@
 
 	// The mark of this login (a cookie the server sets, a hash and nothing else). Every copy is kept and read under it, and nothing is kept or
 	// read without it: the page is the same for everybody, so before the boot answers this is all the script knows about who is here.
-	function who() {
+	function loginMark() {
 		var m = doc.cookie.match( /(?:^|; )bsv2_who=([a-f0-9]+)/ );
 		return m ? m[ 1 ] : '';
 	}
 
 	function storeKey( route ) {
-		var mark = who();
+		var mark = loginMark();
 		return mark ? 'bsv2:' + build + ':' + mark + ':' + route : '';
 	}
 
@@ -154,6 +154,16 @@
 	function dataRoute( route ) {
 		var def = viewFor( route );
 		return def && def.dataRoute ? def.dataRoute( route ) : route;
+	}
+
+	function changedHands() {
+		if ( undefined === state.mark || loginMark() === state.mark ) {
+			return false;
+		}
+		storeClear();
+		clear( view );
+		window.location.reload();
+		return true;
 	}
 
 	function storeSweep() {
@@ -596,6 +606,12 @@
 			history.pushState( { route: route }, '', routeUrl( route ) );
 		}
 
+		// Another login than the one this page was started under (logged out and in again in another tab): what the page remembers is of
+		// the earlier login, so the page starts again instead of drawing it.
+		if ( changedHands() ) {
+			return Promise.resolve();
+		}
+
 		// The deliberate moment: from memory the view is drawn at once, the live data settles in behind it.
 		if ( cached ) {
 			paint( route, cached, 'memory', started, ! push || key !== dataRoute( current || '' ) );
@@ -734,6 +750,7 @@
 				state.n = boot.n;
 				state.data = boot.data;
 				state.user = boot.user.id;
+				state.mark = loginMark();
 				state.usage = boot.usage;
 				state.logout = boot.logout;
 				// What the boot says about this customer alone (the numbers beside the menu, the notices that wait): each key is drawn by the part
