@@ -28,6 +28,24 @@ final class Text {
 	}
 
 	/**
+	 * The words every page of the dashboard shares (OK, Done, Cancel, Copy, Working, the refusals of S.act(), the password shown once): the
+	 * scripts read them as t.<key>. A feature that is not the one that owns them names none; they come through the filter
+	 * beltoft_services_v2_common_words, which the server page answers.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function common(): array {
+		/**
+		 * Filters the words every page of the dashboard shares.
+		 *
+		 * @param array<string, string> $words Words, key => text.
+		 */
+		$words = apply_filters( 'beltoft_services_v2_common_words', array() );
+
+		return is_array( $words ) ? array_map( 'strval', $words ) : array();
+	}
+
+	/**
 	 * Text for the page: no tags and no entities (a price from wc_price() holds a non-breaking space as an entity; the page puts text in as text).
 	 *
 	 * @param string $text Text.

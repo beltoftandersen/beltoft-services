@@ -23,23 +23,9 @@ $beltoft_services_status = array(
 	'failed'   => __( 'Not available', 'beltoft-services' ),
 	'removed'  => __( 'Removed', 'beltoft-services' ),
 );
-$beltoft_services_wait   = array(
-	// While the proof is missing the page head already says so (MailField::proof_text(), printed once): no second line here.
-	'building' => null !== $view['dns']['proof']
-		? ''
-		: __( 'Your email domain is being set up. Mailboxes can be made when it is ready. You can leave this page.', 'beltoft-services' ),
-	'paused'   => '' !== (string) $view['kept_until']
-		? sprintf( /* translators: %s: a date such as 12 January 2027 */ __( 'Your email service is paused. Mail to your addresses is not delivered until it is active again. Mailboxes and mail are kept until %s.', 'beltoft-services' ), $view['kept_until'] )
-		: __( 'Your email service is paused. Mail to your addresses is not delivered until it is active again.', 'beltoft-services' ),
-	'failed'   => 'open' === $view['dns']['retry']['state']
-		? sprintf( /* translators: %s: a date such as 12 January */ __( 'The ownership record was not found in 14 days. You can try again until %s.', 'beltoft-services' ), $view['dns']['retry']['until'] )
-		: ( 'expired' === $view['dns']['retry']['state']
-			? __( 'The ownership record was not found in 14 days, and the time to try again is over. Order the email domain again.', 'beltoft-services' )
-			: __( 'Your email domain could not be set up. We have been told about the problem. Please contact support.', 'beltoft-services' ) ),
-	'removed'  => __( 'This email service has been removed.', 'beltoft-services' ),
-);
+$beltoft_services_wait   = \BeltoftServices\Mail\MailView::wait_text( $view );
 $beltoft_services_size   = static function ( int $mb ): string {
-	return $mb >= 1024 ? sprintf( /* translators: %s: size in GB, such as 5 or 2.5 */ __( '%s GB', 'beltoft-services' ), (string) round( $mb / 1024, 1 ) ) : sprintf( /* translators: %d: size in MB */ __( '%d MB', 'beltoft-services' ), $mb );
+	return \BeltoftServices\Mail\MailView::size( $mb );
 };
 $beltoft_services_all    = ! $nav;
 $beltoft_services_password_hint = \BeltoftServices\Mail\MailPassword::hint();

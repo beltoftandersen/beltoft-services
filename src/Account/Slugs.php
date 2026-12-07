@@ -330,6 +330,43 @@ final class Slugs {
 	}
 
 	/**
+	 * The slug of a service as one plain address segment (lower-case letters, digits and dashes): a domain's slug has dots, and the
+	 * dashboard's addresses allow none.
+	 *
+	 * @param Resource $resource Resource.
+	 */
+	public static function plain( Resource $resource ): string {
+		return sanitize_title( self::stored( $resource ) );
+	}
+
+	/**
+	 * The license id of the logged-in customer's own service of a type for a plain segment (plain()), or 0 when none or more than one has it.
+	 *
+	 * @param string $segment Segment.
+	 * @param string $type    Type of service.
+	 */
+	public static function resolve_plain( string $segment, string $type ): int {
+		$segment = strtolower( $segment );
+		$found   = 0;
+
+		if ( '' === $segment || ! is_user_logged_in() ) {
+			return 0;
+		}
+
+		foreach ( self::services( $type, get_current_user_id() ) as $license_id => $resource ) {
+			if ( self::plain( $resource ) === $segment ) {
+				if ( $found > 0 ) {
+					return 0;
+				}
+
+				$found = (int) $license_id;
+			}
+		}
+
+		return $found;
+	}
+
+	/**
 	 * A customer's resources of a type (none that is folded into another).
 	 *
 	 * @param string $type Type of service.

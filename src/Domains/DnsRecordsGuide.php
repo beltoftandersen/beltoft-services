@@ -208,31 +208,42 @@ final class DnsRecordsGuide {
 	 * @param string               $shown The domain as shown.
 	 */
 	private static function steps( array $model, string $shown ): string {
-		$has_check = ! empty( $model['check'] );
-
-		if ( ! empty( $model['steps'] ) ) {
-			$steps = array_map( 'strval', (array) $model['steps'] );
-		} else {
-			$first = sprintf( /* translators: %s: domain name. */ __( 'Log in where the DNS of %s is managed. That is usually where you bought the domain.', 'beltoft-services' ), $shown );
-
-			if ( '' !== (string) ( $model['provider'] ?? '' ) ) {
-				$first .= ' ' . sprintf( /* translators: %s: name of a DNS provider. */ __( 'For this domain it looks like %s.', 'beltoft-services' ), (string) $model['provider'] );
-			}
-
-			$steps = array( $first, __( 'Add the records below. Copy each name and value as it is.', 'beltoft-services' ) );
-
-			if ( $has_check ) {
-				$steps[] = __( 'Come back here and press Check now.', 'beltoft-services' );
-			}
-		}
-
 		$out = '<ol class="beltoft-dnsg__steps">';
 
-		foreach ( $steps as $step ) {
+		foreach ( self::step_lines( $model, $shown ) as $step ) {
 			$out .= '<li>' . esc_html( $step ) . '</li>';
 		}
 
 		return $out . '</ol>';
+	}
+
+	/**
+	 * The words of the numbered steps: the model's own, or the three every guide has (log in, add the records, come back and check).
+	 *
+	 * @param array<string, mixed> $model Model.
+	 * @param string               $shown The domain as shown.
+	 * @return array<int, string>
+	 */
+	public static function step_lines( array $model, string $shown ): array {
+		$has_check = ! empty( $model['check'] );
+
+		if ( ! empty( $model['steps'] ) ) {
+			return array_map( 'strval', (array) $model['steps'] );
+		}
+
+		$first = sprintf( /* translators: %s: domain name. */ __( 'Log in where the DNS of %s is managed. That is usually where you bought the domain.', 'beltoft-services' ), $shown );
+
+		if ( '' !== (string) ( $model['provider'] ?? '' ) ) {
+			$first .= ' ' . sprintf( /* translators: %s: name of a DNS provider. */ __( 'For this domain it looks like %s.', 'beltoft-services' ), (string) $model['provider'] );
+		}
+
+		$steps = array( $first, __( 'Add the records below. Copy each name and value as it is.', 'beltoft-services' ) );
+
+		if ( $has_check ) {
+			$steps[] = __( 'Come back here and press Check now.', 'beltoft-services' );
+		}
+
+		return $steps;
 	}
 
 	/**
@@ -319,6 +330,96 @@ final class DnsRecordsGuide {
 	}
 
 	/**
+	 * When the last check was and how often one is done by itself: one or two sentences, '' when there is nothing to say.
+	 *
+	 * @param int $checked  Time of the last check, 0 for never.
+	 * @param int $interval Seconds between the checks done by ourselves, 0 for none.
+	 * @param int $days     Days the checks go on, 0 for no end.
+	 */
+	public static function when_text( int $checked, int $interval, int $days ): string {
+		$when = '';
+
+		if ( $checked > 0 ) {
+			$when .= sprintf( /* translators: %s: date and time. */ __( 'Last checked %s.', 'beltoft-services' ), wp_date( 'j F Y, H:i', $checked ) ) . ' ';
+		}
+
+		if ( $interval > 0 ) {
+			$minutes = max( 1, (int) round( $interval / MINUTE_IN_SECONDS ) );
+			$when   .= $days > 0
+				? sprintf( /* translators: 1: minutes between checks, 2: days the checks go on. */ _n( 'We also check by ourselves every %1$d minutes for %2$d day.', 'We also check by ourselves every %1$d minutes for %2$d days.', $days, 'beltoft-services' ), $minutes, $days )
+				: sprintf( /* translators: %d: minutes between checks. */ __( 'We also check by ourselves every %d minutes.', 'beltoft-services' ), $minutes );
+		}
+
+		return trim( $when );
+	}
+
+	/**
+	 * The guide as plain data for a page that draws it itself (no markup): what html() prints, as values. Every text is plain text.
+	 *
+	 * @param array<string, mixed> $model Model (see the class comment).
+	 * @return array<string, mixed>
+	 */
+	public static function data( array $model ): array {
+		$domain  = (string) ( $model['domain'] ?? '' );
+		$shown   = HostName::display( $domain );
+		$records = array_values( array_filter( (array) ( $model['records'] ?? array() ), 'is_array' ) );
+		$done    = self::done( $model );
+		$rows    = array();
+		$found   = 0;
+
+		foreach ( $records as $rec ) {
+			list( $kind, $text ) = self::state( $rec );
+			$full                = (string) ( $rec['name'] ?? '' );
+			$found              += 'ok' === ( $rec['status'] ?? '' ) ? 1 : 0;
+			$rows[]              = array(
+				'key'      => (string) ( $rec['key'] ?? '' ),
+				'type'     => (string) ( $rec['type'] ?? '' ),
+				'label'    => (string) ( $rec['label'] ?? self::label( $full, $domain ) ),
+				'name'     => $full,
+				'value'    => (string) ( $rec['value'] ?? '' ),
+				'priority' => isset( $rec['priority'] ) && null !== $rec['priority'] && '' !== (string) $rec['priority'] ? (string) $rec['priority'] : '',
+				'merged'   => (string) ( $rec['merged'] ?? '' ),
+				'purpose'  => (string) ( $rec['purpose'] ?? '' ),
+				'required' => ! empty( $rec['required'] ),
+				'kind'     => $kind,
+				'state'    => $text,
+				'notes'    => array_values( array_filter( array( (string) ( $rec['reason'] ?? '' ), (string) ( $rec['note'] ?? '' ) ), 'strlen' ) ),
+			);
+		}
+
+		$notes = array_values( array_filter( array_map( 'strval', (array) ( $model['notes'] ?? array() ) ), 'strlen' ) );
+
+		if ( array() !== array_filter( $records, static fn( $rec ) => '@' === self::label( (string) ( $rec['name'] ?? '' ), $domain ) ) ) {
+			$notes[] = sprintf( /* translators: 1: "@", 2: domain name. */ __( 'About the name %1$s: it means the domain itself. Some providers want %1$s, some want the field left empty, and some want %2$s written out.', 'beltoft-services' ), '@', $shown );
+		}
+
+		$check = (array) ( $model['check'] ?? array() );
+
+		return array(
+			'title'     => (string) ( $model['title'] ?? '' ),
+			'done'      => $done,
+			'done_text' => (string) ( $model['done_text'] ?? '' ),
+			'done_hint' => array_values( array_filter( array_map( 'strval', (array) ( $model['done_hint'] ?? array() ) ), 'strlen' ) ),
+			'why'       => (string) ( $model['why'] ?? '' ),
+			'steps'     => self::step_lines( $model, $shown ),
+			'records'   => $rows,
+			'collapse'  => (string) ( $model['collapse'] ?? '' ),
+			'hints'     => array_values( array_filter( array_map( 'strval', (array) ( $model['hints'] ?? array() ) ), 'strlen' ) ),
+			'notes'     => $notes,
+			'found'     => $found,
+			'total'     => count( $rows ),
+			'checked'   => (int) ( $model['checked'] ?? 0 ),
+			'when'      => self::when_text( (int) ( $model['checked'] ?? 0 ), $done ? 0 : (int) ( $model['interval'] ?? 0 ), (int) ( $model['days'] ?? 0 ) ),
+			'check'     => array() === $check ? null : array(
+				'label'     => (string) ( $check['label'] ?? __( 'Check now', 'beltoft-services' ) ),
+				'next'      => (int) ( $check['next'] ?? 0 ),
+				'next_text' => (string) ( $check['next_text'] ?? '' ),
+				'attrs'     => array_keys( (array) ( $check['attrs'] ?? array() ) ),
+			),
+		);
+	}
+
+	/**
 	 * "Check now", when it was last done and how often it is done by itself.
 	 *
 	 * @param array<string, mixed> $model Model.
@@ -349,23 +450,12 @@ final class DnsRecordsGuide {
 			$out .= '<button type="button" class="' . esc_attr( (string) ( $check['class'] ?? 'button woocommerce-button' ) ) . '"' . $attrs . '>' . esc_html( $wait ? (string) ( $check['next_text'] ?? $label ) : $label ) . '</button>';
 		}
 
-		$when = '';
+		$when = self::when_text( $checked, $open ? $interval : 0, $days );
 
-		if ( $checked > 0 ) {
-			$when .= sprintf( /* translators: %s: date and time. */ __( 'Last checked %s.', 'beltoft-services' ), wp_date( 'j F Y, H:i', $checked ) ) . ' ';
-		}
-
-		if ( $open && $interval > 0 ) {
-			$minutes = max( 1, (int) round( $interval / MINUTE_IN_SECONDS ) );
-			$when   .= $days > 0
-				? sprintf( /* translators: 1: minutes between checks, 2: days the checks go on. */ _n( 'We also check by ourselves every %1$d minutes for %2$d day.', 'We also check by ourselves every %1$d minutes for %2$d days.', $days, 'beltoft-services' ), $minutes, $days )
-				: sprintf( /* translators: %d: minutes between checks. */ __( 'We also check by ourselves every %d minutes.', 'beltoft-services' ), $minutes );
-		}
-
-		if ( '' === trim( $when ) && '' === $out ) {
+		if ( '' === $when && '' === $out ) {
 			return '';
 		}
 
-		return '<div class="beltoft-dnsg__check">' . $out . ( '' !== trim( $when ) ? '<span class="beltoft-dnsg__when">' . esc_html( trim( $when ) ) . '</span>' : '' ) . '</div>';
+		return '<div class="beltoft-dnsg__check">' . $out . ( '' !== $when ? '<span class="beltoft-dnsg__when">' . esc_html( $when ) . '</span>' : '' ) . '</div>';
 	}
 }

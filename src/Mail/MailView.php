@@ -38,10 +38,11 @@ final class MailView {
 	 * The view.
 	 *
 	 * @param Resource           $r    Resource.
-	 * @param array<int, string> $want Parts to read from the mail server: mailboxes, aliases.
+	 * @param array<int, string> $want    Parts to read from the mail server: mailboxes, aliases.
+	 * @param bool               $measure Whether to count what the plan uses by asking the mail server (the v2 page's cached part asks for none).
 	 * @return array<string, mixed>
 	 */
-	public static function data( Resource $r, array $want = array( 'mailboxes', 'aliases' ) ): array {
+	public static function data( Resource $r, array $want = array( 'mailboxes', 'aliases' ), bool $measure = true ): array {
 		$state  = (string) $r->get( 'state' );
 		$ready  = null === MailGuard::check( $r );
 		$kind   = $ready ? 'ready' : ( 'paused' === $state ? 'paused' : ( 'failed' === $state ? 'failed' : ( in_array( $state, array( 'deleting', 'deleted' ), true ) ? 'removed' : 'building' ) ) );
@@ -102,6 +103,10 @@ final class MailView {
 			}
 		}
 
+		if ( ! $measure ) {
+			return $out;
+		}
+
 		$out['plan']['used'] = MailPlan::used( MailPlan::root( $r ) );
 
 		// The way to a larger plan is only looked up when the plan is full: it is all the page uses it for.
@@ -110,6 +115,39 @@ final class MailView {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * The sentence a service that is not ready says on its page, by kind (building, paused, failed, removed). An empty one says nothing:
+	 * while the ownership proof is missing the page head already says so.
+	 *
+	 * @param array<string, mixed> $view data().
+	 * @return array<string, string>
+	 */
+	public static function wait_text( array $view ): array {
+		return array(
+			'building' => null !== $view['dns']['proof']
+				? ''
+				: __( 'Your email domain is being set up. Mailboxes can be made when it is ready. You can leave this page.', 'beltoft-services' ),
+			'paused'   => '' !== (string) $view['kept_until']
+				? sprintf( /* translators: %s: a date such as 12 January 2027 */ __( 'Your email service is paused. Mail to your addresses is not delivered until it is active again. Mailboxes and mail are kept until %s.', 'beltoft-services' ), $view['kept_until'] )
+				: __( 'Your email service is paused. Mail to your addresses is not delivered until it is active again.', 'beltoft-services' ),
+			'failed'   => 'open' === $view['dns']['retry']['state']
+				? sprintf( /* translators: %s: a date such as 12 January */ __( 'The ownership record was not found in 14 days. You can try again until %s.', 'beltoft-services' ), $view['dns']['retry']['until'] )
+				: ( 'expired' === $view['dns']['retry']['state']
+					? __( 'The ownership record was not found in 14 days, and the time to try again is over. Order the email domain again.', 'beltoft-services' )
+					: __( 'Your email domain could not be set up. We have been told about the problem. Please contact support.', 'beltoft-services' ) ),
+			'removed'  => __( 'This email service has been removed.', 'beltoft-services' ),
+		);
+	}
+
+	/**
+	 * A size in words: 5 GB, 2.5 GB, 500 MB.
+	 *
+	 * @param int $mb Megabytes.
+	 */
+	public static function size( int $mb ): string {
+		return $mb >= 1024 ? sprintf( /* translators: %s: size in GB, such as 5 or 2.5 */ __( '%s GB', 'beltoft-services' ), (string) round( $mb / 1024, 1 ) ) : sprintf( /* translators: %d: size in MB */ __( '%d MB', 'beltoft-services' ), $mb );
 	}
 
 	/**
