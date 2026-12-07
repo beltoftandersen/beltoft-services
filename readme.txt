@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.72.15
+Stable tag: 0.72.16
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,9 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.72.16 =
+* Dedicated servers, firewall on the account page: a rule made through the API that limits the destination address, the source port or the TCP flags keeps those limits when the rules are saved on the page. Before, the page sent the rule back without them, which made the rule wider.
 
 = 0.72.15 =
 * The sentences about the days the ownership record was waited for ("The ownership record was not found in 14 days ...") now take the number of days from the setting of the shared DNS watch, so they stay true when the owner changes it.
