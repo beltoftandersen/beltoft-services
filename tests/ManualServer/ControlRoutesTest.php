@@ -119,6 +119,14 @@ final class ControlRoutesTest extends ControlsTestCase {
 		$this->assertSame( 409, $this->call( 'POST', $r, '/rescue-password', array( 'step_code' => '123456' ) )->get_status(), 'Gone when switched off.' );
 	}
 
+	public function test_the_account_page_sends_back_the_rule_fields_it_has_no_input_for(): void {
+		$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/dedicated.js' );
+
+		// The page edits six of the nine fields of a rule. The other three (set through the API) must go back with the save, or the rule gets wider.
+		$this->assertStringContainsString( "[ 'dst_ip', 'src_port', 'tcp_flags' ].forEach", $js );
+		$this->assertStringContainsString( 'out[ key ] = rule[ key ];', $js );
+	}
+
 	public function test_a_firewall_that_leaves_ssh_open_needs_no_code_and_one_that_closes_it_does(): void {
 		list( $r ) = $this->owner_server();
 		$ssh = array( array( 'ip_version' => 'ipv4', 'protocol' => 'tcp', 'dst_port' => '22', 'action' => 'accept', 'name' => 'ssh' ) );

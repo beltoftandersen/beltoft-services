@@ -324,7 +324,17 @@
 			b.appendChild( document.createTextNode( ' ' ) );
 			b.appendChild( button( T.fwSave, function ( btn ) {
 				var input = rules.map( function ( rule ) {
-					return { name: rule.name, ip_version: rule.ip_version, src_ip: rule.src_ip, dst_port: rule.dst_port, protocol: rule.protocol, action: rule.action };
+					var out = { name: rule.name, ip_version: rule.ip_version, src_ip: rule.src_ip, dst_port: rule.dst_port, protocol: rule.protocol, action: rule.action };
+
+					// A rule made through the API can limit the destination address, the source port or the TCP flags. The page has no field
+					// for them, so they are sent back as they came: a save here must never widen such a rule.
+					[ 'dst_ip', 'src_port', 'tcp_flags' ].forEach( function ( key ) {
+						if ( rule[ key ] ) {
+							out[ key ] = rule[ key ];
+						}
+					} );
+
+					return out;
 				} );
 
 				// The server says whether this needs the emailed code: ask for it only when a first try is refused.
