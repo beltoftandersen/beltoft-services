@@ -113,6 +113,40 @@ final class V2AccountTest extends TestCase {
 		$this->assertSame( 1, wp_verify_nonce( $live['nonce'], 'save_account_details' ) );
 	}
 
+	public function test_the_details_form_posts_to_the_edit_account_page_that_prints_the_notices(): void {
+		$url = $this->answer()['body']['data']['panes']['details']['url'];
+
+		$this->assertStringContainsString( 'edit-account', $url );
+	}
+
+	public function test_account_notices_come_from_the_filter_as_plain_live_data(): void {
+		$this->assertSame( array(), $this->answer()['body']['live']['notices'] );
+
+		add_filter(
+			'beltoft_services_v2_account_notices',
+			static fn( $rows, $user ) => array_merge(
+				$rows,
+				array(
+					array( 'text' => '<b>Confirm</b> your address', 'label' => 'Send again', 'url' => 'https://example.org/resend?x=1' ),
+					array( 'text' => 'Only text', 'label' => 'No address so no button', 'url' => '' ),
+					array( 'text' => '  ' ),
+				)
+			),
+			10,
+			2
+		);
+		$live = $this->answer()['body']['live']['notices'];
+
+		$this->assertSame(
+			array(
+				array( 'text' => 'Confirm your address', 'label' => 'Send again', 'url' => 'https://example.org/resend?x=1' ),
+				array( 'text' => 'Only text', 'label' => '', 'url' => '' ),
+			),
+			$live
+		);
+		$this->assertArrayNotHasKey( 'notices', $this->answer()['body']['data'], 'Notices are live, never built into the cached part.' );
+	}
+
 	public function test_woocommerce_saves_the_fields_the_page_posts_with_the_nonce_it_gave(): void {
 		$live = $this->answer()['body']['live']['details'];
 		// The fields the page posts (account-logic.js accountFields): a changed first name and the other values as they were.

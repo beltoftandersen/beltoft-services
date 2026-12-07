@@ -75,7 +75,7 @@ final class V2AccountPanes {
 		$full  = __( 'Full access: also purchases, cancellations, password reveals and deletions, each confirmed in the chat first', 'beltoft-services' );
 		$panes = array(
 			'details'    => array(
-				'url'       => self::post_url( 'edit-account' ),
+				'url'       => self::url( 'edit-account' ),
 				'languages' => array(
 					array( 'code' => 'en', 'label' => 'English', 'url' => Lang::base_url( 'en' ) . 'account/' ),
 					array( 'code' => 'da', 'label' => 'Dansk', 'url' => Lang::base_url( 'da' ) . 'account/' ),
@@ -236,6 +236,8 @@ final class V2AccountPanes {
 			$out['downloads'] = array( 'rows' => $files );
 		}
 
+		$out['notices'] = self::notices( $user_id );
+
 		return $out;
 	}
 
@@ -291,6 +293,32 @@ final class V2AccountPanes {
 	 */
 	public static function downloads( int $user_id ): array {
 		return function_exists( 'wc_get_customer_available_downloads' ) ? array_values( (array) wc_get_customer_available_downloads( $user_id ) ) : array();
+	}
+
+	/**
+	 * The notices the classic My Account prints above its content for this customer (a plugin or the theme adds them through the filter
+	 * beltoft_services_v2_account_notices): plain data, text with an optional button (label and address). Read at every call.
+	 *
+	 * @param int $user_id Customer.
+	 * @return array<int, array{text: string, label: string, url: string}>
+	 */
+	public static function notices( int $user_id ): array {
+		$given = apply_filters( 'beltoft_services_v2_account_notices', array(), $user_id );
+		$out   = array();
+
+		foreach ( is_array( $given ) ? $given : array() as $row ) {
+			$text = is_array( $row ) ? trim( wp_strip_all_tags( (string) ( $row['text'] ?? '' ) ) ) : '';
+
+			if ( '' === $text ) {
+				continue;
+			}
+			$url   = esc_url_raw( (string) ( $row['url'] ?? '' ) );
+			$label = '' !== $url ? trim( wp_strip_all_tags( (string) ( $row['label'] ?? '' ) ) ) : '';
+
+			$out[] = array( 'text' => $text, 'label' => $label, 'url' => '' !== $label ? $url : '' );
+		}
+
+		return $out;
 	}
 
 	/**

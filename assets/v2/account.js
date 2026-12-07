@@ -35,7 +35,9 @@
 							.call( doc.querySelectorAll( selector ), function ( node ) {
 								return node.textContent.replace( /\s+/g, ' ' ).trim();
 							} )
-							.filter( Boolean );
+							.filter( function ( text, i, all ) {
+								return text && all.indexOf( text ) === i;
+							} );
 					}
 
 					return {
@@ -89,6 +91,13 @@
 				ctx.navigate( logic.tabRoute( to ), true );
 			} )
 		);
+
+		// What the classic page prints above its content (for example an email address that is not confirmed yet), on every tab.
+		( live.notices || [] ).forEach( function ( n ) {
+			wrap.appendChild(
+				ui.notice( 'info', n.text, n.label && n.url ? [ ui.button( { label: n.label, tone: 'secondary', href: n.url } ) ] : [] )
+			);
+		} );
 
 		if ( panes[ active ] && d.panes[ active ] ) {
 			pane.appendChild( panes[ active ]( d.panes[ active ], d, live, ctx ) );
