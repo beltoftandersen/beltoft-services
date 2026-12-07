@@ -7,7 +7,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		return (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app.js' );
 	}
 
-	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab', 'databases', 'db-tabs' );
+	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab', 'databases', 'db-tabs', 'domains', 'dom-tabs' );
 
 	public function test_no_text_of_the_server_is_put_in_as_html(): void {
 		foreach ( self::FILES as $file ) {
@@ -71,7 +71,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		}
 
 		preg_match_all( "/call\( ctx, (?:d\.id|x\.id) \+ '\/([a-z-]+)/", $js, $m );
-		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal', 'db-reveal', 'db-access' );
+		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal', 'db-reveal', 'db-access', 'dns-records', 'domain-authcode' );
 
 		$this->assertSame( array(), array_values( array_diff( array_unique( $m[1] ), $known ) ), 'A view calls a route that is not one of the existing routes.' );
 	}
@@ -145,16 +145,16 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertContains( 'assets/v2/overview.js', $files );
 		$this->assertContains( 'assets/v2/servers.js', $files );
 		$this->assertLessThan( array_search( 'assets/v2/server-tabs.js', $files, true ), array_search( 'assets/v2/servers.js', $files, true ), 'A tab script comes after the script of its page.' );
-		$this->assertSame( array( 'servers', 'databases' ), \BeltoftServices\Account\V2\Shell::long_cached() );
+		$this->assertSame( array( 'servers', 'databases', 'domains' ), \BeltoftServices\Account\V2\Shell::long_cached() );
 
-		foreach ( array( 'overview', 'servers', 'databases' ) as $file ) {
+		foreach ( array( 'overview', 'servers', 'databases', 'domains' ) as $file ) {
 			$this->assertStringContainsString( 'ui.view( {', (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" ) );
 		}
 	}
 
 	public function test_a_script_or_address_a_filter_adds_is_refused_unless_it_is_plain(): void {
 		add_filter( 'beltoft_services_v2_scripts', static fn( $files ) => array_merge( (array) $files, array( '../wp-config.php', 'https://evil.example/x.js', 'assets/v2/missing.js', 'assets/v2/ui.js', 'assets/v2/app.js', 'assets/api.js', 'assets/account.js' ) ), 99 );
-		add_filter( 'beltoft_services_v2_long_cached', static fn( $routes ) => array_merge( (array) $routes, array( 'a/b', 'UPPER', '', 'domains' ) ), 99 );
+		add_filter( 'beltoft_services_v2_long_cached', static fn( $routes ) => array_merge( (array) $routes, array( 'a/b', 'UPPER', '', 'extra' ) ), 99 );
 
 		$files = \BeltoftServices\Account\V2\Shell::view_scripts();
 		$this->assertNotContains( '../wp-config.php', $files );
@@ -164,7 +164,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertNotContains( 'assets/v2/app.js', $files );
 		$this->assertNotContains( 'assets/api.js', $files );
 		$this->assertContains( 'assets/account.js', $files, 'Another script of the plugin may be added.' );
-		$this->assertSame( array( 'servers', 'databases', 'domains' ), \BeltoftServices\Account\V2\Shell::long_cached() );
+		$this->assertSame( array( 'servers', 'databases', 'domains', 'extra' ), \BeltoftServices\Account\V2\Shell::long_cached() );
 
 		remove_all_filters( 'beltoft_services_v2_scripts', 99 );
 		remove_all_filters( 'beltoft_services_v2_long_cached', 99 );
@@ -196,6 +196,10 @@ class ScriptTest extends \WP_UnitTestCase {
 			array( 'v2/db-logic.js', 'v2/databases.js' ),
 			array( 'v2/databases.js', 'v2/db-tabs.js' ),
 			array( 'v2/network-tabs.js', 'v2/db-tabs.js' ),
+			array( 'v2/servers.js', 'v2/domains.js' ),
+			array( 'v2/dom-logic.js', 'v2/domains.js' ),
+			array( 'v2/domains.js', 'v2/dom-tabs.js' ),
+			array( 'v2/server-tabs.js', 'v2/dom-tabs.js' ),
 		) as $pair ) {
 			$this->assertContains( 'assets/' . $pair[0], $files );
 			$this->assertContains( 'assets/' . $pair[1], $files );
@@ -231,7 +235,10 @@ class ScriptTest extends \WP_UnitTestCase {
 			return $k[1];
 		};
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/db-logic.js' ), $dl );
+		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/dom-logic.js' ), $ml );
 		$logic = array(
+			'v2/domains.js'     => $members( (string) $ml[1] ),
+			'v2/dom-tabs.js'    => $members( (string) $ml[1] ),
 			'v2/databases.js'   => $members( (string) $dl[1] ),
 			'v2/db-tabs.js'     => $members( (string) $dl[1] ),
 			'v2/servers.js'     => $members( (string) $sl[1] ),
@@ -244,7 +251,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertContains( 'lines', $shared );
 		$this->assertContains( 'outcome', $logic['v2/servers.js'] );
 
-		foreach ( array( 'v2/overview.js', 'v2/servers.js', 'v2/server-tabs.js', 'v2/network-tabs.js', 'v2/console-tab.js', 'v2/app-tab.js', 'v2/databases.js', 'v2/db-tabs.js' ) as $file ) {
+		foreach ( array( 'v2/overview.js', 'v2/servers.js', 'v2/server-tabs.js', 'v2/network-tabs.js', 'v2/console-tab.js', 'v2/app-tab.js', 'v2/databases.js', 'v2/db-tabs.js', 'v2/domains.js', 'v2/dom-tabs.js' ) as $file ) {
 			// Comments name files ("the components of ui.js"): only the code is read.
 			$js = (string) preg_replace( '#/\*.*?\*/|//[^\n]*#s', '', $read( $file ) );
 			preg_match_all( '/\bui\.([A-Za-z0-9_]+)/', $js, $u );

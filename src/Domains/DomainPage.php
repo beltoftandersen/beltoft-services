@@ -173,6 +173,36 @@ final class DomainPage {
 	}
 
 	/**
+	 * What the Overview says about the name servers of the domain.
+	 *
+	 * @param array<string, mixed> $d Values.
+	 */
+	public static function hosts_text( array $d ): string {
+		if ( $d['dns_only'] ) {
+			if ( 'ours' === $d['delegation'] ) {
+				return __( 'Pointing at our name servers', 'beltoft-services' );
+			}
+
+			return 'other' === $d['delegation'] ? __( 'Not pointing here yet', 'beltoft-services' ) : __( 'Unable to check right now', 'beltoft-services' );
+		}
+
+		return $d['external'] || ! $d['ours'] ? __( 'Using other name servers', 'beltoft-services' ) : __( 'Using our name servers', 'beltoft-services' );
+	}
+
+	/**
+	 * What the Overview says about who answers for the DNS records.
+	 *
+	 * @param array<string, mixed> $d Values.
+	 */
+	public static function dns_text( array $d ): string {
+		if ( $d['off'] ) {
+			return __( 'Paused', 'beltoft-services' );
+		}
+
+		return $d['ours'] ? __( 'Answered by our servers', 'beltoft-services' ) : __( 'Hosted elsewhere', 'beltoft-services' );
+	}
+
+	/**
 	 * The next thing the customer has to do, as a sentence and the tab that holds it, or null.
 	 *
 	 * @param array<string, mixed> $d Values.

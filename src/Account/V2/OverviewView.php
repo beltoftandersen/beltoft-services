@@ -130,9 +130,12 @@ final class OverviewView implements View {
 		 */
 		$out['blocks'] = array_values( array_filter( (array) apply_filters( 'beltoft_services_v2_overview_blocks', array(), $data, $limit ), 'is_array' ) );
 
-		$out['sections'][] = $this->section( 'domains', ServiceArea::by_key( 'domains' )->label(), ServiceArea::by_key( 'domains' )->empty_line(), ServiceArea::by_key( 'domains' )->all_label(), (string) $data['domains_url'], array_slice( array_map( array( $this, 'domain_row' ), (array) $data['domains'] ), 0, $limit ) );
-
 		$replaced = array_column( $out['blocks'], 'replaces' );
+
+		// The domains are not in Overview::AREAS: a block that replaces them takes their place too.
+		if ( ! in_array( 'domains', $replaced, true ) ) {
+			$out['sections'][] = $this->section( 'domains', ServiceArea::by_key( 'domains' )->label(), ServiceArea::by_key( 'domains' )->empty_line(), ServiceArea::by_key( 'domains' )->all_label(), (string) $data['domains_url'], array_slice( array_map( array( $this, 'domain_row' ), (array) $data['domains'] ), 0, $limit ) );
+		}
 
 		foreach ( Overview::AREAS as $key => $area_key ) {
 			$area = ServiceArea::find( $area_key );

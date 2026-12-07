@@ -180,7 +180,8 @@ class ApiTest extends MonitoringTestCase {
 		$this->assertArrayNotHasKey( 'bars', $body['data']['blocks'][0]['rows'][0], 'The static part holds no live values.' );
 		$this->assertArrayHasKey( $r->id(), $body['live']['blocks']['servers'] );
 		$keys = array_column( $body['data']['sections'], 'key' );
-		$this->assertContains( 'domains', $keys );
+		$this->assertNotContains( 'domains', $keys, 'The domains block of the dashboard takes the place of the classic section.' );
+		$this->assertContains( 'domains', array_column( $body['data']['blocks'], 'key' ) );
 	}
 
 	public function test_the_list_rows_equal_the_classic_rows(): void {

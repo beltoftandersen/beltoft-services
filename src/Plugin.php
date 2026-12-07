@@ -214,6 +214,7 @@ final class Plugin {
 		Proxmox\Vm\V2Views::register();
 		Proxmox\Vm\V2Panes::register();
 		Proxmox\Db\V2Views::register();
+		Domains\V2Views::register();
 		Proxmox\Network\V2Panes::register();
 		Proxmox\Console\V2Pane::register();
 		Apps\V2Pane::register();

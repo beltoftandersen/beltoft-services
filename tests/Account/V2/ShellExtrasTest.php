@@ -29,17 +29,18 @@ class ShellExtrasTest extends TestCase {
 		$this->assertNotEmpty( self::$purged );
 
 		foreach ( self::$purged as $url ) {
-			$this->assertMatchesRegularExpression( '#/(da/min-konto-v2|en/my-account-v2)/(servers/|databases/)?$#', $url );
+			$this->assertMatchesRegularExpression( '#/(da/min-konto-v2|en/my-account-v2)/(servers/|databases/|domains/)?$#', $url );
 		}
 	}
 
 	public function test_the_purge_list_has_both_languages_and_no_personal_address(): void {
 		$urls = Shell::shell_urls();
 
-		$this->assertCount( 6, $urls );
+		$this->assertCount( 8, $urls );
 		$this->assertContains( home_url( '/da/min-konto-v2/' ), $urls );
 		$this->assertContains( home_url( '/en/my-account-v2/servers/' ), $urls );
 		$this->assertContains( home_url( '/da/min-konto-v2/databases/' ), $urls );
+		$this->assertContains( home_url( '/en/my-account-v2/domains/' ), $urls );
 	}
 
 	public function test_danish_dates_are_written_the_danish_way_and_english_keep_the_site_format(): void {

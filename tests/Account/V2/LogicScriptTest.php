@@ -25,7 +25,7 @@ final class LogicScriptTest extends TestCase {
 	}
 
 	public function test_the_logic_files_touch_no_page_and_no_network(): void {
-		foreach ( array( 'assets/fw-match.js', 'assets/v2/server-logic.js', 'assets/v2/app-logic.js', 'assets/v2/db-logic.js' ) as $file ) {
+		foreach ( array( 'assets/fw-match.js', 'assets/v2/server-logic.js', 'assets/v2/app-logic.js', 'assets/v2/db-logic.js', 'assets/v2/dom-logic.js' ) as $file ) {
 			$code = (string) preg_replace( '#/\*.*?\*/|//[^\n]*#s', '', (string) file_get_contents( BELTOFT_SERVICES_PATH . $file ) );
 
 			foreach ( array( 'document', 'fetch(', 'querySelector', 'localStorage', 'sessionStorage', 'XMLHttpRequest' ) as $word ) {

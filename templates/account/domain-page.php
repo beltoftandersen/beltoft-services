@@ -29,16 +29,7 @@ $beltoft_open   = static function ( string $slug ) use ( $beltoft_active, $r ): 
 	<section class="beltoft-services-tab" id="beltoft-domain-tab-<?php echo esc_attr( $slug ); ?>-<?php echo (int) $r->id(); ?>" data-tab="<?php echo esc_attr( $slug ); ?>"<?php echo $slug === $beltoft_active ? '' : ' hidden'; ?>>
 	<?php
 };
-$beltoft_hosts_text = $d['external'] || ! $d['ours'] ? __( 'Using other name servers', 'beltoft-services' ) : __( 'Using our name servers', 'beltoft-services' );
-if ( $d['dns_only'] ) {
-	if ( 'ours' === $d['delegation'] ) {
-		$beltoft_hosts_text = __( 'Pointing at our name servers', 'beltoft-services' );
-	} elseif ( 'other' === $d['delegation'] ) {
-		$beltoft_hosts_text = __( 'Not pointing here yet', 'beltoft-services' );
-	} else {
-		$beltoft_hosts_text = __( 'Unable to check right now', 'beltoft-services' );
-	}
-}
+$beltoft_hosts_text = \BeltoftServices\Domains\DomainPage::hosts_text( $d );
 ?>
 <div class="beltoft-services-domain beltoft-services-domain--page" data-domain-page data-domain-resource="<?php echo esc_attr( (string) $r->id() ); ?>" data-bs-scope="<?php echo esc_attr( (string) $r->id() ); ?>" data-updating="<?php echo esc_attr__( 'Updating…', 'beltoft-services' ); ?>" data-updating-note="<?php echo esc_attr__( 'This can take up to a minute.', 'beltoft-services' ); ?>">
 	<nav class="beltoft-services-tabs" aria-label="<?php esc_attr_e( 'Domain sections', 'beltoft-services' ); ?>">
@@ -60,17 +51,7 @@ if ( $d['dns_only'] ) {
 			<?php if ( ! $d['dns_only'] ) : ?>
 				<div><dt><?php esc_html_e( 'Transfer lock', 'beltoft-services' ); ?></dt><dd><?php echo esc_html( $d['locked'] ? __( 'Locked', 'beltoft-services' ) : __( 'Unlocked', 'beltoft-services' ) ); ?></dd></div>
 			<?php endif; ?>
-			<div><dt><?php esc_html_e( 'DNS', 'beltoft-services' ); ?></dt><dd>
-				<?php
-				if ( $d['off'] ) {
-					esc_html_e( 'Paused', 'beltoft-services' );
-				} elseif ( $d['ours'] ) {
-					esc_html_e( 'Answered by our servers', 'beltoft-services' );
-				} else {
-					esc_html_e( 'Hosted elsewhere', 'beltoft-services' );
-				}
-				?>
-			</dd></div>
+			<div><dt><?php esc_html_e( 'DNS', 'beltoft-services' ); ?></dt><dd><?php echo esc_html( \BeltoftServices\Domains\DomainPage::dns_text( $d ) ); ?></dd></div>
 		</dl>
 		<?php do_action( 'beltoft_services_domain_overview_end', $r, $d ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- the plugin's own prefix. ?>
 		<?php if ( $d['dns_only'] && true === $d['parent_ds'] && 'ours' !== $d['delegation'] ) : ?>

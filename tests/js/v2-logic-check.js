@@ -9,6 +9,7 @@ const fw = require( plugin + 'assets/fw-match.js' );
 const server = require( plugin + 'assets/v2/server-logic.js' );
 const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
+const dom = require( plugin + 'assets/v2/dom-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -235,6 +236,40 @@ same( [ db.storageMode( { growing: true, options: [ 1 ] } ), db.storageMode( { o
 same( [ db.backupsMode( { enabled: false, add_url: 'u' } ), db.backupsMode( { enabled: false, add_url: '' } ), db.backupsMode( { enabled: true, list: [] } ), db.backupsMode( { enabled: true, list: [ 1 ] } ) ], [ 'add', 'unavailable', 'first', 'list' ], 'the Backups tab' );
 same( [ db.passwordMode( { can_reset: true } ), db.passwordMode( { stopped: true } ), db.passwordMode( { resetting: true } ), db.passwordMode( {} ) ], [ 'form', 'stopped', 'resetting', 'none' ], 'the New password tab' );
 same( [ db.accessNote( { access_state: 'applying' } ), db.accessNote( { access_state: 'failed' } ), db.accessNote( { access_state: '' } ) ], [ 'applying', 'failed', '' ], 'the note of an access change' );
+
+// -- domains (dom-logic.js) ------------------------------------------------------------------------------------
+const domFill = ( text, ...args ) => String( text ).replace( /%(\d\$)?[sd]/g, () => args.shift() );
+same( [ dom.tabOf( 'domains/a' ), dom.tabOf( 'domains/a/dns' ), dom.dataRoute( 'domains/a/dns' ) ], [ 'overview', 'dns', 'domains/a' ], 'the tab and the data route of a domain address' );
+same( dom.rowOf( { name: 'domains', data: { rows: [ { route: 'domains/a', name: 'A' } ] } }, 'domains/a' ).name, 'A', 'a domain opened from the list is named at once' );
+same( [ dom.rowOf( { name: 'servers', data: { rows: [ { route: 'domains/a', name: 'A' } ] } }, 'domains/a' ), dom.rowOf( null, 'x' ) ], [ null, null ], 'no list on screen, no name' );
+same( [ dom.headStatus( { badge: 'Active', tone: 'ok' } ), dom.headStatus( null ) ], [ { tone: 'ok', text: 'Active' }, { tone: 'off', text: '' } ], 'the state of a domain in the head' );
+same( dom.rowState( { id: '1', claim: { tone: 'busy', state: 'Waiting for verification' } }, { 1: { tone: 'ok', state: 'Active' } } ), { tone: 'busy', text: 'Waiting for verification' }, 'an open claim keeps its own state' );
+same( [ dom.rowState( { id: '1' }, { 1: { tone: 'ok', state: 'Active' } } ), dom.rowState( { id: '2' }, {} ) ], [ { tone: 'ok', text: 'Active' }, { tone: 'off', text: '' } ], 'a domain row takes the live state' );
+same( [ dom.renewText( { id: '1', expires: '1 Jan 2027' }, { 1: { renews: 'Renews 5 Dec 2026' } } ), dom.renewText( { id: '1', expires: '1 Jan 2027' }, {} ), dom.renewText( { id: '1' }, {} ) ], [ 'Renews 5 Dec 2026', '1 Jan 2027', '' ], 'the renewal column says the renewal, else the end of the registration' );
+same( [ dom.wait( { name: 'domains' } ), dom.wait( { name: 'domain', live: { head: { busy: true } } } ), dom.wait( { name: 'domain', live: { head: { group: 'getting-ready' } } } ), dom.wait( { name: 'domain', live: { head: { group: 'ready' } } } ) ],
+	[ 0, 5000, 5000, 0 ], 'a domain is read again by itself only while something runs on it' );
+const domWords = { ttl300: '5 minutes', ttlOther: '%d seconds', dnsPriority: 'Priority', dnsPort: 'Port', dnsWeight: 'Weight', dnsFlag: 'Flag', dnsTag: 'Tag', dnsValue: 'Value', dnsTtl: 'TTL' };
+same( dom.recordFields( { type: 'MX', name: '@', ttl: 300, value: 'mail.example.com', priority: 10 }, domWords, domFill ),
+	{ tag: 'MX', text: '@', off: false, fields: [ { label: 'Priority', value: '10' }, { label: 'Value', value: 'mail.example.com' }, { label: 'TTL', value: '5 minutes' } ] }, 'an MX record: priority, value, TTL in words' );
+same( dom.recordFields( { type: 'SRV', name: '_sip', ttl: 77, value: 'sip.example.com', priority: 1, weight: 5, port: 5060, disabled: true }, domWords, domFill ).fields.map( ( f ) => f.label + ':' + f.value ),
+	[ 'Priority:1', 'Weight:5', 'Port:5060', 'Value:sip.example.com', 'TTL:77 seconds' ], 'an SRV record: its numbers are values of their own, an odd TTL in seconds' );
+same( dom.recordFields( { type: 'CAA', name: '@', ttl: 300, flag: 0, tag: 'issue', value: 'letsencrypt.org' }, domWords, domFill ).fields.map( ( f ) => f.label ), [ 'Flag', 'Tag', 'Value', 'TTL' ], 'a CAA record keeps a flag of 0' );
+same( [ dom.recordsShown( [ 1, 2, 3 ], false, 2 ), dom.recordsShown( [ 1, 2, 3 ], true, 2 ), dom.recordsShown( [ 1, 2 ], false, 2 ) ], [ [ 1, 2 ], [ 1, 2, 3 ], [ 1, 2 ] ], 'the records shown at first and all of them' );
+same( [ dom.nsMode( { can: true, dns_only: false }, true ), dom.nsMode( { can: true, dns_only: true }, true ), dom.nsMode( { can: true, dns_only: false }, false ), dom.nsMode( { can: false }, true ) ], [ 'form', 'check', 'list', 'list' ], 'what the name server block offers' );
+same( [ dom.parseHosts( 'NS1.Example.com., ns2.example.com ns1.example.com' ), dom.parseHosts( '' ) ], [ [ 'ns1.example.com', 'ns2.example.com' ], [] ], 'custom name servers as the route reads them' );
+same( [ dom.hostsProblem( 'a.example.com' ), dom.hostsProblem( 'a.example.com, b.example.com' ), dom.hostsProblem( 'a.b.c, b.b.c, c.b.c, d.b.c, e.b.c, f.b.c, g.b.c' ) ], [ 'nsBad', '', 'nsBad' ], 'two to six name servers' );
+same( [ dom.dnssecMode( { ours: true, turning_off: true, offered: [] } ), dom.dnssecMode( { ours: true, on: false, offered: [ 'dnssec_enable' ] } ), dom.dnssecMode( { ours: true, on: true, offered: [ 'dnssec_disable' ] } ),
+	dom.dnssecMode( { ours: false, on: true, offered: [ 'dnssec_key_add' ] } ) ],
+	[ { who: 'ours', state: 'turning-off', offer: '' }, { who: 'ours', state: 'off', offer: 'dnssec_enable' }, { who: 'ours', state: 'on', offer: 'dnssec_disable' }, { who: 'other', state: 'on', offer: '' } ], 'the DNSSEC block' );
+same( [ dom.renewSentences( { manual: true, next: '1 Jan', expires: '2 Feb' } ), dom.renewSentences( { manual: true, next: '', expires: '' } ), dom.renewSentences( { manual: false, next: '1 Jan', expires: '2 Feb' } ), dom.renewSentences( { manual: false, next: '', expires: '' } ) ],
+	[ [ { key: 'renewNextOffAt', arg: '1 Jan' }, { key: 'renewStaysAt', arg: '2 Feb' } ], [ { key: 'renewNextOff' } ], [ { key: 'renewNextOnAt', arg: '1 Jan' }, { key: 'renewTurnOffAt', arg: '2 Feb' } ],
+		[ { key: 'renewNextOn' }, { key: 'renewTurnOffNote' } ] ], 'the sentences of the auto-renew block' );
+same( [ dom.renewalActions( { pay_url: 'u', restore: null } ), dom.renewalActions( { restore: {} } ), dom.renewalActions( { restore_url: 'u' } ), dom.renewalActions( { contact: true } ), dom.renewalActions( {} ) ],
+	[ [ 'pay' ], [ 'restore' ], [ 'restoreUrl' ], [ 'contact' ], [] ], 'the buttons of the renewal block' );
+same( dom.formFields( { field: 'beltoft_domain_danger', license: 7, nonce: 'n1' }, 'auto_renew_off', { confirm: 'x.com' } ), { beltoft_domain_danger: 'auto_renew_off', license: '7', _wpnonce: 'n1', confirm: 'x.com' }, 'the fields of the classic form post' );
+same( [ dom.pageOf( 'https://x.test/a/b/?c=1#d' ), dom.leaves( { url: 'https://x.test/a/b/pay?x=1', text: '' }, 'https://x.test/a/b/' ), dom.leaves( { url: 'https://x.test/a/b/', text: '' }, 'https://x.test/a/b' ),
+	dom.leaves( { url: 'https://x.test/other/', text: 'Refused.' }, 'https://x.test/a/b/' ), dom.leaves( { url: '', text: '' }, 'x' ) ], [ 'https://x.test/a/b', true, false, false, false ], 'a posted form leaves the page only when it said nothing and went elsewhere' );
+same( [ dom.renewResult( { error: false, text: 'Auto-renew is off.' } ), dom.renewResult( { error: true, text: 'Add a payment method first.' } ), dom.renewResult( null ) ], [ 'done', 'refused', 'done' ], 'an auto-renew post is a refusal only on an error notice' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
