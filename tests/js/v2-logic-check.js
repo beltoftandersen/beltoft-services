@@ -335,6 +335,24 @@ same( [ mail.canReveal( { reveal: true, email: 'a@x' }, null ), mail.canReveal( 
 	[ true, false, false, true ], 'a password can be shown once, and not while it is on screen' );
 same( [ mail.revealed( { ok: true, data: { password: 'x' } } ), mail.revealed( { ok: true, data: { password: '' } } ), mail.revealed( { ok: false, status: 409, data: {} } ), mail.revealed( null ) ], [ true, false, false, null ].map( ( v ) => !! v ), 'a reveal that gave a password' );
 
+// -- domains: zone file import, domain claims, transfer steps ----------------------------------------------------
+same( [ dom.zoneFileProblem( { size: 200000, name: 'a.txt', type: 'text/plain' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.png', type: 'image/png' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.exe', type: '' }, null ),
+	dom.zoneFileProblem( { size: 10, name: 'zone', type: '' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.zone', type: 'text/plain' }, 'x\u0001y' ), dom.zoneFileProblem( { size: 10, name: 'a.zone', type: 'text/plain' }, '$ORIGIN x.' ) ],
+	[ 'zoneTooLarge', 'zoneNotText', 'zoneNotText', '', 'zoneNotText', '' ], 'a zone file is refused for size, kind and binary content, as the classic scripts do' );
+same( [ dom.importChanges( { sets: [ { status: 'same' }, { status: 'new' }, { status: 'replace' } ] } ), dom.importChanges( { sets: [ { status: 'same' } ] } ), dom.importChanges( null ) ], [ 2, 0, 0 ], 'only a set that changes something counts' );
+same( [ dom.claimFinished( { status: 'consumed' } ), dom.claimFinished( { status: 'pending' } ), dom.claimValid( { id: 3, status: 'pending' } ), dom.claimValid( { id: '3', status: 'pending' } ), dom.claimValid( null ) ], [ true, false, true, false, false ], 'which claims are shown' );
+const claim = { scan: [ { name: 'a', type: 'A', value: '1.1.1.1' } ], zone_file: { records: [ { name: 'A', type: 'a', value: '1.1.1.1' }, { name: 'mx', type: 'MX', value: 'mail.x.', priority: 10 } ] }, draft_records: [ { name: 'mx', type: 'MX', value: 'mail.x.', priority: 10 } ] };
+same( dom.claimRows( claim ).map( ( x ) => x.row.name + ' ' + x.row.type ), [ 'a A', 'mx MX' ], 'a record that is in the scan, the file and the draft is listed once' );
+same( [ dom.claimValue( { type: 'MX', priority: 10, value: 'mail.x.' } ), dom.claimValue( { type: 'SRV', priority: 1, weight: 2, port: 3, value: 't.x.' } ), dom.claimValue( { type: 'CAA', flag: 0, tag: 'issue', value: 'ca.x' } ), dom.claimValue( { type: 'A', value: '1.1.1.1' } ) ],
+	[ '10 mail.x.', '1 2 3 t.x.', '0 issue ca.x', '1.1.1.1' ], 'the value of a row to bring over' );
+same( [ dom.claimHost( { domain: 'x.com', txt_name: '_beltoft-verify.x.com' } ), dom.claimHost( { domain: 'x.com', txt_name: 'other' } ) ], [ '_beltoft-verify', 'other' ], 'the proof record name without the domain' );
+const rows2 = dom.claimRows( claim );
+same( [ dom.unsavedRows( rows2, {}, claim ).length, dom.unsavedRows( rows2, { [ rows2[ 0 ].key ]: true }, claim ), dom.chosenRows( rows2, { [ rows2[ 0 ].key ]: true } ).length ], [ 2, null, 1 ], 'the ticked rows are saved first unless they are the saved ones' );
+same( [ dom.claimStep( { status: 'pending' } ), dom.claimStep( { status: 'verified' } ), dom.claimStep( { status: 'support' } ), dom.claimStep( { status: 'gone' } ) ], [ 'pending', 'verified', 'support', '' ], 'the block a claim draws' );
+same( [ dom.transferForms( { step: 'review', dns_tab: 'DNS records' } ), dom.transferForms( { step: 'copy', waiting: true } ), dom.transferForms( { step: 'copy', waiting: false } ), dom.transferForms( { step: 'registry', registry: true } ), dom.transferForms( { step: 'registry', registry: false } ), dom.transferForms( null ) ],
+	[ [ 'dnsLink' ], [ 'check' ], [], [ 'registry' ], [], [] ], 'which forms a transfer step draws' );
+same( [ dom.codeProblem( '  ' ), dom.codeProblem( 'abc123' ) ], [ 'transferNeedCode', '' ], 'an empty transfer code is refused before the route is asked' );
+
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
 } );

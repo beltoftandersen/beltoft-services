@@ -27,7 +27,7 @@
 	/* The records of the zone, read from the classic records route and changed through the same route (PUT and DELETE one name and type): one
 	 * table row per record, an Add button, Edit (the same form, filled) and Delete with a question. The server judges every value and its own
 	 * words are shown; the table is the route's answer for the set that was changed. */
-	function recordsBox( ctx, d, p ) {
+	function recordsBox( ctx, d, p, live ) {
 		var t = d.t;
 		var zone = p.zone;
 		var box = h( 'div', {}, [ ui.loadingRows( 3 ) ] );
@@ -349,19 +349,313 @@
 			);
 		}
 
-		load( false );
+		// A paused zone cannot be changed and the records route refuses it: its records come with the page (the live part), read-only.
+		if ( paused && live && live.paused ) {
+			if ( live.paused.rows ) {
+				rows = logic.sortRows( live.paused.rows, zone );
+				draw();
+			} else {
+				ui.clear( box );
+				box.appendChild( ui.notice( 'warn', t.dnsUnavailable ) );
+			}
+		} else {
+			load( false );
+		}
+		// The import reads the zone again after it wrote.
+		box.reload = function () {
+			return load( true );
+		};
 
 		return box;
 	}
 
+	// -- importing records ------------------------------------------------------------------------------------------
+
+	/* The zone file import: a button opens a dialog with the file or its pasted text. Preview asks the classic dns-import route what would be
+	 * added, replaced or skipped; the same button then adds them (the route queues a job that writes them one at a time). */
+	function importDialog( ctx, d, onDone, opener ) {
+		var t = d.t;
+		var area = ui.field( { kind: 'textarea', label: t.impPaste, rows: 6, spellcheck: false } );
+		var picker = h( 'input', { type: 'file', accept: '.txt,.zone,.bind,.db,.dns,text/plain', hidden: true } );
+		var fileName = h( 'span', { class: 'v2-muted' } );
+		var out = h( 'div' );
+		var err = h( 'p', { class: 'v2-field__error', role: 'alert', hidden: true } );
+		var previewed = '';
+		var dialog;
+
+		function say( text ) {
+			err.textContent = text;
+			err.hidden = ! text;
+		}
+		function submitLabel( text ) {
+			var btn = dialog && dialog.querySelector( '.v2-modal__buttons .is-primary' );
+
+			if ( btn ) {
+				btn.textContent = text;
+			}
+		}
+		function show( data ) {
+			var sets = data.sets || [];
+			var skipped = data.skipped || [];
+
+			ui.clear( out );
+			if ( ! sets.length ) {
+				out.appendChild( h( 'p', {}, [ t.impNothing ] ) );
+			} else {
+				out.appendChild(
+					ui.table( {
+						label: t.importTitle,
+						columns: [
+							{
+								label: t.dnsRecords,
+								node: function ( set ) {
+									return h( 'code', {}, [ set.name + ' ' + set.type + ' ' + set.values.join( ', ' ) ] );
+								}
+							},
+							{
+								label: t.dnsStatus,
+								node: function ( set ) {
+									return (
+										t[ 'imp' + set.status.charAt( 0 ).toUpperCase() + set.status.slice( 1 ) ] +
+										( 'replace' === set.status && set.old.length
+											? ' (' + t.impWas + ': ' + set.old.join( ', ' ) + ')'
+											: '' )
+									);
+								}
+							}
+						],
+						rows: sets
+					} )
+				);
+			}
+			if ( skipped.length ) {
+				out.appendChild( h( 'p', {}, [ t.impSkipped ] ) );
+				out.appendChild(
+					ui.table( {
+						label: t.impSkipped,
+						columns: [
+							{
+								label: t.dnsRecords,
+								node: function ( row ) {
+									return h( 'code', {}, [ ( row.line ? row.line + ': ' : '' ) + row.text ] );
+								}
+							},
+							{
+								label: t.dnsStatus,
+								node: function ( row ) {
+									return row.reason;
+								}
+							}
+						],
+						rows: skipped
+					} )
+				);
+			}
+		}
+		function reset() {
+			previewed = '';
+			submitLabel( t.impPreview );
+		}
+
+		picker.addEventListener( 'change', function () {
+			var file = picker.files && picker.files[ 0 ];
+			var early;
+			var reader;
+
+			if ( ! file ) {
+				return;
+			}
+			fileName.textContent = file.name;
+			early = logic.zoneFileProblem( file, null );
+			if ( early ) {
+				say( t[ early ] );
+
+				return;
+			}
+			reader = new window.FileReader();
+			reader.onload = function () {
+				var text = String( reader.result || '' );
+				var problem = logic.zoneFileProblem( file, text );
+
+				say( problem ? t[ problem ] : '' );
+				if ( ! problem ) {
+					area.input.value = text;
+					reset();
+				}
+			};
+			reader.readAsText( file );
+			picker.value = '';
+		} );
+		area.input.addEventListener( 'input', reset );
+
+		dialog = ui.modal( {
+			title: t.importTitle,
+			body: h( 'div', {}, [
+				h( 'p', {}, [ t.importText ] ),
+				h( 'p', {}, [
+					picker,
+					ui.button( {
+						label: t.impChoose,
+						tone: 'secondary',
+						onClick: function () {
+							picker.click();
+						}
+					} ),
+					' ',
+					fileName
+				] ),
+				area.node,
+				err,
+				out
+			] ),
+			submit: t.impPreview,
+			cancel: t.cancel,
+			returnFocus: opener,
+			onSubmit: function ( close ) {
+				var text = area.input.value;
+
+				say( '' );
+				if ( '' === text.trim() ) {
+					say( t.importNeedText );
+
+					return null;
+				}
+				if ( previewed === text ) {
+					// What was previewed is what is added; the job writes it one record set at a time.
+					close();
+
+					return S.act( ctx, d, 'dns_import', null, {
+						path: d.id + '/dns-import',
+						body: { text: text, apply: true },
+						start: t.impAdding,
+						done: t.impDone,
+						error: t.impFailed,
+						jobWords: true,
+						keep: true,
+						after: function ( ok ) {
+							if ( ok ) {
+								onDone();
+							}
+						}
+					} );
+				}
+
+				return S.call( ctx, d.id + '/dns-import', 'POST', { text: text, apply: false } ).then(
+					function ( reply ) {
+						if ( ! reply.ok || ! reply.data ) {
+							say( S.problem( d, reply, t.impFailed ) );
+
+							return;
+						}
+						previewed = text;
+						show( reply.data );
+						submitLabel( logic.importChanges( reply.data ) > 0 ? t.impAdd : t.impPreview );
+						if ( 0 === logic.importChanges( reply.data ) ) {
+							previewed = '';
+						}
+					},
+					function () {
+						say( t.dnsNetwork );
+					}
+				);
+			}
+		} );
+
+		return dialog;
+	}
+
+	/* The review step of a transfer that copies the DNS: the customer says the records were checked (with a tick when no file was imported). */
+	function reviewBlock( ctx, d, review ) {
+		var t = d.t;
+		var ack = review.imported ? null : ui.check( { label: t.ackNoZone } );
+		var kids = [ h( 'p', {}, [ t.reviewText ] ), h( 'p', {}, [ t.reviewCopied ] ) ];
+
+		if ( review.error ) {
+			kids.push( h( 'p', {}, [ review.error ] ) );
+		}
+		if ( ack ) {
+			kids.push( ack.node );
+		}
+		kids.push(
+			h( 'p', {}, [
+				ui.button( {
+					label: t.checkedRecords,
+					tone: 'primary',
+					onClick: function () {
+						return step( ctx, d, 'transfer-dns-confirm', { ack: !! ( ack && ack.input.checked ) }, t.saving, null ).then(
+							function ( data ) {
+								if ( data ) {
+									ctx.reload().catch( function () {} );
+								}
+							}
+						);
+					}
+				} )
+			] )
+		);
+
+		return ui.section( t.reviewTitle, kids, null, null );
+	}
+
+	/* One call to a route of the domain that answers at once with a sentence (a check, a confirm): a toast says it is working and then what the
+	 * server said. Resolves to the answer's data, or false when it was refused. */
+	function step( ctx, d, route, body, busyWord, doneWord ) {
+		var toast = ui.toast( busyWord, 'busy', d.t.ok );
+
+		return S.call( ctx, d.id + '/' + route, 'POST', body || {} ).then(
+			function ( reply ) {
+				if ( ! reply.ok ) {
+					toast.fail( S.problem( d, reply ) );
+
+					return false;
+				}
+				toast.done( ( reply.data && reply.data.message ) || doneWord || d.t.done );
+
+				return reply.data || {};
+			},
+			function () {
+				toast.fail( d.t.failed );
+
+				return false;
+			}
+		);
+	}
+
 	panes.dns = function ( p, d, live, ctx ) {
 		var wrap = h( 'div' );
+		var box;
 
 		paragraphs( p.notes ).forEach( function ( node ) {
 			wrap.appendChild( node );
 		} );
-		wrap.appendChild( ui.section( d.t.dnsRecords, recordsBox( ctx, d, p ) ) );
-		wrap.appendChild( D.classicLink( ctx, d, 'dns', d.t.dnsChangeElsewhere ) );
+		if ( p.review ) {
+			wrap.appendChild( reviewBlock( ctx, d, p.review ) );
+		}
+		box = recordsBox( ctx, d, p, live );
+		wrap.appendChild( ui.section( d.t.dnsRecords, box ) );
+		if ( p.import ) {
+			wrap.appendChild(
+				ui.section( d.t.importTitle, [
+					h( 'p', {}, [ d.t.importText ] ),
+					h( 'p', {}, [
+						ui.button( {
+							label: d.t.importTitle,
+							tone: 'secondary',
+							onClick: function ( btn ) {
+								importDialog(
+									ctx,
+									d,
+									function () {
+										box.reload();
+									},
+									btn
+								);
+							}
+						} )
+					] )
+				] )
+			);
+		}
 
 		return wrap;
 	};
@@ -417,6 +711,130 @@
 		return form;
 	}
 
+	/* The forms of a transfer in progress, under the notes the pane gave: a link to the records, Check now (the name servers), Check now at the
+	 * registry. */
+	function transferBlock( ctx, d, p, wrap ) {
+		var t = d.t;
+
+		logic.transferForms( p.transfer ).forEach( function ( what ) {
+			if ( 'dnsLink' === what ) {
+				wrap.appendChild(
+					h( 'p', {}, [
+						h( 'a', { href: ctx.routeUrl( 'domains/' + ctx.slug + '/dns' ), 'data-v2': true }, [ p.transfer.dns_tab ] )
+					] )
+				);
+			} else if ( 'check' === what ) {
+				wrap.appendChild(
+					h( 'p', {}, [
+						ui.button( {
+							label: t.fixCheck,
+							tone: 'secondary',
+							onClick: function () {
+								return step( ctx, d, 'transfer-dns-check', {}, t.checking, null ).then( function ( data ) {
+									if ( data ) {
+										ctx.reload().catch( function () {} );
+									}
+								} );
+							}
+						} )
+					] )
+				);
+			} else if ( 'registry' === what ) {
+				wrap.appendChild(
+					h( 'p', {}, [
+						ui.button( {
+							label: t.fixCheck,
+							tone: 'secondary',
+							onClick: function () {
+								return step( ctx, d, 'transfer-registry-check', {}, t.checking, null ).then( function ( data ) {
+									if ( data && 'done' === data.status ) {
+										ctx.reload().catch( function () {} );
+									}
+								} );
+							}
+						} )
+					] )
+				);
+			}
+		} );
+	}
+
+	/* Use Beltoft DNS: start (our zone is made and the records we can find are copied), say the records were checked, switch the name servers.
+	 * Each step is one call to the classic dns-adopt route; the switch runs as a job that is followed. */
+	function adoptBlock( ctx, d, a ) {
+		var t = d.t;
+		var kids = [];
+		var ack = 'confirm' === a.step && ! a.imported ? ui.check( { label: t.ackNoZone } ) : null;
+
+		function run( stepName, busyWord, extra ) {
+			// The switch runs in the background: act() follows the job to the outcome it recorded and reads the page again.
+			if ( 'switch' === stepName ) {
+				return S.act( ctx, d, 'adopt_switch', null, {
+					path: d.id + '/dns-adopt',
+					body: { step: 'switch' },
+					start: busyWord,
+					done: t.done,
+					jobWords: true
+				} );
+			}
+
+			return step( ctx, d, 'dns-adopt', Object.assign( { step: stepName }, extra || {} ), busyWord, null ).then( function ( data ) {
+				if ( data ) {
+					return ctx.reload().catch( function () {} );
+				}
+			} );
+		}
+
+		kids.push( h( 'p', {}, [ t.adoptIntro ] ) );
+		if ( 'start' === a.step ) {
+			kids.push(
+				h( 'p', {}, [
+					ui.button( {
+						label: t.adoptTitle,
+						tone: 'primary',
+						onClick: function () {
+							return run( 'start', t.preparing );
+						}
+					} )
+				] )
+			);
+		} else if ( 'confirm' === a.step ) {
+			kids.push( h( 'p', {}, [ t.adoptReview ] ) );
+			if ( a.error ) {
+				kids.push( h( 'p', {}, [ a.error ] ) );
+			}
+			if ( ack ) {
+				kids.push( ack.node );
+			}
+			kids.push(
+				h( 'p', {}, [
+					ui.button( {
+						label: t.checkedRecords,
+						tone: 'primary',
+						onClick: function () {
+							return run( 'confirm', t.saving, { ack: !! ( ack && ack.input.checked ) } );
+						}
+					} )
+				] )
+			);
+		} else {
+			kids.push( h( 'p', {}, [ t.adoptReady ] ) );
+			kids.push(
+				h( 'p', {}, [
+					ui.button( {
+						label: fill( t.adoptSwitch, a.brand ),
+						tone: 'primary',
+						onClick: function () {
+							return run( 'switch', t.switching );
+						}
+					} )
+				] )
+			);
+		}
+
+		return ui.section( t.adoptTitle, kids );
+	}
+
 	panes.nameservers = function ( p, d, live, ctx ) {
 		var t = d.t;
 		var wrap = h( 'div' );
@@ -444,8 +862,9 @@
 		paragraphs( p.notes ).forEach( function ( node ) {
 			wrap.appendChild( node );
 		} );
-		if ( p.moving ) {
-			wrap.appendChild( D.classicLink( ctx, d, 'nameservers', t.movingHere ) );
+		transferBlock( ctx, d, p, wrap );
+		if ( p.adopt ) {
+			wrap.appendChild( adoptBlock( ctx, d, p.adopt ) );
 		}
 		if ( 'check' === mode ) {
 			wrap.appendChild(
@@ -642,6 +1061,55 @@
 		} );
 	}
 
+	/* Starting a transfer in: the code goes to the shop's cart route (the one the domain search uses), which puts the transfer in the cart and
+	 * answers with the checkout address; the customer pays there. The code is sent once and the field is cleared. */
+	function transferInForm( ctx, d, inn, live ) {
+		var t = d.t;
+		var code = ui.field( { label: t.transferCode, name: 'auth_code', maxlength: 64, spellcheck: false } );
+
+		return h( 'div', { 'data-v2-hold': '' }, [
+			code.node,
+			h( 'p', {}, [
+				ui.button( {
+					label: t.transferStart,
+					tone: 'primary',
+					onClick: function () {
+						var value = code.input.value.trim();
+						var toast;
+
+						code.error( logic.codeProblem( value ) ? t.transferNeedCode : '' );
+						if ( logic.codeProblem( value ) ) {
+							return null;
+						}
+						toast = ui.toast( t.working, 'busy', t.ok );
+
+						return window.beltoftApi
+							.call( inn.cart, {
+								method: 'POST',
+								body: { domain: inn.domain, mode: 'transfer', auth_code: value },
+								holder: ctx.holder,
+								headers: { 'X-WC-Nonce': live.store_nonce || '' }
+							} )
+							.then(
+								function ( reply ) {
+									if ( reply.ok && reply.data && reply.data.checkout_url ) {
+										code.input.value = '';
+										window.location.assign( reply.data.checkout_url );
+
+										return;
+									}
+									toast.fail( S.problem( d, reply ) );
+								},
+								function () {
+									toast.fail( t.failed );
+								}
+							);
+					}
+				} )
+			] )
+		] );
+	}
+
 	panes.transfer = function ( p, d, live, ctx ) {
 		var t = d.t;
 		var wrap = h( 'div' );
@@ -657,7 +1125,7 @@
 				ui.section( t.transferIn, [
 					h( 'p', {}, [ t.transferInText ] ),
 					h( 'p', {}, [ p.in.text ] ),
-					D.classicLink( ctx, d, 'transfer', t.transferInElsewhere )
+					transferInForm( ctx, d, p.in, live )
 				] )
 			);
 		}

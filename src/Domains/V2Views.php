@@ -55,7 +55,7 @@ final class V2Views implements View {
 	 * @return array<int, string>
 	 */
 	public static function scripts( $files ): array {
-		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/dom-logic.js', 'assets/v2/domains.js', 'assets/v2/dom-tabs.js' ) );
+		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/dom-logic.js', 'assets/v2/domains.js', 'assets/v2/dom-tabs.js', 'assets/v2/dom-claim.js' ) );
 	}
 
 	/**
@@ -100,6 +100,11 @@ final class V2Views implements View {
 			return array( 'name' => 'domains', 'arg' => '' );
 		}
 
+		// domains/add is the page that adds a domain for DNS hosting (the classic add page); the other addresses hold a licence number.
+		if ( 'add' === $segments[1] ) {
+			return array( 'name' => 'domain_add', 'arg' => '' );
+		}
+
 		// domains/<slug>/<tab> is the same view: all tabs are in one answer, so a tab switch is made in the browser.
 		return array( 'name' => 'domain', 'arg' => (string) $segments[1] );
 	}
@@ -113,6 +118,10 @@ final class V2Views implements View {
 	public function allowed( int $user_id, string $name, string $arg ): bool {
 		if ( $user_id <= 0 || $user_id !== get_current_user_id() ) {
 			return false;
+		}
+
+		if ( 'domain_add' === $name ) {
+			return DnsClaimsFeature::enabled();
 		}
 
 		return 'domains' === $name || null !== $this->owned_domain( $user_id, $arg );
@@ -162,6 +171,17 @@ final class V2Views implements View {
 			return $this->build_list( $user_id );
 		}
 
+		if ( 'domain_add' === $name ) {
+			return array(
+				'back'     => self::area()->all_label(),
+				'claims'   => esc_url_raw( rest_url( \BeltoftServices\Api\Routes::NAMESPACE . '/domains/dns-claims' ) ),
+				'interval' => 3000,
+				'attempts' => 40,
+				'max_zone' => 100 * 1024,
+				't'        => V2Words::words() + V2Words::claim(),
+			);
+		}
+
 		$resource = $this->owned_domain( $user_id, $arg );
 
 		return $resource ? $this->build_domain( $resource ) : null;
@@ -189,7 +209,23 @@ final class V2Views implements View {
 
 		return array(
 			'rows'    => self::static_rows( $area->rows( $sorted['members'], $sorted['resources'] ) ),
-			'buttons' => $area->buttons(),
+			'buttons' => self::buttons( $area ),
+		);
+	}
+
+	/**
+	 * The header buttons of the classic list. The one that opens the add page for DNS hosting carries the dashboard's own route; the one that
+	 * opens the domain search (the shop: the cart is the payment flow) stays the shop's address.
+	 *
+	 * @param ServiceArea $area The area.
+	 * @return array<int, array<string, string>>
+	 */
+	private static function buttons( ServiceArea $area ): array {
+		$add = method_exists( $area, 'url_add' ) ? $area->url_add() : '';
+
+		return array_map(
+			static fn( array $b ): array => $b + array( 'route' => '' !== $add && $add === (string) $b['url'] ? 'domains/add' : '' ),
+			$area->buttons()
 		);
 	}
 
@@ -212,7 +248,7 @@ final class V2Views implements View {
 			$out[]    = array(
 				'id'      => (string) $row['id'],
 				// The licence number, not the slug: a domain's slug has dots, which an address of the dashboard cannot hold.
-				'route'   => $license ? 'domains/' . (int) $license['id'] : '',
+				'route'   => $license ? 'domains/' . (int) $license['id'] : ( $claim ? 'domains/add' : '' ),
 				'url'     => (string) $row['url'],
 				'name'    => (string) $row['name'],
 				'details' => (string) $row['sub'],
@@ -363,6 +399,10 @@ final class V2Views implements View {
 			return array( 'rows' => self::rows_live( (array) ( $static['rows'] ?? array() ) ) );
 		}
 
+		if ( 'domain_add' === $name ) {
+			return array();
+		}
+
 		$r = $this->owned_domain( $user_id, $arg );
 
 		if ( ! $r ) {
@@ -401,7 +441,34 @@ final class V2Views implements View {
 			'can'     => $r->accepts_actions(),
 			'renewal' => $this->renewal( $r ),
 			'danger'  => $this->danger( $r, $user_id ),
+			// The cart route of the transfer form checks this nonce (the shop's store nonce), as the classic form's does.
+			'store_nonce' => wp_create_nonce( 'wc_store_api' ),
+			// A paused zone shows its records without a way to change them: the zone is read from the DNS server on every read.
+			'paused'  => $this->paused_rows( $r ),
 		);
+	}
+
+	/**
+	 * The records of a zone whose DNS hosting is paused, read with the page timeout (the records route refuses while it is paused).
+	 *
+	 * @param Resource $r Domain.
+	 * @return array<string, mixed>|null
+	 */
+	private function paused_rows( Resource $r ): ?array {
+		if ( 'dns' !== $r->get( 'driver' ) || ! $r->get( 'records_off' ) ) {
+			return null;
+		}
+
+		$domain = (string) $r->get( 'domain' );
+		$client = Clients::dns();
+
+		if ( $client instanceof LiveDns ) {
+			$client = $client->with_timeout( Panels::PAGE_TIMEOUT );
+		}
+
+		$zone = $client->zone( $domain );
+
+		return is_array( $zone ) ? array( 'rows' => Records::to_rows( $domain, (array) ( $zone['rrsets'] ?? array() ) ) ) : array( 'unavailable' => true );
 	}
 
 	/**

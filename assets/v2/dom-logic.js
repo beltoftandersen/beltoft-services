@@ -530,6 +530,159 @@
 		return reply && reply.error ? 'refused' : 'done';
 	}
 
+	// -- zone file import (DNS records tab) and the transfer steps ---------------------------------------------------
+
+	var MAX_ZONE_BYTES = 100 * 1024;
+
+	/* Is a chosen zone file worth reading? The classic scripts' tests, in the same order: size, then the kind of file, then (after it is read)
+	 * whether it is text. file: { size, name, type }; text: the file's text or null. Returns a word key of the page, or ''. */
+	function zoneFileProblem( file, text ) {
+		var name = String( file.name || '' ).toLowerCase();
+		var type = String( file.type || '' );
+
+		if ( file.size > MAX_ZONE_BYTES ) {
+			return 'zoneTooLarge';
+		}
+		if ( '' !== type && 0 !== type.indexOf( 'text/' ) ) {
+			return 'zoneNotText';
+		}
+		if ( ! /\.(txt|zone|bind|db|dns)$|^[^.]*$/.test( name ) ) {
+			return 'zoneNotText';
+		}
+		if ( null !== text && /[\u0000-\u0008\u000E-\u001F]/.test( text ) ) {
+			return 'zoneNotText';
+		}
+
+		return '';
+	}
+
+	/* The import preview: how many sets would change something (a set that is the same changes nothing), so "Add these records" shows only
+	 * when there is something to add. data: the dns-import answer. */
+	function importChanges( data ) {
+		return ( ( data && data.sets ) || [] ).filter( function ( set ) {
+			return 'same' !== set.status;
+		} ).length;
+	}
+
+	/* A claim that is over is not shown: nothing is left to do for it. */
+	function claimFinished( claim ) {
+		return 'consumed' === claim.status || 'expired' === claim.status || 'cancelled' === claim.status;
+	}
+
+	function claimValid( claim ) {
+		return !! claim && 'object' === typeof claim && 'number' === typeof claim.id && 'string' === typeof claim.status;
+	}
+
+	function recordKey( row ) {
+		return [ String( row.name || '' ).toLowerCase(), String( row.type || '' ).toUpperCase(), String( row.value || '' ) ].join( '|' );
+	}
+
+	/* The rows of a claim to bring over: the scan, the zone file and a saved draft, each name, type and value once. */
+	function claimRows( claim ) {
+		var seen = {};
+		var out = [];
+
+		[ claim.scan || [], ( claim.zone_file && claim.zone_file.records ) || [], claim.draft_records || [] ].forEach( function ( list ) {
+			list.forEach( function ( row ) {
+				var key = recordKey( row );
+
+				if ( ! seen[ key ] ) {
+					seen[ key ] = true;
+					out.push( { key: key, row: row } );
+				}
+			} );
+		} );
+
+		return out;
+	}
+
+	/* The value of a row as the customer reads it: the numbers of an MX, SRV or CAA record first. */
+	function claimValue( row ) {
+		var parts = [];
+
+		if ( 'MX' === row.type ) {
+			parts.push( row.priority );
+		}
+		if ( 'SRV' === row.type ) {
+			parts.push( row.priority, row.weight, row.port );
+		}
+		if ( 'CAA' === row.type ) {
+			parts.push( row.flag, row.tag );
+		}
+		parts.push( row.value );
+
+		return parts
+			.filter( function ( part ) {
+				return undefined !== part && null !== part && '' !== part;
+			} )
+			.join( ' ' );
+	}
+
+	/* The name of the proof record as most DNS panels want it: without the domain at its end, which they add themselves. */
+	function claimHost( claim ) {
+		var full = claim.txt_name || '';
+		var tail = '.' + claim.domain;
+
+		return full.slice( -tail.length ) === tail ? full.slice( 0, -tail.length ) : full;
+	}
+
+	/* The rows to send on: the ticked ones. off is the set of keys the customer unticked. */
+	function chosenRows( rows, off ) {
+		return rows.filter( function ( item ) {
+			return ! off[ item.key ];
+		} );
+	}
+
+	/* Are the ticked rows already what the claim saved? Then nothing needs saving before the checkout. */
+	function unsavedRows( rows, off, claim ) {
+		var chosen = chosenRows( rows, off );
+		var saved = {};
+
+		( claim.draft_records || [] ).forEach( function ( row ) {
+			saved[ recordKey( row ) ] = true;
+		} );
+
+		return chosen.length === Object.keys( saved ).length &&
+			chosen.every( function ( item ) {
+				return saved[ item.key ];
+			} )
+			? null
+			: chosen.map( function ( item ) {
+					return item.row;
+			  } );
+	}
+
+	/* Which block of a claim is drawn: its status decides. */
+	function claimStep( claim ) {
+		return { pending: 'pending', checking: 'checking', verified: 'verified', support: 'support' }[ claim.status ] || '';
+	}
+
+	/* A transfer or adopt step: which of its forms are drawn. The pane says the step; the transfer step 'copy' offers Check now only while the
+	 * order waits for the name servers, 'registry' only while the registry can be asked. */
+	function transferForms( t ) {
+		var out = [];
+
+		if ( ! t ) {
+			return out;
+		}
+		if ( 'review' === t.step && t.dns_tab ) {
+			out.push( 'dnsLink' );
+		}
+		if ( 'copy' === t.step && t.waiting ) {
+			out.push( 'check' );
+		}
+		if ( 'registry' === t.step && t.registry ) {
+			out.push( 'registry' );
+		}
+
+		return out;
+	}
+
+	/* The body of a transfer-code replacement or a posted step: trimmed, and empty is refused before the route is asked. */
+	function codeProblem( code ) {
+		return '' === String( code || '' ).trim() ? 'transferNeedCode' : '';
+	}
+
 	var api = {
 		tabOf: tabOf,
 		dataRoute: dataRoute,
@@ -568,7 +721,21 @@
 		pageOf: pageOf,
 		leaves: leaves,
 		formFields: formFields,
-		renewResult: renewResult
+		renewResult: renewResult,
+		MAX_ZONE_BYTES: MAX_ZONE_BYTES,
+		zoneFileProblem: zoneFileProblem,
+		importChanges: importChanges,
+		claimFinished: claimFinished,
+		claimValid: claimValid,
+		recordKey: recordKey,
+		claimRows: claimRows,
+		claimValue: claimValue,
+		claimHost: claimHost,
+		chosenRows: chosenRows,
+		unsavedRows: unsavedRows,
+		claimStep: claimStep,
+		transferForms: transferForms,
+		codeProblem: codeProblem
 	};
 
 	if ( 'undefined' !== typeof module && module.exports ) {

@@ -60,7 +60,13 @@
 			ui.pageHeader( {
 				title: shell.domains,
 				actions: ( body.data.buttons || [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'primary', href: b.url } );
+					var btn = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+
+					if ( b.route ) {
+						btn.setAttribute( 'data-v2', 'true' );
+					}
+
+					return btn;
 				} )
 			} )
 		);
@@ -195,17 +201,6 @@
 
 	// -- overview ---------------------------------------------------------------------------------------------------
 
-	/* Steps that the current My Account still holds: a sentence and the button that opens the classic tab. */
-	function classicLink( ctx, d, tab, text ) {
-		var cur = d.tabs.filter( function ( x ) {
-			return x.slug === tab;
-		} )[ 0 ];
-
-		return ui.notice( 'info', text, [
-			ui.button( { label: ctx.shell.other_tab, href: cur ? cur.classic : d.classic, tone: 'secondary' } )
-		] );
-	}
-
 	/* The renewal and restore block: the stage sentences and what may be done about them. Restore posts the classic form and goes on to the
 	 * page the classic page sends the customer to (the pay page). */
 	function renewal( ctx, d, r ) {
@@ -254,6 +249,86 @@
 		return ui.section( null, kids );
 	}
 
+	/* A transfer that waits for the customer: a new transfer code when the old one was refused, else Check now (the domain is locked at the old
+	 * registrar). The sentences are in the pane's notes. */
+	function fixBlock( ctx, d, fix ) {
+		var t = d.t;
+		var toast;
+
+		function say( busyWord ) {
+			toast = ui.toast( busyWord, 'busy', t.ok );
+		}
+
+		function done( reply ) {
+			if ( ! reply.ok ) {
+				toast.fail( S.problem( d, reply ) );
+
+				return false;
+			}
+			toast.done( ( reply.data && reply.data.message ) || t.done );
+
+			return reply.data || {};
+		}
+
+		if ( 'auth_refused' === fix.reason ) {
+			var code = ui.field( { label: t.fixNewCode, name: 'auth_code', maxlength: 64, spellcheck: false } );
+
+			return h( 'div', {}, [
+				code.node,
+				h( 'p', {}, [
+					ui.button( {
+						label: t.fixSend,
+						tone: 'primary',
+						onClick: function () {
+							var value = code.input.value.trim();
+
+							code.error( logic.codeProblem( value ) ? t.transferNeedCode : '' );
+							if ( logic.codeProblem( value ) ) {
+								return null;
+							}
+							say( t.saving );
+
+							return S.call( ctx, d.id + '/transfer-code', 'POST', { auth_code: value } ).then(
+								function ( reply ) {
+									code.input.value = '';
+									if ( done( reply ) ) {
+										return ctx.reload().catch( function () {} );
+									}
+								},
+								function () {
+									toast.fail( t.failed );
+								}
+							);
+						}
+					} )
+				] )
+			] );
+		}
+
+		return h( 'p', {}, [
+			ui.button( {
+				label: t.fixCheck,
+				tone: 'secondary',
+				onClick: function () {
+					say( t.checking );
+
+					return S.call( ctx, d.id + '/transfer-registry-check', 'POST', {} ).then(
+						function ( reply ) {
+							var data = done( reply );
+
+							if ( data && 'done' === data.status ) {
+								return ctx.reload().catch( function () {} );
+							}
+						},
+						function () {
+							toast.fail( t.failed );
+						}
+					);
+				}
+			} )
+		] );
+	}
+
 	panes.overview = function ( p, d, live, ctx ) {
 		var wrap = h( 'div' );
 
@@ -279,8 +354,13 @@
 				] )
 			);
 		}
-		if ( p.moving ) {
-			wrap.appendChild( classicLink( ctx, d, 'overview', d.t.movingHere ) );
+		if ( p.ns_link ) {
+			wrap.appendChild(
+				h( 'p', {}, [ h( 'a', { href: ctx.routeUrl( 'domains/' + ctx.slug + '/nameservers' ), 'data-v2': true }, [ p.ns_link ] ) ] )
+			);
+		}
+		if ( p.fix ) {
+			wrap.appendChild( fixBlock( ctx, d, p.fix ) );
 		}
 
 		return wrap;
@@ -318,6 +398,14 @@
 			} );
 		}
 
+		if ( 'add' === parts[ 1 ] ) {
+			return ui.frame( {
+				back: { href: ctx.routeUrl( 'domains' ), label: shell.domains_back, v2: true },
+				title: '',
+				sections: [ null ]
+			} );
+		}
+
 		return ui.frame( {
 			back: { href: ctx.routeUrl( 'domains' ), label: shell.domains_back, v2: true },
 			title: row ? row.name : '',
@@ -344,13 +432,17 @@
 
 	ui.view( {
 		segment: 'domains',
-		names: [ 'domains', 'domain' ],
+		names: [ 'domains', 'domain', 'domain_add' ],
 		// domains/<slug>/<tab> reads domains/<slug>: every tab is in that answer, so a tab switch is made from memory.
 		dataRoute: logic.dataRoute,
 		title: function ( body, words ) {
-			return 'domain' === body.name ? body.data.name : words.domains;
+			return 'domain_add' === body.name ? body.data.t.claimTitle : 'domain' === body.name ? body.data.name : words.domains;
 		},
 		render: function ( body, ctx, route ) {
+			if ( 'domain_add' === body.name ) {
+				return window.bsV2Dom.renderAdd( body, ctx );
+			}
+
 			return 'domain' === body.name ? renderDomain( body, ctx, logic.tabOf( route ) ) : renderList( body, ctx );
 		},
 		wait: function ( body ) {
@@ -366,7 +458,6 @@
 
 	window.bsV2Dom = {
 		panes: panes,
-		post: post,
-		classicLink: classicLink
+		post: post
 	};
 } )();
