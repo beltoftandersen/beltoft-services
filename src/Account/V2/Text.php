@@ -79,4 +79,32 @@ final class Text {
 
 		return is_scalar( $value ) ? (string) $value : '';
 	}
+
+	/**
+	 * The progress block of a service as plain data (what Progress::build() says, no markup), or null when nothing is going on.
+	 *
+	 * @param array<string, mixed> $build Progress::build().
+	 * @return array<string, mixed>|null
+	 */
+	public static function progress( array $build ): ?array {
+		if ( empty( $build['active'] ) && 'idle' === (string) ( $build['phase'] ?? 'idle' ) ) {
+			return null;
+		}
+
+		$steps = array();
+
+		foreach ( (array) ( $build['steps'] ?? array() ) as $step ) {
+			$steps[] = array( 'label' => (string) $step['label'], 'status' => (string) $step['status'], 'status_label' => (string) ( $step['status_label'] ?? '' ) );
+		}
+
+		return array(
+			'phase' => (string) ( $build['phase'] ?? '' ),
+			'text'  => self::plain_text( (string) ( $build['text'] ?? '' ) ),
+			'steps' => $steps,
+			'note'  => self::plain_text( (string) ( $build['note'] ?? '' ) ),
+			'hosts' => array_map( 'strval', (array) ( $build['hosts'] ?? array() ) ),
+			'link'  => ! empty( $build['link']['url'] ) ? array( 'url' => (string) $build['link']['url'], 'label' => (string) ( $build['link']['label'] ?? '' ) ) : null,
+			'leave' => self::plain_text( (string) ( $build['leave'] ?? '' ) ),
+		);
+	}
 }

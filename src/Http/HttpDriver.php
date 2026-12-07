@@ -309,21 +309,12 @@ final class HttpDriver implements Driver, Opens, CountsUsage {
 	 * @param Resource $r Resource.
 	 */
 	public function render_account( Resource $r ): void {
-		$state   = $r->get( 'state' );
-		$license = $r->license();
-		$limit   = $this->limit( $r, $license );
-		$usage   = get_transient( self::usage_key( $r ) );
+		$state = $r->get( 'state' );
+		$fact  = $this->account_fact( $r );
 
 		echo '<div class="beltoft-services-http">';
 		echo '<dl class="beltoft-services-http__facts">';
-
-		if ( is_array( $usage ) && isset( $usage['used'], $usage['limit'] ) ) {
-			// "1 of 3" says the limit too.
-			echo '<dt>' . esc_html__( 'Usage', 'beltoft-services' ) . '</dt><dd class="beltoft-services-http-usage">' . esc_html( $this->unit_label( (int) $usage['used'], (int) $usage['limit'] ) ) . '</dd>';
-		} else {
-			echo '<dt>' . esc_html__( 'Limit', 'beltoft-services' ) . '</dt><dd class="beltoft-services-http-limit">' . esc_html( (string) $limit ) . '</dd>';
-		}
-
+		echo '<dt>' . esc_html( $fact['label'] ) . '</dt><dd class="beltoft-services-http-' . esc_attr( $fact['key'] ) . '">' . esc_html( $fact['value'] ) . '</dd>';
 		echo '</dl>';
 
 		/**
@@ -344,6 +335,24 @@ final class HttpDriver implements Driver, Opens, CountsUsage {
 		}
 
 		echo '</div>';
+	}
+
+	/**
+	 * The one fact of the account card: the last known usage ("1 of 3 dashboards"), or the limit while none is known. Reads only what the
+	 * site holds, no request. The classic page and the dashboard print it.
+	 *
+	 * @param Resource $r Resource.
+	 * @return array{key: string, label: string, value: string}
+	 */
+	public function account_fact( Resource $r ): array {
+		$usage = get_transient( self::usage_key( $r ) );
+
+		if ( is_array( $usage ) && isset( $usage['used'], $usage['limit'] ) ) {
+			// "1 of 3" says the limit too.
+			return array( 'key' => 'usage', 'label' => __( 'Usage', 'beltoft-services' ), 'value' => $this->unit_label( (int) $usage['used'], (int) $usage['limit'] ) );
+		}
+
+		return array( 'key' => 'limit', 'label' => __( 'Limit', 'beltoft-services' ), 'value' => (string) $this->limit( $r, $r->license() ) );
 	}
 
 	/**

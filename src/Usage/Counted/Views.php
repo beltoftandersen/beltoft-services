@@ -28,6 +28,20 @@ final class Views {
 	public static function register(): void {
 		add_filter( 'beltoft_services_settings_fields', array( __CLASS__, 'settings_fields' ) );
 		add_action( 'beltoft_services_http_account_extra', array( __CLASS__, 'render' ) );
+		add_filter( 'beltoft_services_v2_app_extra', array( __CLASS__, 'v2_extra' ), 10, 2 );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_app_extra: the card of a counted service as plain text for the dashboard's app page.
+	 *
+	 * @param mixed $extra Extra so far.
+	 * @param mixed $r     Resource.
+	 * @return mixed
+	 */
+	public static function v2_extra( $extra, $r = null ) {
+		$model = self::model( $r );
+
+		return null === $model ? $extra : $model;
 	}
 
 	/**
@@ -62,13 +76,15 @@ final class Views {
 	}
 
 	/**
-	 * The card rows of a counted service.
+	 * The card of a counted service as plain data: label and value rows, and the billed orders. Null for a service that is not counted.
+	 * The classic card prints it, the dashboard draws it.
 	 *
 	 * @param mixed $r Resource.
+	 * @return array{rows: array<int, array{label: string, value: string}>, orders: array<int, array<string, string>>}|null
 	 */
-	public static function render( $r ): void {
+	public static function model( $r ): ?array {
 		if ( ! $r instanceof Resource || ! Rates::is_counted( (int) ( $r->license()['variation_id'] ?? 0 ) ) ) {
-			return;
+			return null;
 		}
 
 		$now      = time();
@@ -79,43 +95,67 @@ final class Views {
 		$variation = wc_get_product( (int) ( $r->license()['variation_id'] ?? 0 ) );
 		$steps    = $variation ? Currency::with( $currency, static fn() => Rates::unit_steps( $variation, $currency ) )[1] : array();
 		$first    = $steps ? (float) $steps[0]['rate'] : 0.0;
+		$rows     = array();
+
+		if ( $free ) {
+			$rows[] = array( 'label' => __( 'Rate', 'beltoft-services' ), 'value' => __( 'Free of charge', 'beltoft-services' ) );
+		} elseif ( 'running' === $intro['state'] ) {
+			/* translators: 1: number of days left, 2: end date and time. */
+			$text   = sprintf( _n( 'Free intro: %1$d day left, ends %2$s', 'Free intro: %1$d days left, ends %2$s', $intro['days_left'], 'beltoft-services' ), $intro['days_left'], wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $intro['ends'] ) );
+			$rows[] = array( 'label' => __( 'Intro', 'beltoft-services' ), 'value' => $text );
+			$rows[] = array( 'label' => __( 'Orders so far', 'beltoft-services' ), 'value' => number_format_i18n( $states[ Store::FREE ] ?? 0 ) );
+
+			if ( $first > 0 ) {
+				/* translators: %s: amount excluding VAT. */
+				$rows[] = array( 'label' => __( 'At the normal price', 'beltoft-services' ), 'value' => sprintf( __( '%s excluding VAT', 'beltoft-services' ), Rates::money( ( $states[ Store::FREE ] ?? 0 ) * $first, 2, $currency ) ) );
+			}
+		} elseif ( 'ended' === $intro['state'] ) {
+			/* translators: %s: date. */
+			$rows[] = array( 'label' => __( 'Intro', 'beltoft-services' ), 'value' => sprintf( __( 'Free intro ended %s', 'beltoft-services' ), wp_date( get_option( 'date_format' ), $intro['ends'] ) ) );
+		} elseif ( 'waiting' === $intro['state'] && Intro::days( $r ) > 0 ) {
+			$rows[] = array( 'label' => __( 'Intro', 'beltoft-services' ), 'value' => __( 'The free days start when the first order is synced.', 'beltoft-services' ) );
+		}
+
+		$month  = (int) strtotime( gmdate( 'Y-m-01 00:00:00' ) . ' UTC' );
+		$count  = Store::billed_in_month( $r->id(), $month, $now + HOUR_IN_SECONDS ) + 0;
+		$rows[] = array( 'label' => __( 'Billed orders this month', 'beltoft-services' ), 'value' => number_format_i18n( $count ) );
+		$orders = array();
+
+		foreach ( Store::recent( $r->id(), self::LIST_ROWS ) as $row ) {
+			$date     = '' !== (string) $row['order_date'] ? wp_date( get_option( 'date_format' ), (int) strtotime( $row['order_date'] . ' UTC' ) ) : '';
+			$orders[] = array( 'number' => (string) $row['order_number'], 'date' => (string) $date, 'odoo' => (string) $row['odoo_order_name'], 'state' => self::state_text( $row ) );
+		}
+
+		return array( 'rows' => $rows, 'orders' => $orders );
+	}
+
+	/**
+	 * The card rows of a counted service.
+	 *
+	 * @param mixed $r Resource.
+	 */
+	public static function render( $r ): void {
+		$model = self::model( $r );
+
+		if ( null === $model ) {
+			return;
+		}
 
 		echo '<div class="beltoft-services-counted">';
 		echo '<dl class="beltoft-services-http__facts">';
 
-		if ( $free ) {
-			echo '<dt>' . esc_html__( 'Rate', 'beltoft-services' ) . '</dt><dd>' . esc_html__( 'Free of charge', 'beltoft-services' ) . '</dd>';
-		} elseif ( 'running' === $intro['state'] ) {
-			/* translators: 1: number of days left, 2: end date and time. */
-			$text = sprintf( _n( 'Free intro: %1$d day left, ends %2$s', 'Free intro: %1$d days left, ends %2$s', $intro['days_left'], 'beltoft-services' ), $intro['days_left'], wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $intro['ends'] ) );
-			echo '<dt>' . esc_html__( 'Intro', 'beltoft-services' ) . '</dt><dd>' . esc_html( $text ) . '</dd>';
-			echo '<dt>' . esc_html__( 'Orders so far', 'beltoft-services' ) . '</dt><dd>' . esc_html( number_format_i18n( $states[ Store::FREE ] ?? 0 ) ) . '</dd>';
-
-			if ( $first > 0 ) {
-				/* translators: %s: amount excluding VAT. */
-				echo '<dt>' . esc_html__( 'At the normal price', 'beltoft-services' ) . '</dt><dd>' . esc_html( sprintf( __( '%s excluding VAT', 'beltoft-services' ), Rates::money( ( $states[ Store::FREE ] ?? 0 ) * $first, 2, $currency ) ) ) . '</dd>';
-			}
-		} elseif ( 'ended' === $intro['state'] ) {
-			/* translators: %s: date. */
-			echo '<dt>' . esc_html__( 'Intro', 'beltoft-services' ) . '</dt><dd>' . esc_html( sprintf( __( 'Free intro ended %s', 'beltoft-services' ), wp_date( get_option( 'date_format' ), $intro['ends'] ) ) ) . '</dd>';
-		} elseif ( 'waiting' === $intro['state'] && Intro::days( $r ) > 0 ) {
-			echo '<dt>' . esc_html__( 'Intro', 'beltoft-services' ) . '</dt><dd>' . esc_html__( 'The free days start when the first order is synced.', 'beltoft-services' ) . '</dd>';
+		foreach ( $model['rows'] as $row ) {
+			echo '<dt>' . esc_html( $row['label'] ) . '</dt><dd>' . esc_html( $row['value'] ) . '</dd>';
 		}
 
-		$month = (int) strtotime( gmdate( 'Y-m-01 00:00:00' ) . ' UTC' );
-		$count = Store::billed_in_month( $r->id(), $month, $now + HOUR_IN_SECONDS ) + 0;
-		echo '<dt>' . esc_html__( 'Billed orders this month', 'beltoft-services' ) . '</dt><dd>' . esc_html( number_format_i18n( $count ) ) . '</dd>';
 		echo '</dl>';
 
-		$rows = Store::recent( $r->id(), self::LIST_ROWS );
-
-		if ( $rows ) {
+		if ( $model['orders'] ) {
 			echo '<h4>' . esc_html__( 'Billed orders', 'beltoft-services' ) . '</h4>';
 			echo '<table class="beltoft-services-counted__list"><thead><tr><th>' . esc_html__( 'Order', 'beltoft-services' ) . '</th><th>' . esc_html__( 'Order date', 'beltoft-services' ) . '</th><th>' . esc_html__( 'Odoo order', 'beltoft-services' ) . '</th><th>' . esc_html__( 'Counted', 'beltoft-services' ) . '</th></tr></thead><tbody>';
 
-			foreach ( $rows as $row ) {
-				$date = '' !== (string) $row['order_date'] ? wp_date( get_option( 'date_format' ), (int) strtotime( $row['order_date'] . ' UTC' ) ) : '';
-				echo '<tr><td>' . esc_html( (string) $row['order_number'] ) . '</td><td>' . esc_html( $date ) . '</td><td>' . esc_html( (string) $row['odoo_order_name'] ) . '</td><td>' . esc_html( self::state_text( $row ) ) . '</td></tr>';
+			foreach ( $model['orders'] as $row ) {
+				echo '<tr><td>' . esc_html( $row['number'] ) . '</td><td>' . esc_html( $row['date'] ) . '</td><td>' . esc_html( $row['odoo'] ) . '</td><td>' . esc_html( $row['state'] ) . '</td></tr>';
 			}
 
 			echo '</tbody></table>';

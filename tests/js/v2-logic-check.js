@@ -11,6 +11,9 @@ const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
+const ssl = require( plugin + 'assets/v2/ssl-logic.js' );
+const lic = require( plugin + 'assets/v2/licences-logic.js' );
+const apps = require( plugin + 'assets/v2/apps-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -334,6 +337,25 @@ same( mail.sentenceParts( 'Part of the %1$s plan of %2$s', 'Team' ), [ 'Part of 
 same( [ mail.canReveal( { reveal: true, email: 'a@x' }, null ), mail.canReveal( { reveal: false, email: 'a@x' }, null ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'a@x', password: 'p' } ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'b@x', password: 'p' } ) ],
 	[ true, false, false, true ], 'a password can be shown once, and not while it is on screen' );
 same( [ mail.revealed( { ok: true, data: { password: 'x' } } ), mail.revealed( { ok: true, data: { password: '' } } ), mail.revealed( { ok: false, status: 409, data: {} } ), mail.revealed( null ) ], [ true, false, false, null ].map( ( v ) => !! v ), 'a reveal that gave a password' );
+
+// -- ssl, licences, apps ---------------------------------------------------------------------------------------
+same( [ ssl.dataRoute( 'ssl/a/validation' ), lic.dataRoute( 'licences/a' ), apps.dataRoute( 'apps/a/x' ) ], [ 'ssl/a', 'licences/a', 'apps/a' ], 'the data route is the first two segments' );
+same( [ ssl.rowOf( { name: 'ssl_list', data: { rows: [ { route: 'ssl/a', name: 'a.example' } ] } }, 'ssl/a' ).name, ssl.rowOf( { name: 'x', data: {} }, 'ssl/a' ), lic.rowOf( null, 'x' ), apps.rowOf( { name: 'apps_list', data: { rows: [ { route: 'apps/a', name: 'A' } ] } }, 'apps/a' ).name ], [ 'a.example', null, null, 'A' ], 'a row of the list names the page at once' );
+same( [ ssl.wait( { name: 'ssl_page', live: { head: { progress: { phase: 'running' } } } } ), ssl.wait( { name: 'ssl_page', live: { head: {} } } ), lic.wait( { name: 'licences_page', live: { head: { progress: { phase: 'queued' } } } } ),
+	apps.wait( { name: 'apps_page', live: { head: { progress: { phase: 'done' } } } } ), apps.wait( { name: 'apps_list' } ) ], [ 5000, 0, 5000, 0, 0 ], 'a page is read again by itself only while a job runs' );
+same( [ ssl.headStatus( { badge: 'Active', tone: 'ok' } ), lic.headStatus( null ), apps.headStatus( { badge: 'Ready' } ) ], [ { tone: 'ok', text: 'Active' }, { tone: 'off', text: '' }, { tone: 'off', text: 'Ready' } ], 'the state in the head is the server\'s word' );
+same( [ ssl.fileName( 'a b.example.com', '.key' ), ssl.fileName( '', '.p12' ) ], [ 'a_b.example.com.key', 'certificate.p12' ], 'a saved file is named after the certificate' );
+same( [ ssl.keyAnswer( { ok: true, data: { key: 'K' } }, 'key' ), ssl.keyAnswer( { ok: true, data: { pkcs12: 'P', password: 'pw' } }, 'pkcs12' ), ssl.keyAnswer( { ok: false, status: 409, data: {} }, 'key' ), ssl.keyAnswer( { ok: false, status: 400, data: { message: 'No.' } }, 'key' ) ],
+	[ { ok: true, value: 'K', password: '' }, { ok: true, value: 'P', password: 'pw' }, { gone: true }, { message: 'No.' } ], 'what the key route answered' );
+same( [ ssl.partPath( 'cert' ), ssl.partPath( 'key' ) ], [ 'ssl-certificate?part=cert', '' ], 'only the three public parts are pulled' );
+same( [ ssl.changeControls( { multi: true }, 'email' ), ssl.changeControls( { multi: false }, 'email' ), ssl.changeControls( { multi: false }, 'dns' ) ], [ { name: true, approver: false }, { name: false, approver: true }, { name: false, approver: false } ], 'the controls of the change form' );
+same( [ ssl.changeArgs( { multi: false }, 'email', '', 'a@x.example' ), ssl.changeArgs( { multi: true }, 'dns', 'x.example', 'a@x.example' ) ], [ { method: 'email', approver: 'a@x.example' }, { method: 'dns', name: 'x.example' } ], 'what the change form sends' );
+same( [ ssl.guideMode( { done: true } ), ssl.guideMode( null ), ssl.recordTone( 'ok' ), ssl.recordTone( 'missing' ), ssl.recordTone( 'none' ) ], [ 'done', 'open', 'ok', 'busy', 'off' ], 'the guide and the record tones' );
+same( [ lic.sources( { own: [ { value: '1.2.3.4', label: 'S' } ] }, 'Other' ).map( ( o ) => o.value ), lic.needsAddress( 'other' ), lic.needsAddress( '1.2.3.4' ) ], [ [ '1.2.3.4', 'other' ], true, false ], 'the sources of a new address' );
+same( [ lic.problem( 'other', ' ' ), lic.problem( 'other', '1.2.3.4' ), lic.problem( '1.2.3.4', '' ), lic.moveArgs( 'other', ' 1.2.3.4 ' ), lic.moveArgs( '5.6.7.8', 'x' ) ], [ 'licNoIp', '', '', { source: 'other', ip: '1.2.3.4' }, { source: '5.6.7.8', ip: '' } ], 'the change of a licence address' );
+same( [ apps.withNonce( 'https://x.test/open', 'n 1' ), apps.withNonce( 'https://x.test/open?a=1', 'n' ) ], [ 'https://x.test/open?_wpnonce=n%201', 'https://x.test/open?a=1&_wpnonce=n' ], 'the nonce is added to the open route' );
+same( [ apps.openTarget( null, 'n' ), apps.openTarget( { internal: true, route: 'odoowoo' }, 'n' ), apps.openTarget( { internal: true, route: '', url: 'https://x.test/c' }, 'n' ), apps.openTarget( { internal: false, url: 'https://x.test/open' }, 'n' ) ],
+	[ null, { route: 'odoowoo' }, { href: 'https://x.test/c' }, { href: 'https://x.test/open?_wpnonce=n', external: true } ], 'where an Open button leads' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
