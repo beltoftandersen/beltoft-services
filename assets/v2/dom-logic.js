@@ -336,6 +336,19 @@
 		);
 	}
 
+	/* Where a record stands in the table (name and type), -1 when it is not there. */
+	function positionOf( rows, row ) {
+		var at = -1;
+
+		rows.forEach( function ( r, i ) {
+			if ( -1 === at && r.name === row.name && r.type === row.type ) {
+				at = i;
+			}
+		} );
+
+		return at;
+	}
+
 	/* What a feature says about a record before it is deleted (an email domain uses MX, SPF and DKIM), '' for nothing. */
 	function noteFor( notes, row, zone ) {
 		var text = '';
@@ -541,6 +554,7 @@
 		saveRequest: saveRequest,
 		deleteRequest: deleteRequest,
 		mergeRows: mergeRows,
+		positionOf: positionOf,
 		noteFor: noteFor,
 		fieldOfCode: fieldOfCode,
 		replyProblem: replyProblem,

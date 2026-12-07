@@ -182,6 +182,10 @@
 
 							if ( reply.ok ) {
 								rows = logic.mergeRows( zone, rows, req.keys, ( reply.data || {} ).rows );
+								// The table is sorted by name: a record that lands past the first few must still be on screen.
+								if ( logic.positionOf( rows, read.row ) >= 15 ) {
+									all = true;
+								}
 								close();
 								draw();
 								ui.toast( t.dnsSaved, 'ok', t.ok );

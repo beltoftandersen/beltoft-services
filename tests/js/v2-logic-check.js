@@ -276,6 +276,7 @@ same( dom.mergeRows( zone, rows, [ 'www|A' ], [ rec( 'A', 'www', { value: '2.2.2
 same( dom.mergeRows( zone, rows, [ 'www|A' ], [] ).length, 2, 'a deleted set is gone' );
 same( [ dom.setSize( rows, zone, rows[ 0 ] ), dom.setSize( rows, zone, rows[ 2 ] ) ], [ 2, 1 ], 'a set of several records keeps its name and type' );
 same( [ dom.noteFor( [ { name: '@', type: 'mx', match: '', text: 'Mail uses this.' } ], rows[ 0 ], zone ), dom.noteFor( [ { name: '@', type: 'TXT', text: 'x' } ], rows[ 0 ], zone ), dom.noteFor( [ { name: '@', type: 'MX', match: 'B.', text: 'b' } ], rows[ 1 ], zone ) ], [ 'Mail uses this.', '', 'b' ], 'the note a feature has on a record, before it is deleted' );
+same( [ dom.positionOf( rows, { name: 'www', type: 'A' } ), dom.positionOf( rows, { name: 'zz', type: 'A' } ) ], [ 2, -1 ], 'where a saved record stands, so the table can show it' );
 same( [ dom.fieldOfCode( 'bad_ip' ), dom.fieldOfCode( 'cname_conflict' ), dom.fieldOfCode( 'stale' ), dom.fieldOfCode( '' ) ], [ 'value', 'name', '', '' ], 'the field a refusal is shown at' );
 same( [ dom.replyProblem( { dnsNetwork: 'N', expired: 'E' }, { data: { message: 'The address is not valid.' } } ), dom.replyProblem( { dnsNetwork: 'N', expired: 'E' }, { data: null } ), dom.replyProblem( { dnsNetwork: 'N', expired: 'E' }, { expired: true } ) ], [ 'The address is not valid.', 'N', 'E' ], 'the server\'s own words are shown' );
 {
