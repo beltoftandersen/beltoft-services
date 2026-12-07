@@ -68,6 +68,42 @@ final class KeyPanel {
 	}
 
 	/**
+	 * The facts of the licence page as label and value: the licence, the server address, what it is valid on, the status. The classic page
+	 * and the dashboard print these; the key is not one of them.
+	 *
+	 * @param Resource $r Licence resource.
+	 * @return array<int, array{label: string, value: string}>
+	 */
+	public static function facts( Resource $r ): array {
+		$key  = KeyOrder::key_of( $r );
+		$rows = array(
+			array( 'label' => __( 'Licence', 'beltoft-services' ), 'value' => self::label( $r ) ),
+			array( 'label' => __( 'Server address', 'beltoft-services' ), 'value' => (string) $r->get( 'lic_ip' ) ),
+		);
+
+		if ( KeyCatalog::is_edition( $key ) ) {
+			$rows[] = array( 'label' => __( 'Valid on', 'beltoft-services' ), 'value' => KeyCatalog::is_physical( $key ) ? __( 'A physical server', 'beltoft-services' ) : __( 'A virtual server (VPS)', 'beltoft-services' ) );
+		}
+
+		$rows[] = array( 'label' => __( 'Status', 'beltoft-services' ), 'value' => self::status_text( $r ) );
+
+		return $rows;
+	}
+
+	/**
+	 * Where the key is: ended (it no longer works), preparing (not delivered yet) or ready (it is shown). Reads no key.
+	 *
+	 * @param Resource $r Licence resource.
+	 */
+	public static function phase( Resource $r ): string {
+		if ( KeyOrder::ended( $r ) ) {
+			return 'ended';
+		}
+
+		return '' === KeyOrder::key_text( $r ) ? 'preparing' : 'ready';
+	}
+
+	/**
 	 * The account part.
 	 *
 	 * @param Resource $r Licence resource.
@@ -77,27 +113,22 @@ final class KeyPanel {
 			return;
 		}
 
-		$key      = KeyOrder::key_of( $r );
-		$edition  = KeyCatalog::is_edition( $key );
-		$ended    = KeyOrder::ended( $r );
-		$text     = $ended ? '' : KeyOrder::key_text( $r );
-		$physical = KeyCatalog::is_physical( $key );
+		$edition = KeyCatalog::is_edition( KeyOrder::key_of( $r ) );
+		$phase   = self::phase( $r );
+		$text    = 'ready' === $phase ? KeyOrder::key_text( $r ) : '';
 
 		echo '<div class="beltoft-services-lickey">';
 		echo '<table class="woocommerce-table shop_table"><tbody>';
-		self::row( __( 'Licence', 'beltoft-services' ), self::label( $r ) );
-		self::row( __( 'Server address', 'beltoft-services' ), (string) $r->get( 'lic_ip' ) );
 
-		if ( $edition ) {
-			self::row( __( 'Valid on', 'beltoft-services' ), $physical ? __( 'A physical server', 'beltoft-services' ) : __( 'A virtual server (VPS)', 'beltoft-services' ) );
+		foreach ( self::facts( $r ) as $fact ) {
+			self::row( $fact['label'], $fact['value'] );
 		}
 
-		self::row( __( 'Status', 'beltoft-services' ), self::status_text( $r ) );
 		echo '</tbody></table>';
 
-		if ( $ended ) {
+		if ( 'ended' === $phase ) {
 			echo '<p>' . esc_html__( 'This licence has ended. The key no longer works.', 'beltoft-services' ) . '</p>';
-		} elseif ( '' === $text ) {
+		} elseif ( 'preparing' === $phase ) {
 			echo '<p>' . esc_html__( 'Your licence key is being prepared. It appears here as soon as it is ready.', 'beltoft-services' ) . '</p>';
 		} else {
 			echo '<h3>' . esc_html__( 'Licence key', 'beltoft-services' ) . '</h3>';
@@ -117,7 +148,7 @@ final class KeyPanel {
 	 * @param Resource $r       Licence resource.
 	 * @param bool     $edition Whether it is a Plesk edition.
 	 */
-	private static function how( Resource $r, bool $edition ): string {
+	public static function how( Resource $r, bool $edition ): string {
 		if ( 'file' === (string) $r->get( 'lic_key_kind' ) ) {
 			return $edition
 				? __( 'Save this key as a file on your server and run: plesk bin license --install followed by the file name. You can also upload it in Plesk under Tools and Settings, License Management.', 'beltoft-services' )

@@ -104,6 +104,7 @@
 	/* A view is registered by its own script with ui.view( def ) (overview.js, servers.js). def:
 	 *   segment    the first part of its addresses ('' is the overview);
 	 *   names      the names its data comes under (the view's route() in PHP);
+	 *   noStore    optional: names (of those in names) whose answer is kept in memory only, never in the browser's session storage;
 	 *   dataRoute  optional: the route its data is read from when several addresses share one answer (a server and its tabs);
 	 *   title      function ( body, words ) -> the page title;
 	 *   render     function ( body, ctx, route ) -> node;
@@ -431,8 +432,13 @@
 	function remember( route, body ) {
 		body.status = 200;
 		body.at = Date.now();
+		var def = viewOf( body, route );
 		memory[ dataRoute( route ) ] = body;
-		storeSet( dataRoute( route ), body );
+		// An answer a view marks as not to be stored (its live part holds something the customer would not want left in the browser's
+		// storage, such as a licence key) stays in memory for this page only.
+		if ( ! ( def && def.noStore && def.noStore.indexOf( body.name ) >= 0 ) ) {
+			storeSet( dataRoute( route ), body );
+		}
 		keepKind( body );
 	}
 

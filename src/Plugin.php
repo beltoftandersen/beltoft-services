@@ -220,6 +220,9 @@ final class Plugin {
 		Account\BillingV2\Views::register();
 		Storage\V2Views::register();
 		ManualServer\V2Views::register();
+		Ssl\V2Views::register();
+		Licences\V2Views::register();
+		Http\V2Views::register();
 		Proxmox\Network\V2Panes::register();
 		Proxmox\Console\V2Pane::register();
 		Apps\V2Pane::register();
