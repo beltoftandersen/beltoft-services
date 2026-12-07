@@ -90,6 +90,13 @@
 		} );
 	}
 
+	/* A cell that starts with its own column heading ("Next payment 03/10/2027" under "Next payment") says the value only. */
+	function withoutLabel( text, label ) {
+		var t = String( text || '' );
+
+		return label && 0 === t.indexOf( label ) && t.length > label.length ? t.slice( label.length ).replace( /^[\s:]+/, '' ) : t;
+	}
+
 	/* The same address, as an address: no query, no hash, no closing slash. */
 	function pageOf( url ) {
 		return String( url || '' )
@@ -258,6 +265,7 @@
 		rowOf: rowOf,
 		rowTitle: rowTitle,
 		reply: reply,
+		withoutLabel: withoutLabel,
 		freshNotices: freshNotices,
 		pageOf: pageOf,
 		leaves: leaves,

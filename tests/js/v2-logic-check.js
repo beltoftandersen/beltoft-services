@@ -371,6 +371,7 @@ same( [ account.supportOffer( { tickets: 'https://x/t' } ), account.supportOffer
 
 // -- billing (bill-logic.js) -----------------------------------------------------------------------------------
 same( bill.freshNotices( [ { kind: 'ok', text: 'Confirm your email.' }, { kind: 'ok', text: 'Your subscription has been cancelled.' } ], [ 'Confirm your email.' ] ), [ { kind: 'ok', text: 'Your subscription has been cancelled.' } ], 'a notice the page keeps showing is not the answer' );
+same( [ bill.withoutLabel( 'Next payment 03/10/2027', 'Next payment' ), bill.withoutLabel( '03/10/2027', 'Next payment' ), bill.withoutLabel( 'Next payment', 'Next payment' ) ], [ '03/10/2027', '03/10/2027', 'Next payment' ], 'a cell does not repeat its heading' );
 same( [ bill.orderPage( 1 ), bill.orderPage( 3 ), bill.parts( 'billing/orders/p2' ) ], [ 'billing/orders', 'billing/orders/p3', { tab: 'orders', id: '', kind: 'tab' } ], 'the pages of the order list' );
 same( [ bill.parts( 'billing' ), bill.parts( 'billing/orders' ), bill.parts( 'billing/subscriptions/12' ), bill.parts( 'billing/orders/7' ) ],
 	[ { tab: '', id: '', kind: 'tab' }, { tab: 'orders', id: '', kind: 'tab' }, { tab: 'subscriptions', id: '12', kind: 'subscription' }, { tab: 'orders', id: '7', kind: 'order' } ], 'what a billing address names' );

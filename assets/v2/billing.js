@@ -373,14 +373,14 @@
 					{
 						label: t.bNextPayment,
 						node: function ( row ) {
-							return h( 'span', { class: 'v2-muted' }, [ row.note ] );
+							return h( 'span', { class: 'v2-muted' }, [ logic.withoutLabel( row.note, t.bNextPayment ) ] );
 						}
 					},
 					{
 						label: t.bTotal,
 						align: 'end',
 						node: function ( row ) {
-							return row.price;
+							return h( 'span', { style: 'white-space: nowrap' }, [ row.price ] );
 						}
 					}
 				],
