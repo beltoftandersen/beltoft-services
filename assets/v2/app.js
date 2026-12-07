@@ -345,7 +345,7 @@
 	// A view that waits for something (a job, an install) is read again by itself. A tab nobody looks at, or a customer in the middle of
 	// something, puts the read off by the same wait instead of dropping it.
 	function schedule( def, route, body ) {
-		var ms = def.wait ? def.wait( body, route ) : 0;
+		var ms = def && def.wait ? def.wait( body, route ) : 0;
 		if ( ! ms ) {
 			return;
 		}
