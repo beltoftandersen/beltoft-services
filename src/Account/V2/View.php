@@ -55,9 +55,10 @@ interface View {
 	public function live( int $user_id, string $name, string $arg, array $static ): array;
 
 	/**
-	 * Menu entries: array of label, route (path below the base, '' for the overview) and order.
+	 * Menu entries: array of label, route (path below the base, '' for the overview), order, and optionally `when`: a flag name. An entry
+	 * with `when` is hidden in the shell and shown to the customers whose boot answer lists the flag (filter beltoft_services_v2_menu_flags).
 	 *
-	 * @return array<int, array{label: string, route: string, order: int}>
+	 * @return array<int, array{label: string, route: string, order: int, when?: string}>
 	 */
 	public function menu(): array;
 }

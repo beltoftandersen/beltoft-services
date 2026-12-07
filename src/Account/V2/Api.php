@@ -174,11 +174,29 @@ final class Api {
 					'data'   => admin_url( 'admin-ajax.php?action=' . self::DATA_ACTION ),
 					'logout' => wp_logout_url( Lang::base_url( $lang ) ),
 					'usage'  => LiveUsage::config(),
+					// The flags of the menu entries that only some customers have (a menu item names one in `when`): the shell is the same for everybody.
+					'menu'   => self::menu_flags( (int) $user->ID ),
 					'first'  => array( 'status' => $first['status'] ) + $first['body'],
 				);
 			}
 		);
 
 		wp_send_json( $out );
+	}
+
+	/**
+	 * The flags of the optional menu entries this customer has.
+	 *
+	 * @param int $user_id Customer.
+	 * @return array<int, string>
+	 */
+	private static function menu_flags( int $user_id ): array {
+		/**
+		 * Filters the menu flags of a customer: a feature adds the flag its optional menu entry names in `when` when the customer has such a service.
+		 *
+		 * @param array<int, string> $flags   Flags so far.
+		 * @param int                $user_id Customer.
+		 */
+		return array_values( array_unique( array_map( 'strval', (array) apply_filters( 'beltoft_services_v2_menu_flags', array(), $user_id ) ) ) );
 	}
 }

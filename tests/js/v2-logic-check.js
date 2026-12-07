@@ -11,6 +11,7 @@ const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
+const storage = require( plugin + 'assets/v2/storage-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -334,6 +335,20 @@ same( mail.sentenceParts( 'Part of the %1$s plan of %2$s', 'Team' ), [ 'Part of 
 same( [ mail.canReveal( { reveal: true, email: 'a@x' }, null ), mail.canReveal( { reveal: false, email: 'a@x' }, null ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'a@x', password: 'p' } ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'b@x', password: 'p' } ) ],
 	[ true, false, false, true ], 'a password can be shown once, and not while it is on screen' );
 same( [ mail.revealed( { ok: true, data: { password: 'x' } } ), mail.revealed( { ok: true, data: { password: '' } } ), mail.revealed( { ok: false, status: 409, data: {} } ), mail.revealed( null ) ], [ true, false, false, null ].map( ( v ) => !! v ), 'a reveal that gave a password' );
+
+// -- backup storage (storage-logic.js) -------------------------------------------------------------------------
+same( [ storage.tabOf( 'storage/a' ), storage.tabOf( 'storage/a/snapshots' ), storage.dataRoute( 'storage/a/snapshots' ) ], [ 'overview', 'snapshots', 'storage/a' ], 'the tab and the data route of a box address' );
+same( storage.rowOf( { name: 'storage', data: { rows: [ { route: 'storage/a', name: 'Backup 1 TB' } ] } }, 'storage/a' ).name, 'Backup 1 TB', 'a box opened from the list is named at once' );
+same( [ storage.rowOf( { name: 'servers', data: { rows: [ { route: 'storage/a', name: 'A' } ] } }, 'storage/a' ), storage.rowOf( null, 'x' ) ], [ null, null ], 'no list on screen, no name' );
+same( [ storage.wait( { name: 'storage' } ), storage.wait( { name: 'storage_box', live: { head: { busy: true } } } ), storage.wait( { name: 'storage_box', live: { head: { group: 'getting-ready' } } } ),
+	storage.wait( { name: 'storage_box', live: { head: { group: 'ready' } } } ), storage.wait( { name: 'storage_box' } ) ], [ 0, 5000, 5000, 0, 0 ], 'a box is read again by itself only while a task runs or it is set up' );
+same( [ storage.mode( null ), storage.mode( { set_up: false } ), storage.mode( { set_up: true, off: true } ), storage.mode( { set_up: true, off: false } ) ], [ 'setup', 'setup', 'off', 'on' ], 'what a tab of a box draws' );
+same( [ storage.headStatus( { badge: 'Active', tone: 'ok' } ), storage.headStatus( null ) ], [ { tone: 'ok', text: 'Active' }, { tone: 'off', text: '' } ], 'the state in the head is the server\'s word' );
+same( [ storage.accessArgs( { ssh: true } ), storage.accessArgs( { ssh: false, smb: true, webdav: false } ), storage.accessArgs( { ssh: 'x' } ) ], [ { ssh: '1' }, { ssh: '0', smb: '1', webdav: '0' }, {} ], 'the access form sends 1 or 0 for the switches it has' );
+same( storage.planArgs( 'day', 3 ), { every: 'day', hour: '3' }, 'the snapshot plan sends text, as the classic form does' );
+const planWords = { off: 'Off', day: 'Every day', week: 'Every week', month: 'Every month', hour: 'at hour (UTC)' };
+same( [ storage.planSummary( { every: 'off', hour: 3 }, planWords ), storage.planSummary( { every: 'week', hour: 5 }, planWords ), storage.planSummary( null, planWords ), storage.planSummary( { every: 'year', hour: 1 }, planWords ) ],
+	[ 'Off', 'Every week, at hour (UTC) 5', 'Off', 'Off' ], 'the plan in one line' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );

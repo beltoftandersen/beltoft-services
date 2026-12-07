@@ -635,6 +635,11 @@
 				state.usage = boot.usage;
 				state.logout = boot.logout;
 
+				// A menu entry that names a flag (data-when) is shown to the customers whose boot answer holds that flag.
+				doc.querySelectorAll( '.bs-v2__rail a[data-when]' ).forEach( function ( link ) {
+					link.hidden = ( boot.menu || [] ).indexOf( link.getAttribute( 'data-when' ) ) < 0;
+				} );
+
 				who.hidden = false;
 				clear( who );
 				who.appendChild( h( 'span', {}, [ boot.user.name ] ) );

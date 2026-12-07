@@ -470,7 +470,7 @@ final class Shell {
 <div class="bs-v2__layout">
 	<nav class="bs-v2__rail" aria-label="<?php echo esc_attr( $title ); ?>">
 		<?php foreach ( Router::menu() as $item ) : ?>
-			<a href="<?php echo esc_url( $base . ( '' === $item['route'] ? '' : trailingslashit( $item['route'] ) ) ); ?>" data-v2 data-route="<?php echo esc_attr( $item['route'] ); ?>"><?php echo esc_html( $item['label'] ); ?></a>
+			<a href="<?php echo esc_url( $base . ( '' === $item['route'] ? '' : trailingslashit( $item['route'] ) ) ); ?>" data-v2 data-route="<?php echo esc_attr( $item['route'] ); ?>"<?php echo ! empty( $item['when'] ) ? ' data-when="' . esc_attr( (string) $item['when'] ) . '" hidden' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the expression. ?>><?php echo esc_html( $item['label'] ); ?></a>
 		<?php endforeach; ?>
 		<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
 	</nav>
