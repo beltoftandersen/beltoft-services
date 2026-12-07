@@ -144,7 +144,7 @@ function page( script ) {
 		bsV2ServerLogic: server,
 		beltoftApi: {
 			call: ( path, o ) => { log.calls.push( { path, method: o.method, body: o.body } ); return Promise.resolve( script.replies.shift() ); },
-			follow: ( queued, o ) => { log.follow = o; return Promise.resolve( script.result ); },
+			follow: ( queued, o ) => { log.follow = o; log.readAtFollow = log.reloads; return Promise.resolve( script.result ); },
 			stepUp: () => { log.stepUps += 1; return Promise.resolve( script.code ); }
 		},
 		setTimeout: ( fn ) => { fn(); return 0; },
@@ -160,12 +160,13 @@ async function actions() {
 	let p = page( { replies: [ { status: 202, data: { status: 'resources/7' } } ], result: { ok: true, text: 'Job says.' } } );
 	let ok = await p.act( 'reboot', {}, { start: 'Restarting', done: 'Restarted.' } );
 	same( [ ok, p.log.calls[ 0 ].path, p.log.calls[ 0 ].method, p.log.calls[ 0 ].body, p.log.toasts[ 0 ].first, p.log.toasts[ 0 ].end, p.log.reloads ],
-		[ true, '7/actions/reboot', 'POST', { args: {} }, 'Restarting', [ 'done', 'Restarted.' ], 1 ], 'a job that worked: its route, the caller\'s words, one reload' );
+		[ true, '7/actions/reboot', 'POST', { args: {} }, 'Restarting', [ 'done', 'Restarted.' ], 2 ], 'a job that worked: its route, the caller\'s words, one read when the job is accepted (running task, locked buttons) and one when it ends' );
+	same( p.log.readAtFollow, 1, 'the page is read again as soon as the job is accepted, before it is followed (its buttons lock at once)' );
 	same( p.log.follow.rounds, 150, 'a job is followed for ten minutes unless told otherwise' );
 
 	p = page( { replies: [ { status: 202, data: {} } ], result: null } );
 	ok = await p.act( 'restore', { volid: 'x' }, {} );
-	same( [ ok, p.log.toasts[ 0 ].end, p.log.reloads ], [ false, [ 'update', 'Q', 'info' ], 1 ], 'a wait that ran out claims nothing and still reads the view' );
+	same( [ ok, p.log.toasts[ 0 ].end, p.log.reloads ], [ false, [ 'update', 'Q', 'info' ], 2 ], 'a wait that ran out claims nothing and still reads the view' );
 
 	p = page( { replies: [ { status: 202, data: {} } ], result: { ok: false, text: 'The disk is full.' } } );
 	ok = await p.act( 'snapshot_take', {}, { done: 'Taken.' } );
@@ -201,6 +202,7 @@ async function actions() {
 	p = page( { replies: [ { status: 202, data: {} } ], result: { ok: true, text: 'IPv6 was added and the server restarted.' } } );
 	closed = 0;
 	ok = await p.act( 'ipv6_add', {}, { done: 'Done.', jobWords: true, rounds: 120, interval: 5000, keep: true, close: () => { closed += 1; } } );
+	same( p.log.readAtFollow, 0, 'told to keep: the page is not read when the job is accepted' );
 	same( [ ok, p.log.toasts[ 0 ].end, p.log.follow.rounds, p.log.follow.interval, p.log.reloads, closed ],
 		[ true, [ 'done', 'IPv6 was added and the server restarted.' ], 120, 5000, 0, 1 ], 'the job\'s own words, the caller\'s wait, no reload when told to keep, the form closed' );
 }

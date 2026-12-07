@@ -99,6 +99,11 @@
 					return true;
 				} );
 			}
+			// The page that started the job reads itself now: it shows the running task and locks its buttons (it was drawn before the job
+			// existed, and nothing else would read it until the job ends).
+			if ( ! opts.keep ) {
+				ctx.reload().catch( function () {} );
+			}
 			return window.beltoftApi
 				.follow( reply.data, { holder: ctx.holder, rounds: opts.rounds || 150, interval: opts.interval } )
 				.then( outcome );
