@@ -47,6 +47,17 @@ final class V2Views implements View {
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 50 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 20 );
 		add_filter( 'beltoft_services_v2_long_cached', array( __CLASS__, 'long_cached' ), 20 );
+		add_filter( 'beltoft_services_v2_service_routes', array( __CLASS__, 'service_routes' ), 20 );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_service_routes: the classic address part of the databases' tab and the dashboard's route for it.
+	 *
+	 * @param mixed $routes Routes so far.
+	 * @return array<string, string>
+	 */
+	public static function service_routes( $routes ): array {
+		return ( is_array( $routes ) ? $routes : array() ) + array( self::area()->slug() => 'databases' );
 	}
 
 	/**

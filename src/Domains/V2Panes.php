@@ -126,8 +126,10 @@ final class V2Panes {
 			'facts' => $facts,
 			'notes' => array_map( array( __CLASS__, 'plain' ), $notes ),
 			'next'  => $next && isset( $d['tabs'][ $next['tab'] ] ) ? array( 'text' => $next['text'], 'tab' => $next['tab'], 'link' => $next['link'] ) : null,
-			// Steps of a transfer or of moving the DNS here that the current My Account still holds.
-			'moving' => $d['fix'] || ( $d['transfer'] && ! $d['transfer']['in_use'] ) || ( $d['adopt'] && $d['adopt']['started'] ),
+			// A transfer that waits for the customer: which form the page draws (a new transfer code, or Check now). The sentences are in notes.
+			'fix'   => $d['fix'] ? array( 'reason' => (string) $d['fix']['reason'] ) : null,
+			// The classic page links to the Name servers tab under the note that the DNS records were copied.
+			'ns_link' => $d['transfer'] && ! $d['transfer']['in_use'] && isset( $d['tabs']['nameservers'] ) ? (string) $d['tabs']['nameservers'] : '',
 		);
 	}
 
@@ -174,11 +176,15 @@ final class V2Panes {
 			$notes[] = sprintf( __( 'Not in use yet: your domain still uses %s. These records were copied from there. Check them and change what you need.', 'beltoft-services' ), implode( ', ', $d['transfer']['current'] ) );
 		}
 
+		$review = $d['transfer'] && $d['transfer']['review'];
+
 		return array(
-			'zone'    => strtolower( (string) $d['domain'] ),
-			'off'     => (bool) $d['off'],
-			'notes'   => array_map( array( __CLASS__, 'plain' ), $notes ),
-			'review'  => (bool) ( $d['transfer'] && $d['transfer']['review'] ),
+			'zone'   => strtolower( (string) $d['domain'] ),
+			'off'    => (bool) $d['off'],
+			'notes'  => array_map( array( __CLASS__, 'plain' ), $notes ),
+			'review' => $review ? array( 'imported' => (bool) $d['transfer']['imported'], 'error' => '' !== $d['import_error'] ? self::plain( sprintf( /* translators: %s: the reason some records were not imported. */ __( 'Some records could not be added: %s.', 'beltoft-services' ), $d['import_error'] ) ) : '' ) : null,
+			// The zone file import is there while the zone answers (not while DNS hosting is paused).
+			'import' => ! $d['off'],
 		);
 	}
 
@@ -213,10 +219,6 @@ final class V2Panes {
 
 		$adopt = $d['adopt'];
 
-		if ( $adopt ) {
-			$notes[] = __( 'One place for your domain and its DNS. Name servers are the servers that answer for your domain. Your records have to be on our name servers before you switch, or your website and email stop.', 'beltoft-services' );
-		}
-
 		return array(
 			'lead'     => $lead,
 			'hosts'    => array_values( array_map( 'strval', $d['hosts'] ) ),
@@ -227,8 +229,31 @@ final class V2Panes {
 			'custom'   => $d['ours'] ? '' : implode( ', ', $d['hosts'] ),
 			'ours_list' => $ours,
 			'notes'    => array_map( array( __CLASS__, 'plain' ), $notes ),
-			// A transfer or "Use Beltoft DNS" in progress goes on in the current My Account.
-			'moving'   => (bool) ( $t && ( $t['review'] || ! $t['in_use'] || $t['registry'] ) ) || (bool) $adopt,
+			// What a transfer in progress offers: the form of the step it is at.
+			'transfer' => $t ? array(
+				'step'     => $t['review'] ? 'review' : ( ! $t['in_use'] ? 'copy' : ( 'first' === $t['choice'] && 'ready' !== (string) $d['r']->get( 'state' ) ? 'registry' : '' ) ),
+				'waiting'  => (bool) $t['waiting'],
+				'registry' => (bool) $t['registry'],
+				'dns_tab'  => isset( $d['tabs']['dns'] ) ? (string) $d['tabs']['dns'] : '',
+			) : null,
+			'adopt'    => $adopt ? self::adopt( $adopt ) : null,
+		);
+	}
+
+	/**
+	 * The "Use Beltoft DNS" block: the step the customer is at, and the sentences of that step.
+	 *
+	 * @param array<string, mixed> $adopt DnsAdopt::view().
+	 * @return array<string, mixed>
+	 */
+	private static function adopt( array $adopt ): array {
+		$step = ! $adopt['started'] ? 'start' : ( ! $adopt['reviewed'] ? 'confirm' : 'switch' );
+
+		return array(
+			'step'     => $step,
+			'imported' => (bool) $adopt['imported'],
+			'error'    => '' !== (string) $adopt['error'] ? self::plain( sprintf( /* translators: %s: the reason some records were not imported. */ __( 'Some records could not be added: %s.', 'beltoft-services' ), $adopt['error'] ) ) : '',
+			'brand'    => \BeltoftServices\Brand::name(),
 		);
 	}
 
@@ -288,6 +313,8 @@ final class V2Panes {
 		if ( null !== $d['transfer_price'] ) {
 			$product = Cart::domain_product();
 			$in      = array(
+				'domain' => (string) $d['domain'],
+				'cart'   => esc_url_raw( rest_url( \BeltoftServices\Api\Routes::NAMESPACE . '/domains/cart' ) ),
 				'text' => self::plain(
 					sprintf(
 						/* translators: %s: transfer price per year */

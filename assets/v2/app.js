@@ -641,6 +641,13 @@
 				state.user = boot.user.id;
 				state.usage = boot.usage;
 				state.logout = boot.logout;
+				// What the boot says about this customer alone (the numbers beside the menu, the notices that wait): each key is drawn by the part
+				// a script registered as 'boot.<key>'. The engine names none.
+				Object.keys( boot.extras || {} ).forEach( function ( key ) {
+					if ( ui.parts[ 'boot.' + key ] ) {
+						ui.parts[ 'boot.' + key ]( boot.extras[ key ], doc );
+					}
+				} );
 
 				// A menu entry that names a flag (data-when) is shown to the customers whose boot answer holds that flag.
 				doc.querySelectorAll( '.bs-v2__rail a[data-when]' ).forEach( function ( link ) {

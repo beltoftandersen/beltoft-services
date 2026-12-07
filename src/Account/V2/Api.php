@@ -176,6 +176,14 @@ final class Api {
 					'usage'  => LiveUsage::config(),
 					// The flags of the menu entries that only some customers have (a menu item names one in `when`): the shell is the same for everybody.
 					'menu'   => self::menu_flags( (int) $user->ID ),
+					/**
+					 * What the dashboard tells about this customer besides who they are, by key (counts, flash): a script draws each under
+					 * ui.part( 'boot.<key>' ). Only values for this customer alone; the page itself is the same for everybody.
+					 *
+					 * @param array<string, mixed> $extras Extras so far.
+					 * @param int                  $user   The customer.
+					 */
+					'extras' => (array) apply_filters( 'beltoft_services_v2_boot', array(), (int) $user->ID ),
 					'first'  => array( 'status' => $first['status'] ) + $first['body'],
 				);
 			}

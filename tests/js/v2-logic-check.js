@@ -10,6 +10,7 @@ const server = require( plugin + 'assets/v2/server-logic.js' );
 const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
+const ovl = require( plugin + 'assets/v2/overview-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
 const account = require( plugin + 'assets/v2/account-logic.js' );
 const bill = require( plugin + 'assets/v2/bill-logic.js' );
@@ -443,6 +444,33 @@ same( [ lic.problem( 'other', ' ' ), lic.problem( 'other', '1.2.3.4' ), lic.prob
 same( [ apps.withNonce( 'https://x.test/open', 'n 1' ), apps.withNonce( 'https://x.test/open?a=1', 'n' ) ], [ 'https://x.test/open?_wpnonce=n%201', 'https://x.test/open?a=1&_wpnonce=n' ], 'the nonce is added to the open route' );
 same( [ apps.openTarget( null, 'n' ), apps.openTarget( { internal: true, route: 'odoowoo' }, 'n' ), apps.openTarget( { internal: true, route: '', url: 'https://x.test/c' }, 'n' ), apps.openTarget( { internal: false, url: 'https://x.test/open' }, 'n' ) ],
 	[ null, { route: 'odoowoo' }, { href: 'https://x.test/c' }, { href: 'https://x.test/open?_wpnonce=n', external: true } ], 'where an Open button leads' );
+// -- domains: zone file import, domain claims, transfer steps ----------------------------------------------------
+same( [ dom.zoneFileProblem( { size: 200000, name: 'a.txt', type: 'text/plain' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.png', type: 'image/png' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.exe', type: '' }, null ),
+	dom.zoneFileProblem( { size: 10, name: 'zone', type: '' }, null ), dom.zoneFileProblem( { size: 10, name: 'a.zone', type: 'text/plain' }, 'x\u0001y' ), dom.zoneFileProblem( { size: 10, name: 'a.zone', type: 'text/plain' }, '$ORIGIN x.' ) ],
+	[ 'zoneTooLarge', 'zoneNotText', 'zoneNotText', '', 'zoneNotText', '' ], 'a zone file is refused for size, kind and binary content, as the classic scripts do' );
+same( [ dom.importChanges( { sets: [ { status: 'same' }, { status: 'new' }, { status: 'replace' } ] } ), dom.importChanges( { sets: [ { status: 'same' } ] } ), dom.importChanges( null ) ], [ 2, 0, 0 ], 'only a set that changes something counts' );
+same( [ dom.claimFinished( { status: 'consumed' } ), dom.claimFinished( { status: 'pending' } ), dom.claimValid( { id: 3, status: 'pending' } ), dom.claimValid( { id: '3', status: 'pending' } ), dom.claimValid( null ) ], [ true, false, true, false, false ], 'which claims are shown' );
+const claim = { scan: [ { name: 'a', type: 'A', value: '1.1.1.1' } ], zone_file: { records: [ { name: 'A', type: 'a', value: '1.1.1.1' }, { name: 'mx', type: 'MX', value: 'mail.x.', priority: 10 } ] }, draft_records: [ { name: 'mx', type: 'MX', value: 'mail.x.', priority: 10 } ] };
+same( dom.claimRows( claim ).map( ( x ) => x.row.name + ' ' + x.row.type ), [ 'a A', 'mx MX' ], 'a record that is in the scan, the file and the draft is listed once' );
+same( [ dom.claimValue( { type: 'MX', priority: 10, value: 'mail.x.' } ), dom.claimValue( { type: 'SRV', priority: 1, weight: 2, port: 3, value: 't.x.' } ), dom.claimValue( { type: 'CAA', flag: 0, tag: 'issue', value: 'ca.x' } ), dom.claimValue( { type: 'A', value: '1.1.1.1' } ) ],
+	[ '10 mail.x.', '1 2 3 t.x.', '0 issue ca.x', '1.1.1.1' ], 'the value of a row to bring over' );
+same( [ dom.claimHost( { domain: 'x.com', txt_name: '_beltoft-verify.x.com' } ), dom.claimHost( { domain: 'x.com', txt_name: 'other' } ) ], [ '_beltoft-verify', 'other' ], 'the proof record name without the domain' );
+const rows2 = dom.claimRows( claim );
+same( [ dom.unsavedRows( rows2, {}, claim ).length, dom.unsavedRows( rows2, { [ rows2[ 0 ].key ]: true }, claim ), dom.chosenRows( rows2, { [ rows2[ 0 ].key ]: true } ).length ], [ 2, null, 1 ], 'the ticked rows are saved first unless they are the saved ones' );
+same( [ dom.claimStep( { status: 'pending' } ), dom.claimStep( { status: 'verified' } ), dom.claimStep( { status: 'support' } ), dom.claimStep( { status: 'gone' } ) ], [ 'pending', 'verified', 'support', '' ], 'the block a claim draws' );
+same( [ dom.transferForms( { step: 'review', dns_tab: 'DNS records' } ), dom.transferForms( { step: 'copy', waiting: true } ), dom.transferForms( { step: 'copy', waiting: false } ), dom.transferForms( { step: 'registry', registry: true } ), dom.transferForms( { step: 'registry', registry: false } ), dom.transferForms( null ) ],
+	[ [ 'dnsLink' ], [ 'check' ], [], [ 'registry' ], [], [] ], 'which forms a transfer step draws' );
+same( [ dom.codeProblem( '  ' ), dom.codeProblem( 'abc123' ) ], [ 'transferNeedCode', '' ], 'an empty transfer code is refused before the route is asked' );
+
+// -- overview: activity log and menu counts ------------------------------------------------------------------------
+const routesMap = { servers: 'servers', domains: 'domains', 'e-mail': 'email' };
+same( [ ovl.routeFor( 'https://x.test/en/my-account/servers/web-1/', 7, routesMap ), ovl.routeFor( '/da/min-konto/domains/x-com/?a=1', 9, routesMap ), ovl.routeFor( 'https://x.test/en/my-account/e-mail/a/', 3, routesMap ),
+	ovl.routeFor( 'https://x.test/en/my-account/licenses/', 3, routesMap ), ovl.routeFor( '', 3, routesMap ), ovl.routeFor( '/servers/x/', 0, routesMap ) ],
+	[ 'servers/7', 'domains/9', 'email/3', '', '', '' ], 'a line of the log leads to the dashboard page of its service when the service has one' );
+same( ovl.mergeDays( [ { day: 'a', label: 'Today', lines: [ 1 ] } ], [ { day: 'a', label: 'Today', lines: [ 2 ] }, { day: 'b', label: 'Yesterday', lines: [ 3 ] } ] ),
+	[ { day: 'a', label: 'Today', lines: [ 1, 2 ] }, { day: 'b', label: 'Yesterday', lines: [ 3 ] } ], 'the next page continues the last day shown' );
+same( [ ovl.pageUrl( 'https://x/activity', 8, 0, 0 ), ovl.pageUrl( 'https://x/activity', 20, 5, 99 ) ], [ 'https://x/activity?limit=8&service=0', 'https://x/activity?limit=20&service=5&before=99' ], 'the address of a page of the log' );
+same( ovl.menuCounts( { servers: 2, domains: 0, email: 1 } ), { servers: 2, email: 1 }, 'a menu entry with no services has no number' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );

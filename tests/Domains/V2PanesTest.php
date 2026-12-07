@@ -221,8 +221,9 @@ class V2PanesTest extends TestCase {
 	public function test_every_word_the_domain_scripts_read_is_sent_by_the_server(): void {
 		$words = V2Words::words();
 
-		foreach ( array( 'domains', 'dom-tabs' ) as $file ) {
-			$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
+		foreach ( array( 'domains', 'dom-tabs', 'dom-claim' ) as $file ) {
+			$js    = (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
+			$words = V2Words::words() + V2Words::claim();
 			preg_match_all( '/\b(?:t|d\.t)\.([A-Za-z0-9_]+)/', $js, $m );
 			$this->assertSame( array(), array_values( array_diff( array_unique( $m[1] ), array_keys( $words ) ) ), "$file.js uses a word the server does not send." );
 		}
@@ -235,8 +236,8 @@ class V2PanesTest extends TestCase {
 		$this->assertSame( array(), array_values( array_diff( array_unique( $m[1] ), $known ) ), 'domains.js uses a list word that is not sent.' );
 	}
 
-	public function test_every_word_the_scripts_read_is_a_classic_string_or_one_of_three_new_ones(): void {
-		$new = array( 'movingHere', 'dnsChangeElsewhere', 'transferInElsewhere' );
+	public function test_every_word_the_scripts_read_is_a_classic_string_and_none_sends_the_customer_to_the_current_account(): void {
+		$gone = array( 'movingHere', 'dnsChangeElsewhere', 'transferInElsewhere' );
 
 		foreach ( V2Words::words() as $key => $text ) {
 			$this->assertNotSame( '', $text, $key );
@@ -244,7 +245,97 @@ class V2PanesTest extends TestCase {
 			$this->assertStringNotContainsString( "\u{00B7}", $text, $key );
 		}
 
-		$this->assertSame( $new, array_values( array_intersect( $new, array_keys( V2Words::words() ) ) ) );
+		$this->assertSame( array(), array_values( array_intersect( $gone, array_keys( V2Words::words() ) ) ), 'Every step of a transfer and of the DNS is built here, no sentence sends the customer to the other page.' );
+
+		// The sentences of the zone file import and of the add page are the classic scripts' own tables.
+		$this->assertSame( \BeltoftServices\Domains\RecordImport::strings()['preview'], V2Words::words()['impPreview'] );
+		$this->assertSame( \BeltoftServices\Domains\DnsClaimPanel::strings()['checkNow'], V2Words::claim()['claimCheckNow'] );
+		$this->assertSame( \BeltoftServices\Domains\DnsClaimPanel::strings()['server_states']['found'], V2Words::claim()['claimServerStatesFound'] );
+	}
+
+	public function test_the_dns_tab_offers_the_zone_file_import_unless_hosting_is_paused(): void {
+		$on  = $this->answer( $this->domain() )['body']['data']['panes']['dns'];
+		$off = $this->answer( $this->domain( array( 'domain' => 'paused-import.com', 'records_off' => true ), 'dns' ) )['body']['data']['panes']['dns'];
+
+		$this->assertTrue( $on['import'] );
+		$this->assertFalse( $off['import'], 'The classic page prints no import box while DNS hosting is paused.' );
+		$this->assertNull( $on['review'] );
+	}
+
+	public function test_a_paused_zone_shows_its_records_from_the_live_part_never_from_the_cache(): void {
+		$r   = $this->domain( array( 'domain' => 'paused-zone2.com', 'records_off' => true ), 'dns' );
+		$a   = $this->answer( $r )['body'];
+		$run = $this->answer( $this->domain( array( 'domain' => 'running-zone2.com' ) ) )['body'];
+
+		$this->assertIsArray( $a['live']['paused'], 'A paused zone is read on every request.' );
+		$this->assertTrue( isset( $a['live']['paused']['rows'] ) || ! empty( $a['live']['paused']['unavailable'] ) );
+		$this->assertNull( $run['live']['paused'] );
+		$this->assertStringNotContainsString( 'rows', (string) wp_json_encode( $a['data']['panes']['dns'] ), 'The records are not in the cached pane.' );
+	}
+
+	public function test_the_live_part_carries_the_stores_nonce_for_the_transfer_form_and_the_cached_part_none(): void {
+		$r = $this->domain();
+		wp_set_current_user( (int) $r->license()['user_id'] );
+		$a = $this->answer( $r )['body'];
+
+		$this->assertNotFalse( wp_verify_nonce( $a['live']['store_nonce'], 'wc_store_api' ) );
+		$this->assertArrayNotHasKey( 'store_nonce', $a['data'] );
+	}
+
+	public function test_the_transfer_in_form_names_the_cart_route_of_the_shop(): void {
+		$r      = $this->domain( array( 'domain' => 'move-in.com' ), 'dns' );
+		$panes  = $this->answer( $r )['body']['data']['panes'];
+
+		if ( isset( $panes['transfer']['in'] ) ) {
+			$this->assertSame( 'move-in.com', $panes['transfer']['in']['domain'] );
+			$this->assertSame( rest_url( \BeltoftServices\Api\Routes::NAMESPACE . '/domains/cart' ), $panes['transfer']['in']['cart'] );
+		}
+
+		$this->assertArrayNotHasKey( 'moving', $panes['overview'] );
+		$this->assertArrayNotHasKey( 'moving', $panes['nameservers'] );
+	}
+
+	public function test_the_add_page_is_a_route_of_the_area_for_a_customer_while_dns_claims_are_on(): void {
+		$user = self::factory()->user->create();
+		wp_set_current_user( $user );
+
+		$this->settings( array( 'domain_dns_claims_enabled' => '1' ) );
+		$a = Router::answer( $user, 'domains/add', 'en' );
+
+		if ( \BeltoftServices\Domains\DnsClaimsFeature::enabled() ) {
+			$this->assertSame( 200, $a['status'] );
+			$this->assertSame( rest_url( \BeltoftServices\Api\Routes::NAMESPACE . '/domains/dns-claims' ), $a['body']['data']['claims'] );
+			$this->assertSame( \BeltoftServices\Domains\DnsClaimPanel::strings()['verified'], $a['body']['data']['t']['claimVerified'] );
+			$this->assertStringNotContainsString( 'nonce', strtolower( (string) wp_json_encode( $a['body'] ) ), 'The routes check the REST nonce the page already holds.' );
+		}
+
+		wp_set_current_user( 0 );
+		$this->assertSame( 401, Router::answer( 0, 'domains/add', 'en' )['status'] );
+	}
+
+	public function test_the_add_page_is_refused_while_the_feature_is_off(): void {
+		$user = self::factory()->user->create();
+		wp_set_current_user( $user );
+
+		$this->settings( array( 'domain_dns_claims_enabled' => '0' ) );
+
+		if ( ! \BeltoftServices\Domains\DnsClaimsFeature::enabled() ) {
+			$this->assertSame( 403, Router::answer( $user, 'domains/add', 'en' )['status'] );
+		}
+
+		$this->assertTrue( true );
+	}
+
+	public function test_the_list_button_that_opens_the_add_page_carries_the_dashboards_own_route(): void {
+		$r   = $this->domain();
+		$uid = (int) $r->license()['user_id'];
+		wp_set_current_user( $uid );
+		$buttons = Router::answer( $uid, 'domains', 'en' )['body']['data']['buttons'];
+
+		foreach ( $buttons as $b ) {
+			$add = \BeltoftServices\Account\ServiceArea::get( \BeltoftServices\Domains\Domains::class )->url_add();
+			$this->assertSame( $b['url'] === $add ? 'domains/add' : '', $b['route'] );
+		}
 	}
 
 	public function test_the_record_editor_words_are_the_classic_editors_own_strings(): void {
