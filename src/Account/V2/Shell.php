@@ -430,6 +430,7 @@ final class Shell {
 			'retry'    => __( 'Try again', 'beltoft-services' ),
 			'classic'  => __( 'Open the current My Account', 'beltoft-services' ),
 			'logout'   => __( 'Log out', 'beltoft-services' ),
+			'menu'     => __( 'Menu', 'beltoft-services' ),
 			'other_tab' => __( 'Open this tab in the current My Account', 'beltoft-services' ),
 			'ok'       => __( 'OK', 'beltoft-services' ),
 		);
@@ -468,7 +469,9 @@ final class Shell {
 	<span class="bs-v2__who" id="bs-v2-who" hidden></span>
 </header>
 <div class="bs-v2__layout">
-	<nav class="bs-v2__rail" aria-label="<?php echo esc_attr( $title ); ?>">
+	<?php /* Below the breakpoint the menu is folded behind this button (the script keeps aria-expanded and the rail's data-open in step and fills in the area's name); on a wide screen the button is not shown. */ ?>
+	<button type="button" class="bs-v2__menu" id="bs-v2-menu" aria-expanded="false" aria-controls="bs-v2-rail"><span class="bs-v2__menu-word"><?php echo esc_html( $strings['menu'] ); ?></span><span class="bs-v2__menu-here" id="bs-v2-menu-here"></span></button>
+	<nav class="bs-v2__rail" id="bs-v2-rail" aria-label="<?php echo esc_attr( $title ); ?>">
 		<?php foreach ( Router::menu() as $item ) : ?>
 			<a href="<?php echo esc_url( $base . ( '' === $item['route'] ? '' : trailingslashit( $item['route'] ) ) ); ?>" data-v2 data-route="<?php echo esc_attr( $item['route'] ); ?>"<?php echo ! empty( $item['when'] ) ? ' data-when="' . esc_attr( (string) $item['when'] ) . '" hidden' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the expression. ?>><?php echo esc_html( $item['label'] ); ?></a>
 		<?php endforeach; ?>

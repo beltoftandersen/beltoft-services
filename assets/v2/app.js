@@ -24,6 +24,9 @@
 	var title = doc.getElementById( 'bs-v2-title' );
 	var main = doc.getElementById( 'bs-v2-main' );
 	var who = doc.getElementById( 'bs-v2-who' );
+	var menuButton = doc.getElementById( 'bs-v2-menu' );
+	var menuHere = doc.getElementById( 'bs-v2-menu-here' );
+	var rail = doc.getElementById( 'bs-v2-rail' );
 	var baseTitle = doc.title;
 	var state = { nonce: '', n: '', data: '', user: 0, usage: null, logout: '', holder: null };
 	var memory = {};
@@ -277,12 +280,65 @@
 
 	function markMenu( route ) {
 		var first = route.split( '/' )[ 0 ];
+		var here = '';
 		doc.querySelectorAll( '.bs-v2__rail a[data-v2]' ).forEach( function ( link ) {
 			var r = link.getAttribute( 'data-route' );
 			if ( ( '' === r && '' === first ) || ( '' !== r && r === first ) ) {
 				link.setAttribute( 'aria-current', 'page' );
+				// The name without the number a count part puts beside it.
+				here = link.firstChild ? link.firstChild.textContent : '';
 			} else {
 				link.removeAttribute( 'aria-current' );
+			}
+		} );
+		if ( menuHere ) {
+			menuHere.textContent = here;
+		}
+	}
+
+	// The folded menu: below the breakpoint the rail is a list behind one button (the style hides it until data-open). It closes when a
+	// link is chosen, on Escape (the focus goes back to the button) and on a click outside; opening puts the focus on the current entry.
+	function menuOpen( open, focus ) {
+		var target;
+		menuButton.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
+		if ( open ) {
+			rail.setAttribute( 'data-open', '' );
+			target = rail.querySelector( 'a[aria-current="page"]' ) || rail.querySelector( 'a:not([hidden])' );
+			if ( focus && target ) {
+				target.focus();
+			}
+		} else {
+			rail.removeAttribute( 'data-open' );
+		}
+	}
+
+	function foldMenu() {
+		if ( ! menuButton || ! rail ) {
+			return;
+		}
+		menuButton.addEventListener( 'click', function () {
+			menuOpen( 'true' !== menuButton.getAttribute( 'aria-expanded' ), true );
+		} );
+		rail.addEventListener( 'click', function ( event ) {
+			if ( event.target.closest && event.target.closest( 'a' ) ) {
+				menuOpen( false );
+			}
+		} );
+		doc.addEventListener( 'keydown', function ( event ) {
+			if ( 'Escape' === event.key && 'true' === menuButton.getAttribute( 'aria-expanded' ) ) {
+				menuOpen( false );
+				if ( rail.contains( doc.activeElement ) ) {
+					menuButton.focus();
+				}
+			}
+		} );
+		doc.addEventListener( 'click', function ( event ) {
+			if (
+				'true' === menuButton.getAttribute( 'aria-expanded' ) &&
+				! rail.contains( event.target ) &&
+				! menuButton.contains( event.target )
+			) {
+				menuOpen( false );
 			}
 		} );
 	}
@@ -555,7 +611,10 @@
 	// -- start ----------------------------------------------------------------------------------------------------
 
 	function start() {
-		var wait = ensure( currentRoute() );
+		var wait;
+		foldMenu();
+		markMenu( currentRoute() );
+		wait = ensure( currentRoute() );
 		if ( wait ) {
 			markMenu( currentRoute() );
 			wait.then( boot );
@@ -657,8 +716,6 @@
 				who.hidden = false;
 				clear( who );
 				who.appendChild( h( 'span', {}, [ boot.user.name ] ) );
-				who.appendChild( h( 'a', { href: boot.logout, 'data-logout': true }, [ strings.logout ] ) );
-				who.querySelector( '[data-logout]' ).addEventListener( 'click', storeClear );
 				// The rail's Log out has no address in the shared page (the link carries this customer's nonce): the boot answer gives it.
 				railLogout = doc.getElementById( 'bs-v2-rail-logout' );
 				if ( railLogout ) {

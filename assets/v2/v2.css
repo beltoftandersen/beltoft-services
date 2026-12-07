@@ -20,10 +20,9 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 .bs-v2__links a:hover, .bs-v2__links a:focus-visible { color: var(--v2-text); text-decoration: underline; }
 .bs-v2__brand { font-family: var(--v2-font-heading); font-size: var(--v2-text-size-title); font-weight: var(--v2-weight-strong); text-decoration: none; }
 .bs-v2__who { display: flex; align-items: center; gap: var(--v2-space-4); font-size: var(--v2-text-size-small); }
-.bs-v2__who a { text-decoration: none; color: var(--v2-text-muted); }
-.bs-v2__who a:hover, .bs-v2__who a:focus-visible { color: var(--v2-text); text-decoration: underline; }
 
 .bs-v2__layout { display: grid; grid-template-columns: var(--v2-menu-width) minmax(0, 1fr); gap: var(--v2-space-6) var(--v2-space-6); padding: var(--v2-space-6) var(--v2-edge) calc(var(--v2-space-6) * 2); }
+.bs-v2__menu { display: none; }
 .bs-v2__rail { display: flex; flex-direction: column; gap: var(--v2-space-1); align-self: start; position: sticky; top: calc(var(--v2-topbar-height) + var(--v2-space-5)); }
 .bs-v2__rail a { display: block; padding: var(--v2-space-2) var(--v2-space-3); border-radius: var(--v2-radius); font-weight: var(--v2-weight-medium); text-decoration: none; color: var(--v2-text-muted); transition: background var(--v2-fast) var(--v2-ease), color var(--v2-fast) var(--v2-ease); }
 .bs-v2__rail a[hidden] { display: none; }
@@ -39,8 +38,18 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 
 @media (max-width: 900px) {
 	.bs-v2__layout { grid-template-columns: minmax(0, 1fr); gap: var(--v2-space-4); padding-top: var(--v2-space-4); }
-	.bs-v2__rail { position: static; flex-direction: row; flex-wrap: wrap; gap: var(--v2-space-1) var(--v2-space-2); }
-	.bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: 0; border-top: 0; padding-top: var(--v2-space-2); }
+	/* The menu is one button; the list opens under it (app.js keeps aria-expanded and the rail's data-open in step). */
+	.bs-v2__menu { display: flex; align-items: center; gap: var(--v2-space-3); width: 100%; min-height: var(--v2-button-height); padding: 0 var(--v2-space-4); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); color: var(--v2-text); font: var(--v2-weight-medium) var(--v2-text-size-body) var(--v2-font-text); text-align: left; cursor: pointer; }
+	.bs-v2__menu:hover, .bs-v2__menu:focus-visible { background: var(--v2-box-bg-hover); }
+	.bs-v2__menu-word { color: var(--v2-text-muted); }
+	.bs-v2__menu-here { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--v2-accent); }
+	.bs-v2__menu::after { content: ""; flex: none; width: var(--v2-space-2); height: var(--v2-space-2); margin-bottom: var(--v2-space-1); border: solid currentcolor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--v2-fast) var(--v2-ease); }
+	.bs-v2__menu[aria-expanded="true"]::after { margin-bottom: calc(var(--v2-space-1) * -1); transform: rotate(225deg); }
+	.bs-v2__rail { position: static; padding: var(--v2-space-2); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
+	.bs-v2__rail:not([data-open]) { display: none; }
+	.bs-v2__rail a:hover, .bs-v2__rail a:focus-visible { background: var(--v2-box-bg-hover); }
+	.bs-v2__rail a[aria-current="page"] { background: var(--v2-selected-bg); }
+	.bs-v2 .bs-v2__rail a.bs-v2__rail-other { margin-top: var(--v2-space-2); padding-top: var(--v2-space-3); }
 }
 
 @media (max-width: 600px) {

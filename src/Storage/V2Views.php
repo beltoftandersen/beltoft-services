@@ -50,6 +50,17 @@ final class V2Views implements View {
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 30 );
 		add_filter( 'beltoft_services_v2_long_cached', array( __CLASS__, 'long_cached' ), 30 );
 		add_filter( 'beltoft_services_v2_menu_flags', array( __CLASS__, 'menu_flags' ), 10, 2 );
+		add_filter( 'beltoft_services_v2_service_routes', array( __CLASS__, 'service_routes' ), 30 );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_service_routes: the classic address part of the area's tab and the dashboard's route for it.
+	 *
+	 * @param mixed $routes Routes so far.
+	 * @return array<string, string>
+	 */
+	public static function service_routes( $routes ): array {
+		return ( is_array( $routes ) ? $routes : array() ) + array( self::area()->slug() => self::SEGMENT );
 	}
 
 	/**
@@ -140,7 +151,7 @@ final class V2Views implements View {
 
 	/** @inheritDoc */
 	public function menu(): array {
-		return array( array( 'label' => self::area()->label(), 'route' => self::SEGMENT, 'order' => 80, 'when' => self::FLAG ) );
+		return array( array( 'label' => self::area()->label(), 'route' => self::SEGMENT, 'order' => 90, 'when' => self::FLAG ) );
 	}
 
 	/**

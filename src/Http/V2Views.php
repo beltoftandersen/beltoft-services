@@ -46,7 +46,7 @@ final class V2Views extends AreaView {
 
 	/** @inheritDoc */
 	protected function order(): int {
-		return 90;
+		return 110;
 	}
 
 	/** @inheritDoc */

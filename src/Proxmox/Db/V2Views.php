@@ -131,7 +131,7 @@ final class V2Views implements View {
 
 	/** @inheritDoc */
 	public function menu(): array {
-		return array( array( 'label' => self::area()->label(), 'route' => 'databases', 'order' => 30 ) );
+		return array( array( 'label' => self::area()->label(), 'route' => 'databases', 'order' => 40 ) );
 	}
 
 	/**

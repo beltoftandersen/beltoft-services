@@ -125,13 +125,23 @@
 				)
 			);
 		} );
-		// On a phone the tabs are one line that scrolls: the current tab is brought into view once the bar is on the page.
+		// On a phone the tabs are one line that scrolls: the current tab is brought to the middle once the bar is on the page, and the side
+		// that has more tabs behind it fades out (data-edge says which; the style draws it), so no half tab stands at an edge.
+		function edges() {
+			var room = list.scrollWidth - list.clientWidth;
+			list.setAttribute( 'data-edge', room <= 1 ? 'none' : list.scrollLeft <= 1 ? 'start' : list.scrollLeft >= room - 1 ? 'end' : 'middle' );
+		}
 		window.requestAnimationFrame( function () {
 			var on = list.querySelector( '[aria-current]' );
+			var box = list.getBoundingClientRect();
+			var at;
 			if ( on && list.scrollWidth > list.clientWidth ) {
-				list.scrollLeft = Math.max( 0, on.offsetLeft - list.clientWidth / 3 );
+				at = on.getBoundingClientRect();
+				list.scrollLeft = Math.max( 0, list.scrollLeft + at.left - box.left - ( box.width - at.width ) / 2 );
 			}
+			edges();
 		} );
+		list.addEventListener( 'scroll', edges );
 		list.addEventListener( 'click', function ( event ) {
 			var link = event.target.closest ? event.target.closest( 'a[data-tab]' ) : null;
 			if ( ! link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button ) {
@@ -502,6 +512,17 @@
 			note ? h( 'p', { class: 'v2-muted v2-section__note' }, [ note ] ) : null,
 			body
 		] );
+	}
+
+	/* A few plain lines one under the other, as the classic address block prints them (no bullets). */
+	function lines( rows ) {
+		return h(
+			'address',
+			{ class: 'v2-lines' },
+			( rows || [] ).map( function ( row ) {
+				return h( 'span', {}, [ row ] );
+			} )
+		);
 	}
 
 	/* A group inside a card: a small heading with the group's own fields or actions under it. */
@@ -1062,6 +1083,7 @@
 		checklist: checklist,
 		records: records,
 		group: group,
+		lines: lines,
 		choices: choices,
 		modal: modal,
 		toast: toast,

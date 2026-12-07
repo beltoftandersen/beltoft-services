@@ -135,6 +135,12 @@ abstract class AreaView implements View {
 			$this->priority()
 		);
 
+		add_filter(
+			'beltoft_services_v2_service_routes',
+			static fn( $routes ) => ( is_array( $routes ) ? $routes : array() ) + array( $self->area()->slug() => $self->segment() ),
+			$this->priority()
+		);
+
 		if ( '' !== $this->overview_key() ) {
 			add_filter( 'beltoft_services_v2_overview_blocks', array( $this, 'overview_blocks' ), 25, 3 );
 			add_filter( 'beltoft_services_v2_overview_live', array( $this, 'overview_live' ), 25, 2 );

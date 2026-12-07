@@ -108,4 +108,51 @@ class ShellExtrasTest extends TestCase {
 			$this->assertStringContainsString( "\t--v2-$token: ", $sheet, $token );
 		}
 	}
+
+	public function test_the_menu_has_the_classic_order_and_every_entry_its_own_place(): void {
+		$menu   = \BeltoftServices\Account\V2\Router::menu();
+		$orders = array_column( $menu, 'order' );
+
+		$this->assertSame( array_values( array_unique( $orders ) ), $orders, 'No two entries share an order: the places do not depend on the sort being stable.' );
+
+		// The classic My Account's order (Tabs, Storage after Licences, Dedicated after Storage, Billing near the end); Support and Account details close the v2 menu.
+		$expected = array( '', 'servers', 'databases', 'domains', 'email', 'ssl', 'licences', 'storage', 'dedicated', 'apps', 'billing', 'support', 'account' );
+		$routes   = array_values( array_intersect( array_column( $menu, 'route' ), $expected ) );
+
+		$this->assertSame( $expected, $routes );
+	}
+
+	public function test_the_menu_between_the_other_plugins_leaves_room_for_web_hosting_at_30_and_odoowoo_after_apps(): void {
+		$by = array_column( \BeltoftServices\Account\V2\Router::menu(), 'order', 'route' );
+
+		$this->assertGreaterThan( $by['servers'], 30 );
+		$this->assertLessThan( $by['databases'], 30, 'Web hosting (the hosting plugin, order 30) comes between Servers and Databases.' );
+		$this->assertGreaterThan( $by['apps'], 120, 'OdooWoo (the portal plugin, order 120) directly after Apps.' );
+		$this->assertLessThan( $by['billing'], 120 );
+	}
+
+	public function test_every_area_that_is_a_view_names_its_classic_tab_for_the_menu_numbers_and_the_activity_links(): void {
+		$routes = \BeltoftServices\Account\V2\BootExtras::routes();
+
+		foreach ( array( 'ssl' => 'ssl', 'licences' => 'licences', 'apps' => 'apps', 'storage' => 'storage', 'dedicated' => 'dedicated' ) as $key => $segment ) {
+			$area = \BeltoftServices\Account\ServiceArea::find( $key );
+
+			$this->assertNotNull( $area, $key );
+			$this->assertSame( $segment, $routes[ $area->slug() ] ?? null, $key );
+		}
+	}
+
+	public function test_the_menu_is_one_button_on_a_phone_that_names_the_list_it_opens_and_is_closed(): void {
+		$html = Shell::html( 'en' );
+
+		$this->assertMatchesRegularExpression( '#<button type="button" class="bs-v2__menu" id="bs-v2-menu" aria-expanded="false" aria-controls="bs-v2-rail"><span class="bs-v2__menu-word">Menu</span><span class="bs-v2__menu-here" id="bs-v2-menu-here"></span></button>#', $html );
+		$this->assertStringContainsString( '<nav class="bs-v2__rail" id="bs-v2-rail"', $html );
+	}
+
+	public function test_log_out_stands_once_in_the_menu_and_not_in_the_bar(): void {
+		$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app.js' );
+
+		$this->assertStringNotContainsString( "'data-logout': true", $js, 'The bar holds the name only; the menu holds Log out, as the classic menu does.' );
+		$this->assertSame( 1, substr_count( Shell::html( 'en' ), 'data-logout' ) );
+	}
 }

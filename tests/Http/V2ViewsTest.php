@@ -286,6 +286,6 @@ final class V2ViewsTest extends TestCase {
 	}
 
 	public function test_the_menu_entry_comes_after_the_licences(): void {
-		$this->assertSame( array( 'label' => 'Apps', 'route' => 'apps', 'order' => 90 ), ( new V2Views() )->menu()[0] );
+		$this->assertSame( array( 'label' => 'Apps', 'route' => 'apps', 'order' => 110 ), ( new V2Views() )->menu()[0] );
 	}
 }

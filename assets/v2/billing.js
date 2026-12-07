@@ -156,19 +156,9 @@
 	function buttons( ctx, t, list, ask ) {
 		return h(
 			'span',
-			{ class: 'v2-cell-actions' },
+			{ class: 'v2-row-actions' },
 			( list || [] ).map( function ( action ) {
 				return actionButton( ctx, t, action, ask );
-			} )
-		);
-	}
-
-	function lines( rows ) {
-		return h(
-			'ul',
-			{ class: 'v2-list' },
-			( rows || [] ).map( function ( line ) {
-				return h( 'li', {}, [ line ] );
 			} )
 		);
 	}
@@ -176,10 +166,10 @@
 	/* The two address blocks of an order or a subscription. */
 	function addresses( d ) {
 		var t = d.t;
-		var out = [ ui.section( t.bBilling, lines( d.address.billing ) ) ];
+		var out = [ ui.section( t.bBilling, ui.lines( d.address.billing ) ) ];
 
 		if ( d.address.shipping ) {
-			out.push( ui.section( t.bShipping, lines( d.address.shipping ) ) );
+			out.push( ui.section( t.bShipping, ui.lines( d.address.shipping ) ) );
 		}
 
 		return out;
@@ -434,7 +424,7 @@
 			);
 		}
 
-		return h( 'p', { class: 'v2-cell-actions' }, kids );
+		return h( 'p', { class: 'v2-row-actions' }, kids );
 	}
 
 	panes.orders = function ( d, live, ctx ) {
@@ -514,7 +504,7 @@
 				return null;
 			}
 
-			return h( 'span', { class: 'v2-cell-actions' }, [
+			return h( 'span', { class: 'v2-row-actions' }, [
 				item.switch ? ui.button( { label: item.switch_text, tone: 'secondary', small: true, href: item.switch } ) : null,
 				item.remove
 					? ui.dangerButton( {

@@ -178,7 +178,7 @@ final class Views implements View {
 
 	/** @inheritDoc */
 	public function menu(): array {
-		return array( array( 'label' => __( 'Billing', 'beltoft-services' ), 'route' => self::SEGMENT, 'order' => 90 ) );
+		return array( array( 'label' => __( 'Billing', 'beltoft-services' ), 'route' => self::SEGMENT, 'order' => 130 ) );
 	}
 
 	/**

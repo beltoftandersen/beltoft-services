@@ -84,7 +84,7 @@
 									kids.push( h( 'span', { class: 'v2-muted' }, [ t.bInUse ] ) );
 								}
 
-								return h( 'span', { class: 'v2-cell-actions' }, kids );
+								return h( 'span', { class: 'v2-row-actions' }, kids );
 							}
 						}
 					],
@@ -253,13 +253,7 @@
 				ui.section(
 					card.title,
 					card.lines.length
-						? h(
-								'ul',
-								{ class: 'v2-list' },
-								card.lines.map( function ( line ) {
-									return h( 'li', {}, [ line ] );
-								} )
-						  )
+						? ui.lines( card.lines )
 						: h( 'p', { class: 'v2-muted' }, [ t.bNoAddress ] ),
 					null,
 					[ open ]
