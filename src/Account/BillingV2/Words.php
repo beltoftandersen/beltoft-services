@@ -49,6 +49,7 @@ final class Words {
 			'bNextPayment'     => _x( 'Next payment', 'table heading', 'woocommerce-subscriptions' ),
 			'bNoSubs'          => __( 'You have no active subscriptions.', 'woocommerce-subscriptions' ),
 			'bNoOrders'        => __( 'No order has been made yet.', 'woocommerce' ),
+			'bUnread'          => __( 'We could not read the answer. The page now shows the current state.', 'beltoft-services' ),
 			'bPrevious'        => __( 'Previous', 'woocommerce' ),
 			'bNext'            => __( 'Next', 'woocommerce' ),
 			'bEnded'           => __( 'Ended subscriptions (%d)', 'beltoft-services' ),

@@ -87,9 +87,14 @@
 		return !! answer.url && ! answer.text && pageOf( answer.url ) !== pageOf( from );
 	}
 
-	/* The outcome of a link followed in place (cancel, reactivate, delete a card, make default): 'refused' on an error notice, else 'done'. */
+	/* The outcome of a link followed in place (cancel, reactivate, delete a card, make default): 'refused' on an error notice or a failed
+	 * request, 'done' when the page printed a notice, else 'unread': no sentence was found, so nothing is claimed. */
 	function outcome( answer ) {
-		return answer && ( answer.error || ! answer.ok ) ? 'refused' : 'done';
+		if ( ! answer || answer.error || ! answer.ok ) {
+			return 'refused';
+		}
+
+		return answer.text ? 'done' : 'unread';
 	}
 
 	/* Was an address form saved? The classic handler sends the customer on to the list of addresses; a refusal or an expired form stays on the

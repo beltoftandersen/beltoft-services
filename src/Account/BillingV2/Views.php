@@ -51,8 +51,34 @@ final class Views implements View {
 			},
 			10
 		);
+		// The address pane holds the values of the form: it is built again after any change of an address (the classic form, an admin).
+		add_action( 'woocommerce_customer_save_address', array( __CLASS__, 'address_changed' ), 10, 1 );
+		add_action( 'updated_user_meta', array( __CLASS__, 'meta_changed' ), 10, 3 );
+		add_action( 'added_user_meta', array( __CLASS__, 'meta_changed' ), 10, 3 );
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 65 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 35 );
+	}
+
+	/**
+	 * An address was saved: the customer's address pane is built again.
+	 *
+	 * @param mixed $user_id Customer.
+	 */
+	public static function address_changed( $user_id ): void {
+		\BeltoftServices\Account\V2\Cache::bump( (int) $user_id );
+	}
+
+	/**
+	 * A billing or shipping field of a customer changed.
+	 *
+	 * @param mixed $meta_id  Meta id.
+	 * @param mixed $user_id  Customer.
+	 * @param mixed $meta_key Key.
+	 */
+	public static function meta_changed( $meta_id, $user_id, $meta_key ): void {
+		if ( is_string( $meta_key ) && ( 0 === strpos( $meta_key, 'billing_' ) || 0 === strpos( $meta_key, 'shipping_' ) ) ) {
+			\BeltoftServices\Account\V2\Cache::bump( (int) $user_id );
+		}
 	}
 
 	/**

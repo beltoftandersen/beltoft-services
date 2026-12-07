@@ -18,14 +18,17 @@
 
 	// -- a classic request, followed ----------------------------------------------------------------------------
 
-	/* The notices a classic page printed, as { kind, text, id }: an error list item (with the field it names) or a message. */
+	/* The notices a classic page printed, as { kind, text, id }: an error list item (with the field it names) or a message. Only the
+	 * notice area of the page counts (.woocommerce-notices-wrapper): a page may carry a standing notice of its own elsewhere (the "confirm
+	 * your email" line), and that is not the answer to the request. */
 	function notices( doc ) {
 		var out = [];
+		var area = '.woocommerce-notices-wrapper ';
 
-		doc.querySelectorAll( '.woocommerce-error li' ).forEach( function ( node ) {
+		doc.querySelectorAll( area + '.woocommerce-error li' ).forEach( function ( node ) {
 			out.push( { kind: 'error', text: node.textContent.replace( /\s+/g, ' ' ).trim(), id: node.getAttribute( 'data-id' ) || '' } );
 		} );
-		doc.querySelectorAll( '.woocommerce-message, .woocommerce-info' ).forEach( function ( node ) {
+		doc.querySelectorAll( area + '.woocommerce-message, ' + area + '.woocommerce-info' ).forEach( function ( node ) {
 			out.push( { kind: 'ok', text: node.textContent.replace( /\s+/g, ' ' ).trim(), id: '' } );
 		} );
 
@@ -64,12 +67,15 @@
 
 		return send( url ).then(
 			function ( answer ) {
-				if ( 'refused' === logic.outcome( answer ) ) {
+				var end = logic.outcome( answer );
+
+				if ( 'refused' === end ) {
 					toast.fail( answer.text || t.refused );
-				} else if ( answer.text ) {
+				} else if ( 'done' === end ) {
 					toast.done( answer.text );
 				} else {
-					toast.done( t.done );
+					// No notice was found in the reply: nothing is claimed; the page is read again and shows what the shop holds.
+					toast.update( t.bUnread, 'info' );
 				}
 				ctx.reload().catch( function () {} );
 			},

@@ -109,7 +109,7 @@
 		var box;
 
 		if ( 'checkbox' === f.kind ) {
-			box = ui.check( { label: label, checked: !! values[ f.key ] } );
+			box = ui.check( { name: f.key, label: label, checked: !! values[ f.key ] } );
 
 			return {
 				key: f.key,
@@ -121,6 +121,7 @@
 			};
 		}
 		box = ui.field( {
+			name: f.key,
 			kind: kind,
 			label: label,
 			value: values[ f.key ],
@@ -210,8 +211,10 @@
 						var named = logic.fieldOfError( answer.errors, Object.keys( fields ) );
 
 						if ( logic.saved( answer, live.posts[ card.type ] ) ) {
-							toast.done( answer.text || t.bAddressSaved );
+							// The dialog holds the busy toast and leaves with it: the result is a toast of the page.
+							toast.close();
 							close();
+							ui.toast( answer.text || t.bAddressSaved, 'ok', t.ok );
 							ctx.reload().catch( function () {} );
 
 							return;
@@ -328,8 +331,13 @@
 
 							return;
 						}
-						toast.done( answer.text || t.done );
+						toast.close();
 						close();
+						if ( 'done' === logic.outcome( answer ) ) {
+							ui.toast( answer.text, 'ok', t.ok );
+						} else {
+							ui.toast( t.bUnread, 'info', t.ok );
+						}
 						ctx.reload().catch( function () {} );
 					},
 					function () {
