@@ -101,6 +101,7 @@ final class V2Pane {
 			$dns = array(
 				'app'       => (string) $box['app'],
 				'name'      => (string) $box['name'],
+				'label'     => self::dns_label( (string) $box['name'] ),
 				'ip'        => (string) $box['ip'],
 				'www'       => (string) $box['www'],
 				'www_label' => (string) $box['www_label'],
@@ -269,5 +270,21 @@ final class V2Pane {
 		);
 
 		return $panes;
+	}
+
+	/**
+	 * The name of the record as the DNS panel of a provider asks for it: "@" for a domain itself, the part before the domain for
+	 * a name under it ("shop" for shop.example.org). A name whose domain is not known is given whole.
+	 *
+	 * @param string $name Host name of the app.
+	 */
+	private static function dns_label( string $name ): string {
+		$reg = \BeltoftServices\Domains\PublicSuffix::registrable( $name );
+
+		if ( null === $reg ) {
+			return $name;
+		}
+
+		return $reg === $name ? '@' : ( str_ends_with( $name, '.' . $reg ) ? substr( $name, 0, -strlen( $reg ) - 1 ) : $name );
 	}
 }

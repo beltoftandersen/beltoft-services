@@ -232,12 +232,12 @@
 		var check = null;
 
 		if ( b.ip ) {
-			// The name a DNS panel asks for: "@" is the domain itself, the label ("www") the name under it.
+			// The name a DNS panel asks for, from the server: "@" for a domain itself, the part before the domain for a name under it.
 			rows.push( {
 				tag: 'A',
 				text: fill( s.dnsPurpose, b.name ),
 				fields: [
-					{ label: s.name, value: '@' },
+					{ label: s.name, value: b.label },
 					{ label: s.value, value: b.ip }
 				]
 			} );
