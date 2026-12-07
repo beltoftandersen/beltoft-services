@@ -146,6 +146,13 @@
 	}
 
 	/* The notes the shop left (the classic "updates" list). */
+	/* Adds a node to a parent; a part that has nothing to show is null. */
+	function put( parent, node ) {
+		if ( node ) {
+			parent.appendChild( node );
+		}
+	}
+
 	function updates( title, notes ) {
 		if ( ! notes.length ) {
 			return null;
@@ -342,7 +349,7 @@
 		}
 
 		if ( live.usage ) {
-			wrap.appendChild( usageBlock( ctx, d, live.usage ) );
+			put( wrap, usageBlock( ctx, d, live.usage ) );
 		}
 		if ( ! rows.length && ! ended.length ) {
 			if ( ! d.pane.payg ) {
@@ -361,6 +368,35 @@
 		return wrap;
 	};
 
+	/* Newer / older pages of the order list: the next hundred orders are the route billing/orders/p<n>. */
+	function pager( ctx, t, pane ) {
+		var kids = [];
+
+		if ( ! pane.pages || pane.pages < 2 ) {
+			return null;
+		}
+		if ( pane.page > 1 ) {
+			kids.push(
+				h(
+					'a',
+					{ class: 'v2-btn is-secondary is-small', href: ctx.routeUrl( logic.orderPage( pane.page - 1 ) ), 'data-v2': true },
+					[ t.bPrevious ]
+				)
+			);
+		}
+		if ( pane.page < pane.pages ) {
+			kids.push(
+				h(
+					'a',
+					{ class: 'v2-btn is-secondary is-small', href: ctx.routeUrl( logic.orderPage( pane.page + 1 ) ), 'data-v2': true },
+					[ t.bNext ]
+				)
+			);
+		}
+
+		return h( 'p', { class: 'v2-cell-actions' }, kids );
+	}
+
 	panes.orders = function ( d, live, ctx ) {
 		var t = d.t;
 		var wrap = h( 'div' );
@@ -370,23 +406,8 @@
 
 			return wrap;
 		}
-		wrap.appendChild( orderTable( ctx, t, d.pane.rows, live.actions, t.bOrderCancelAsk ) );
-		if ( d.pane.more ) {
-			wrap.appendChild(
-				h( 'p', { class: 'v2-muted' }, [
-					t.bMoreOrders + ' ',
-					h(
-						'a',
-						{
-							href: d.tabs.filter( function ( x ) {
-								return 'orders' === x.slug;
-							} )[ 0 ].classic
-						},
-						[ t.bOpenClassic ]
-					)
-				] )
-			);
-		}
+		put( wrap, orderTable( ctx, t, d.pane.rows, live.actions, t.bOrderCancelAsk ) );
+		put( wrap, pager( ctx, t, d.pane ) );
 
 		return wrap;
 	};
@@ -490,11 +511,11 @@
 		if ( d.payg ) {
 			wrap.appendChild( ui.notice( 'info', t.bPaygNote ) );
 			if ( live.usage ) {
-				wrap.appendChild( usageBlock( ctx, d, live.usage ) );
+				put( wrap, usageBlock( ctx, d, live.usage ) );
 			}
 		}
 		wrap.appendChild( ui.section( null, subDetails( ctx, d, live ) ) );
-		wrap.appendChild( updates( t.bSubUpdates, d.notes ) );
+		put( wrap, updates( t.bSubUpdates, d.notes ) );
 		if ( d.lines.length ) {
 			wrap.appendChild( ui.section( t.bSubTotals, itemTable( d, itemExtras( ctx, t, live ) ) ) );
 		}
@@ -566,7 +587,7 @@
 				)
 			);
 		}
-		wrap.appendChild( updates( t.bOrderUpdates, d.notes ) );
+		put( wrap, updates( t.bOrderUpdates, d.notes ) );
 		if ( d.subs.length ) {
 			wrap.appendChild(
 				ui.section(

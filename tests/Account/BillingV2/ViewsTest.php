@@ -72,6 +72,33 @@ final class ViewsTest extends UsageTestCase {
 		return Router::answer( $user ?? $this->user, $route, 'en' );
 	}
 
+	public function test_the_order_list_pages_and_a_link_of_the_shop_is_a_plain_address(): void {
+		$view = new Views();
+
+		$this->assertSame( array( 'name' => 'billing', 'arg' => 'orders:2' ), $view->route( array( 'billing', 'orders', 'p2' ) ) );
+		$this->assertNull( $view->route( array( 'billing', 'orders', 'p1' ) ) );
+		$this->assertNull( $view->route( array( 'billing', 'subscriptions', 'p2' ) ) );
+		$this->assertSame( 'https://x.test/?a=1&order=2', Subs::url( 'https://x.test/?a=1&amp;order=2' ) );
+
+		$order = $this->order( $this->user, 'pending' );
+		$live  = $this->answer( 'billing/orders/' . $order->get_id() )['body']['live'];
+
+		foreach ( $live['actions'] as $action ) {
+			$this->assertStringNotContainsString( '&amp;', $action['url'], $action['key'] );
+		}
+
+		$page = $this->answer( 'billing/orders/p2' )['body']['data']['pane'];
+		$this->assertSame( 2, $page['page'] );
+		$this->assertSame( array(), $page['rows'] );
+	}
+
+	public function test_a_customer_with_a_subscription_has_the_subscriptions_tab(): void {
+		$this->sub( $this->user, 'Plan A' );
+		$slugs = array_column( $this->answer( 'billing' )['body']['data']['tabs'], 'slug' );
+
+		$this->assertSame( 'subscriptions', $slugs[0] );
+	}
+
 	public function test_the_routes_are_the_areas_and_nothing_else(): void {
 		$view = new Views();
 

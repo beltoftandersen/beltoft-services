@@ -72,8 +72,8 @@ final class Methods {
 					'method'  => self::column( 'method', $method ),
 					'expires' => self::column( 'expires', $method ),
 					'default' => ! empty( $method['is_default'] ),
-					'make'    => (string) ( $actions['default']['url'] ?? '' ),
-					'delete'  => null === $needed ? (string) ( $actions['delete']['url'] ?? '' ) : '',
+					'make'    => Subs::url( (string) ( $actions['default']['url'] ?? '' ) ),
+					'delete'  => null === $needed ? Subs::url( (string) ( $actions['delete']['url'] ?? '' ) ) : '',
 					'needed'  => null === $needed ? '' : $needed,
 				);
 			}

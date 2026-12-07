@@ -370,6 +370,7 @@ same( [ account.switchValue( true ), account.switchValue( false ) ], [ '0', '1' 
 same( [ account.supportOffer( { tickets: 'https://x/t' } ), account.supportOffer( { tickets: '' } ), account.supportOffer( null ) ], [ { tickets: true }, { tickets: false }, { tickets: false } ], 'the ticket button is offered only with an address' );
 
 // -- billing (bill-logic.js) -----------------------------------------------------------------------------------
+same( [ bill.orderPage( 1 ), bill.orderPage( 3 ), bill.parts( 'billing/orders/p2' ) ], [ 'billing/orders', 'billing/orders/p3', { tab: 'orders', id: '', kind: 'tab' } ], 'the pages of the order list' );
 same( [ bill.parts( 'billing' ), bill.parts( 'billing/orders' ), bill.parts( 'billing/subscriptions/12' ), bill.parts( 'billing/orders/7' ) ],
 	[ { tab: '', id: '', kind: 'tab' }, { tab: 'orders', id: '', kind: 'tab' }, { tab: 'subscriptions', id: '12', kind: 'subscription' }, { tab: 'orders', id: '7', kind: 'order' } ], 'what a billing address names' );
 same( [ bill.rowTitle( { name: 'Server', number: '5' }, 'Order #%s' ), bill.rowTitle( { number: '5' }, 'Order #%s' ), bill.rowTitle( null, 'x' ) ], [ 'Server', 'Order #5', '' ], 'the title a list row stands for' );

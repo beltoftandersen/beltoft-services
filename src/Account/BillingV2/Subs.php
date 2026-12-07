@@ -269,6 +269,15 @@ final class Subs {
 	}
 
 	/**
+	 * A link as a plain address: WooCommerce hands out some links escaped for HTML (&amp;), which a request must not carry.
+	 *
+	 * @param string $url Link.
+	 */
+	public static function url( string $url ): string {
+		return html_entity_decode( $url, ENT_QUOTES, 'UTF-8' );
+	}
+
+	/**
 	 * The classic way an action is carried out: a link of the status handler (a nonce in a plain request) is followed in place; anything else
 	 * (the cart, the checkout, the payment method form) is a page of its own.
 	 *
@@ -297,8 +306,8 @@ final class Subs {
 			$actions[] = array(
 				'key'   => sanitize_key( (string) $key ),
 				'label' => Text::plain_text( (string) ( $action['name'] ?? '' ) ),
-				'url'   => (string) $action['url'],
-				'mode'  => self::mode( (string) $action['url'] ),
+				'url'   => self::url( (string) $action['url'] ),
+				'mode'  => self::mode( self::url( (string) $action['url'] ) ),
 			);
 		}
 
@@ -348,11 +357,11 @@ final class Subs {
 			$entry = array( 'remove' => '', 'switch' => '', 'switch_text' => '' );
 
 			if ( $remove && wcs_can_item_be_removed( $item, $sub ) ) {
-				$entry['remove'] = (string) \WCS_Remove_Item::get_remove_url( $sub->get_id(), $item_id );
+				$entry['remove'] = self::url( (string) \WCS_Remove_Item::get_remove_url( $sub->get_id(), $item_id ) );
 			}
 
 			if ( class_exists( '\WC_Subscriptions_Switcher' ) && 'shop_subscription' === $sub->get_type() && \WC_Subscriptions_Switcher::can_item_be_switched_by_user( $item, $sub ) ) {
-				$entry['switch']      = (string) \WC_Subscriptions_Switcher::get_switch_url( $item_id, $item, $sub );
+				$entry['switch']      = self::url( (string) \WC_Subscriptions_Switcher::get_switch_url( $item_id, $item, $sub ) );
 				$entry['switch_text'] = Text::plain_text( (string) apply_filters( 'woocommerce_subscriptions_switch_link_text', get_option( \WC_Subscriptions_Admin::$option_prefix . '_switch_button_text', __( 'Switch', 'woocommerce-subscriptions' ) ), $item_id, $item, $sub ) ); // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch,WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce Subscriptions' own text and hook.
 			}
 

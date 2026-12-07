@@ -22,7 +22,7 @@ defined( 'ABSPATH' ) || exit;
 final class Orders {
 
 	/**
-	 * Orders in the list; older ones stay on the classic page.
+	 * Orders on one page of the list; the next page is the route billing/orders/p<n>.
 	 */
 	public const LIMIT = 100;
 
@@ -88,9 +88,9 @@ final class Orders {
 	 * @param int $user_id Customer.
 	 * @return array<string, mixed>
 	 */
-	public static function listing( int $user_id ): array {
+	public static function listing( int $user_id, int $page = 1 ): array {
 		// phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce's own filter of the My Account orders query.
-		$query = apply_filters( 'woocommerce_my_account_my_orders_query', array( 'customer' => $user_id, 'page' => 1, 'paginate' => true, 'limit' => self::LIMIT ) );
+		$query = apply_filters( 'woocommerce_my_account_my_orders_query', array( 'customer' => $user_id, 'page' => max( 1, $page ), 'paginate' => true, 'limit' => self::LIMIT ) );
 		$found = wc_get_orders( is_array( $query ) ? $query + array( 'customer' => $user_id ) : array( 'customer' => $user_id ) );
 		$rows  = array();
 
@@ -101,9 +101,12 @@ final class Orders {
 			}
 		}
 
+		$pages = is_object( $found ) && isset( $found->max_num_pages ) ? max( 1, (int) $found->max_num_pages ) : 1;
+
 		return array(
-			'rows' => array_slice( $rows, 0, self::LIMIT ),
-			'more' => is_object( $found ) && isset( $found->total ) && (int) $found->total > self::LIMIT,
+			'rows'  => array_slice( $rows, 0, self::LIMIT ),
+			'page'  => max( 1, $page ),
+			'pages' => $pages,
 		);
 	}
 
@@ -124,7 +127,7 @@ final class Orders {
 			$out[] = array(
 				'key'   => sanitize_key( (string) $key ),
 				'label' => Text::plain_text( (string) ( $action['name'] ?? '' ) ),
-				'url'   => (string) $action['url'],
+				'url'   => Subs::url( (string) $action['url'] ),
 				// A cancel link of the shop is followed in place (it carries a nonce); everything else is a page or a download.
 				'mode'  => 'cancel' === $key ? 'get' : 'open',
 				'kind'  => false !== strpos( (string) $action['url'], 'admin-post.php' ) ? 'invoice' : 'action',
@@ -180,7 +183,7 @@ final class Orders {
 		foreach ( $order->get_downloadable_items() as $download ) {
 			$out[] = array(
 				'name' => Text::plain_text( (string) ( $download['download_name'] ?? $download['product_name'] ?? '' ) ),
-				'url'  => (string) ( $download['download_url'] ?? '' ),
+				'url'  => Subs::url( (string) ( $download['download_url'] ?? '' ) ),
 			);
 		}
 

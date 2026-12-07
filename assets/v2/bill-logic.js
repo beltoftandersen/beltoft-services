@@ -6,9 +6,18 @@
 ( function ( root ) {
 	'use strict';
 
+	/* The route of a page of the order list: the first is the tab, the others billing/orders/p<n>. */
+	function orderPage( n ) {
+		return n > 1 ? 'billing/orders/p' + n : 'billing/orders';
+	}
+
 	/* billing, billing/<tab>, billing/subscriptions/<id>, billing/orders/<id>: what an address names. */
 	function parts( route ) {
 		var p = String( route || '' ).split( '/' );
+
+		if ( 3 === p.length && 'orders' === p[ 1 ] && /^p\d+$/.test( p[ 2 ] ) ) {
+			return { tab: 'orders', id: '', kind: 'tab' };
+		}
 
 		return {
 			tab: p.length > 1 ? p[ 1 ] : '',
@@ -223,6 +232,7 @@
 
 	var api = {
 		parts: parts,
+		orderPage: orderPage,
 		rowOf: rowOf,
 		rowTitle: rowTitle,
 		reply: reply,

@@ -95,6 +95,11 @@ final class Views implements View {
 			return array( 'name' => 'billing', 'arg' => (string) $segments[1] );
 		}
 
+		// billing/orders/p2: the second page of the order list (the arg is "orders:2").
+		if ( 3 === $count && 'orders' === $segments[1] && 1 === preg_match( '/^p([2-9]|[1-9][0-9]{1,3})$/', (string) $segments[2], $page ) ) {
+			return array( 'name' => 'billing', 'arg' => 'orders:' . $page[1] );
+		}
+
 		if ( 3 === $count && ctype_digit( (string) $segments[2] ) ) {
 			if ( 'subscriptions' === $segments[1] ) {
 				return array( 'name' => 'billing_subscription', 'arg' => (string) $segments[2] );
@@ -139,7 +144,7 @@ final class Views implements View {
 	 *
 	 * @return array<int, array{slug: string, title: string, classic: string}>
 	 */
-	private static function tabs(): array {
+	private static function tabs( int $user_id ): array {
 		$by_endpoint = array_flip( self::TABS );
 		$tabs        = array();
 
@@ -147,6 +152,14 @@ final class Views implements View {
 			if ( isset( $by_endpoint[ $tab['endpoint'] ] ) ) {
 				$tabs[] = array( 'slug' => $by_endpoint[ $tab['endpoint'] ], 'title' => (string) $tab['label'], 'classic' => (string) $tab['url'] );
 			}
+		}
+
+		// WooCommerce Subscriptions adds its menu item only on the account page itself, not in the dashboard's data call: a customer with a
+		// subscription has the tab all the same.
+		$slugs = array_column( $tabs, 'slug' );
+
+		if ( ! in_array( 'subscriptions', $slugs, true ) && function_exists( 'wcs_user_has_subscription' ) && wcs_user_has_subscription( $user_id ) ) {
+			array_unshift( $tabs, array( 'slug' => 'subscriptions', 'title' => __( 'Subscriptions', 'beltoft-services' ), 'classic' => (string) wc_get_account_endpoint_url( 'subscriptions' ) ) );
 		}
 
 		return $tabs;
@@ -168,14 +181,21 @@ final class Views implements View {
 			return $order ? array( 'kind' => 'order', 't' => $words ) + Orders::detail( $order ) : null;
 		}
 
-		$tabs = self::tabs();
+		$tabs = self::tabs( $user_id );
+		$page = 1;
+
+		if ( 0 === strpos( $arg, 'orders:' ) ) {
+			$page = (int) substr( $arg, 7 );
+			$arg  = 'orders';
+		}
+
 		$tab  = '' !== $arg ? $arg : (string) ( $tabs[0]['slug'] ?? 'subscriptions' );
 		$pane = array();
 
 		if ( 'subscriptions' === $tab ) {
 			$pane = Subs::listing( $user_id );
 		} elseif ( 'orders' === $tab ) {
-			$pane = Orders::listing( $user_id );
+			$pane = Orders::listing( $user_id, $page );
 		} elseif ( 'addresses' === $tab ) {
 			$pane = Addresses::pane( $user_id );
 		}
