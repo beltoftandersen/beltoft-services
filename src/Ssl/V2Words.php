@@ -46,8 +46,6 @@ final class V2Words {
 			'sslMethod'        => __( 'Validation method', 'beltoft-services' ),
 			'sslApprover'      => __( 'Approval address', 'beltoft-services' ),
 			'sslPanel'         => __( 'Open the certificate authority page', 'beltoft-services' ),
-			'sslQueued'        => __( 'Your request is on its way. This can take a minute.', 'beltoft-services' ),
-			'sslCancelAsk'     => /* translators: %s: the word to type */ __( 'Type %s to confirm', 'beltoft-services' ),
 		);
 	}
 }
