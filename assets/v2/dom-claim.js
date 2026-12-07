@@ -226,7 +226,6 @@
 					[
 						{
 							tag: 'TXT',
-							text: t.claimType,
 							fields: [
 								{ label: t.claimName, value: host },
 								{ label: t.claimValue, value: claim.txt_value || '' }
