@@ -234,7 +234,8 @@ final class Subs {
 		foreach ( array_slice( array_values( (array) $sub->get_related_orders( 'ids', array( 'parent', 'renewal', 'switch' ) ) ), 0, 100 ) as $id ) {
 			$order = wc_get_order( (int) $id );
 
-			if ( $order instanceof \WC_Order ) {
+			// Only an order of the subscription's own customer (one moved to another customer by hand is not shown here).
+			if ( $order instanceof \WC_Order && (int) $order->get_customer_id() === (int) $sub->get_user_id() ) {
 				$out[] = Orders::row( $order );
 			}
 		}

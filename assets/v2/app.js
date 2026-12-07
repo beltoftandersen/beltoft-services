@@ -580,7 +580,12 @@
 	}
 
 	function go( route, push ) {
-		var wait = ensure( route );
+		var wait;
+		// Before anything is drawn (also the frame of a page while its scripts load): is this still the login the page started under?
+		if ( changedHands() ) {
+			return;
+		}
+		wait = ensure( route );
 		if ( wait ) {
 			// The scripts of this area are not on the page yet: the address and the menu change at once, the frame stands until they are in.
 			if ( push ) {
