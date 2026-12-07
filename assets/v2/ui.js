@@ -12,6 +12,14 @@
 	var seq = 0;
 
 	/* h( 'a', { 'class': 'x', href: '/' }, [ child, 'text' ] ): an element. Text children are text nodes; null, false and undefined are skipped. */
+	var URL_ATTR = { href: true, src: true, action: true, formaction: true };
+
+	/* Is this address safe to put in a link, an image or a form? A scheme other than http, https, mailto and tel is not. */
+	function safeUrl( url ) {
+		var scheme = /^[\s\u0000-\u001f]*([a-z][a-z0-9+.-]*):/i.exec( url );
+		return ! scheme || /^(https?|mailto|tel)$/i.test( scheme[ 1 ] );
+	}
+
 	function h( tag, attrs, children ) {
 		var el = doc.createElement( tag );
 		var key;
@@ -23,6 +31,10 @@
 				false !== attrs[ key ] &&
 				undefined !== attrs[ key ]
 			) {
+				// An address from data never runs script: only a web address, a page of this site, mail or phone is set.
+				if ( URL_ATTR[ key ] && ! safeUrl( String( attrs[ key ] ) ) ) {
+					continue;
+				}
 				el.setAttribute( key, true === attrs[ key ] ? '' : String( attrs[ key ] ) );
 			}
 		}

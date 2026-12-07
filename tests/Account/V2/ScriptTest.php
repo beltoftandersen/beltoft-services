@@ -24,6 +24,7 @@ class ScriptTest extends \WP_UnitTestCase {
 			$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . "assets/v2/$file.js" );
 			$this->assertStringNotContainsString( 'localStorage', $js, $file );
 			$this->assertStringNotContainsString( 'document.cookie', $js, $file );
+			$this->assertSame( 0, preg_match( '/\.cookie\s*=[^=]/', $js ), "$file writes a cookie" );
 		}
 	}
 

@@ -145,6 +145,9 @@ final class Api {
 		$route = isset( $_GET['route'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['route'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$user  = wp_get_current_user();
 
+		// The mark the script keeps its copies of the views under (a login made before the mark existed gets it here).
+		Who::keep( (int) $user->ID );
+
 		$out = Lang::with(
 			$lang,
 			static function () use ( $user, $route, $lang ): array {

@@ -65,13 +65,22 @@
 
 	// -- storage (the last view, for a fast return; this tab only, cleared at logout) -----------------------
 
+	// The mark of this login (a cookie the server sets, a hash and nothing else). Every copy is kept and read under it, and nothing is kept or
+	// read without it: the page is the same for everybody, so before the boot answers this is all the script knows about who is here.
+	function who() {
+		var m = doc.cookie.match( /(?:^|; )bsv2_who=([a-f0-9]+)/ );
+		return m ? m[ 1 ] : '';
+	}
+
 	function storeKey( route ) {
-		return 'bsv2:' + build + ':' + route;
+		var mark = who();
+		return mark ? 'bsv2:' + build + ':' + mark + ':' + route : '';
 	}
 
 	function storeGet( route ) {
 		try {
-			var raw = sessionStorage.getItem( storeKey( route ) );
+			var key = storeKey( route );
+			var raw = key ? sessionStorage.getItem( key ) : null;
 			var got = raw ? JSON.parse( raw ) : null;
 			return got && got.at && Date.now() - got.at < STORE_AGE ? got : null;
 		} catch ( e ) {
@@ -80,9 +89,13 @@
 	}
 
 	function storeSet( route, payload ) {
+		var key = storeKey( route );
+		if ( ! key ) {
+			return;
+		}
 		try {
 			sessionStorage.setItem( 'bsv2:user', String( state.user ) );
-			sessionStorage.setItem( storeKey( route ), JSON.stringify( { at: Date.now(), payload: payload } ) );
+			sessionStorage.setItem( key, JSON.stringify( { at: Date.now(), payload: payload } ) );
 		} catch ( e ) {
 			/* storage may be off */
 		}
@@ -152,7 +165,7 @@
 		var raw;
 		if ( ! kinds[ name ] ) {
 			try {
-				raw = sessionStorage.getItem( storeKey( '~kind:' + name ) );
+				raw = storeKey( '~kind:' + name ) ? sessionStorage.getItem( storeKey( '~kind:' + name ) ) : null;
 				kinds[ name ] = raw ? JSON.parse( raw ) : null;
 			} catch ( e ) {
 				kinds[ name ] = null;
@@ -166,6 +179,9 @@
 			return;
 		}
 		kinds[ body.name ] = body.data;
+		if ( ! storeKey( '' ) ) {
+			return;
+		}
 		try {
 			sessionStorage.setItem( storeKey( '~kind:' + body.name ), JSON.stringify( body.data ) );
 		} catch ( e ) {

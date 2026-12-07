@@ -44,6 +44,14 @@
 		return ( holder && holder.root ? holder.root : '' ) + target;
 	}
 
+	function sameOrigin( url ) {
+		try {
+			return new URL( url, window.location.href ).origin === window.location.origin;
+		} catch ( e ) {
+			return false;
+		}
+	}
+
 	function call( target, options ) {
 		var opts = {};
 		var key;
@@ -70,6 +78,11 @@
 			if ( Object.prototype.hasOwnProperty.call( settings.headers, key ) ) {
 				headers[ key ] = settings.headers[ key ];
 			}
+		}
+
+		// The nonce is for this site alone: an address of another site (never given on purpose) is called without it.
+		if ( ! sameOrigin( resolveUrl( String( target ), holder ) ) ) {
+			delete headers[ 'X-WP-Nonce' ];
 		}
 
 		opts.method = method;

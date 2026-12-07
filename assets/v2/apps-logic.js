@@ -41,6 +41,16 @@
 		return String( url ) + ( -1 === String( url ).indexOf( '?' ) ? '?' : '&' ) + '_wpnonce=' + encodeURIComponent( nonce || '' );
 	}
 
+	/* Is the address one of this site (a path, or the site's own origin)? Without a page (the node cases) only a path is. */
+	function sameSite( url ) {
+		var text = String( url || '' );
+		var here = 'undefined' !== typeof location && location.origin ? location.origin : '';
+		if ( '/' === text.charAt( 0 ) && '/' !== text.charAt( 1 ) ) {
+			return true;
+		}
+		return '' !== here && 0 === text.indexOf( here + '/' );
+	}
+
 	/* Where an Open button leads: a page inside the dashboard ( { route } ), another page of the site in the same window ( { href } ), or the
 	 * app itself in a new window through the open route ( { href, external: true } ). Null when the app cannot be opened. */
 	function openTarget( open, nonce ) {
@@ -51,7 +61,8 @@
 			return open.route ? { route: open.route } : { href: open.url };
 		}
 
-		return { href: withNonce( open.url, nonce ), external: true };
+		// The nonce goes only to an address of this site (the open route); any other address is opened as it is.
+		return { href: sameSite( open.url ) ? withNonce( open.url, nonce ) : open.url, external: true };
 	}
 
 	/* Where the name of an app in the list leads: the app's own page inside the dashboard when another plugin draws it (the same place its
