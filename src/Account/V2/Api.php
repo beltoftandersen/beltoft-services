@@ -71,9 +71,14 @@ final class Api {
 	 * @param \WP_REST_Request $request Request.
 	 */
 	public static function get( \WP_REST_Request $request ): \WP_REST_Response {
-		$limited = Routes::limited( $request, self::RATE_LIMIT );
+		// One count for every view (the same as the admin-ajax path): a count per address would give each page of a list its own.
+		/** This filter is documented in src/Api/Routes.php */
+		$max = (int) apply_filters( 'beltoft_services_rest_rate_limit', self::RATE_LIMIT, 'v2-data' );
 
-		if ( $limited ) {
+		if ( \BeltoftServices\RateLimit::exceeded( get_current_user_id(), 'v2-data', $max, Routes::WINDOW ) ) {
+			$limited = new \WP_REST_Response( array( 'code' => 'beltoft_services_rate_limited', 'message' => __( 'Too many requests. Please wait a minute and try again.', 'beltoft-services' ) ), 429 );
+			$limited->header( 'Retry-After', (string) ( Routes::WINDOW - ( time() % Routes::WINDOW ) ) );
+
 			return $limited;
 		}
 
@@ -115,7 +120,7 @@ final class Api {
 			wp_send_json( array( 'code' => 'beltoft_services_v2_lang', 'message' => __( 'This language is not available.', 'beltoft-services' ) ), 400 );
 		}
 
-		$route  = isset( $_GET['route'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['route'] ) ) : '';
+		$route  = isset( $_GET['route'] ) && is_string( $_GET['route'] ) ? sanitize_text_field( wp_unslash( $_GET['route'] ) ) : '';
 		$answer = Router::answer( get_current_user_id(), $route, Lang::code( isset( $_GET['lang'] ) ? wp_unslash( $_GET['lang'] ) : '' ) );
 		// phpcs:enable
 
@@ -142,8 +147,12 @@ final class Api {
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- The boot only reads; it is the call that creates the nonce.
 		$lang  = Lang::code( $_GET['lang'] ?? '' );
-		$route = isset( $_GET['route'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['route'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$route = isset( $_GET['route'] ) && is_string( $_GET['route'] ) ? sanitize_text_field( wp_unslash( $_GET['route'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$user  = wp_get_current_user();
+
+		if ( \BeltoftServices\RateLimit::exceeded( (int) $user->ID, 'v2-boot', self::RATE_LIMIT, Routes::WINDOW ) ) {
+			wp_send_json( array( 'code' => 'beltoft_services_rate_limited', 'message' => __( 'Too many requests. Please wait a minute and try again.', 'beltoft-services' ) ), 429 );
+		}
 
 		// The mark the script keeps its copies of the views under (a login made before the mark existed gets it here).
 		Who::keep( (int) $user->ID );

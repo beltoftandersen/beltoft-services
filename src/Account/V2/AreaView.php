@@ -303,7 +303,8 @@ abstract class AreaView implements View {
 		foreach ( $rows as $row ) {
 			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
 
-			if ( $resource && ! Resource::gone( $resource ) ) {
+			// The ids come from the cached list: a service that has changed hands since is left out.
+			if ( $resource && ! Resource::gone( $resource ) && $resource->owned_by( get_current_user_id() ) ) {
 				$full                     = $area->row( LicenseView::license( $resource->license() ), $resource );
 				$live[ (int) $row['id'] ] = $this->row_live( $full, $resource );
 			}

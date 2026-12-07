@@ -156,6 +156,24 @@
 		return def && def.dataRoute ? def.dataRoute( route ) : route;
 	}
 
+	function storeSweep() {
+		var keep = storeKey( '' );
+		try {
+			Object.keys( sessionStorage ).forEach( function ( key ) {
+				if (
+					0 === key.indexOf( 'bsv2:' ) &&
+					'bsv2:user' !== key &&
+					'bsv2:reloaded' !== key &&
+					( ! keep || 0 !== key.indexOf( keep ) )
+				) {
+					sessionStorage.removeItem( key );
+				}
+			} );
+		} catch ( e ) {
+			/* ignore */
+		}
+	}
+
 	// -- what is known before the data comes ------------------------------------------------------------------------
 
 	/* The cached part of the last answer of each name (words, tab list: never the live part), kept for this tab's session: a view draws
@@ -708,6 +726,8 @@
 						stored = null;
 					}
 				}
+				// Copies kept under the mark of an earlier login in this tab are of no use any more: remove them.
+				storeSweep();
 
 				state.nonce = boot.nonce;
 				state.holder = { root: boot.api.root, stepUpUrl: boot.api.stepUp, nonce: boot.nonce, strings: boot.api.strings || {} };

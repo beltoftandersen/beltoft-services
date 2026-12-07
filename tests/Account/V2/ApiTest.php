@@ -255,6 +255,17 @@ class ApiTest extends MonitoringTestCase {
 		$this->assertSame( $b->id(), $list_b['data']['rows'][0]['id'] );
 	}
 
+	public function test_the_live_rows_leave_out_a_service_that_is_not_the_customers_even_when_the_cached_list_names_it(): void {
+		$a = $this->server( '192.0.2.10' );
+		$b = $this->server( '192.0.2.99' );
+		$user = (int) $a->license()['user_id'];
+		wp_set_current_user( $user );
+
+		$live = ( new \BeltoftServices\Proxmox\Vm\V2Views() )->live( $user, 'servers', '', array( 'rows' => array( array( 'id' => $a->id() ), array( 'id' => $b->id() ) ) ) );
+
+		$this->assertSame( array( $a->id() ), array_keys( $live['rows'] ) );
+	}
+
 	public function test_the_rate_limit_answers_429(): void {
 		$r = $this->server();
 		wp_set_current_user( (int) $r->license()['user_id'] );
@@ -268,6 +279,21 @@ class ApiTest extends MonitoringTestCase {
 
 		remove_all_filters( 'beltoft_services_rest_rate_limit' );
 		$this->assertContains( 429, $codes );
+	}
+
+	public function test_the_rate_limit_counts_every_view_together_not_each_address_apart(): void {
+		$r = $this->server();
+		wp_set_current_user( (int) $r->license()['user_id'] );
+		add_filter( 'beltoft_services_rest_rate_limit', static fn() => 2 );
+
+		$codes = array();
+
+		foreach ( array( 'servers', '', 'billing/orders/p2', 'billing/orders/p3', 'billing/orders/p4' ) as $route ) {
+			$codes[] = $this->get( $route )->get_status();
+		}
+
+		remove_all_filters( 'beltoft_services_rest_rate_limit' );
+		$this->assertContains( 429, $codes, 'five different addresses in a minute with a limit of two' );
 	}
 
 	// -- The boot ----------------------------------------------------------------------------

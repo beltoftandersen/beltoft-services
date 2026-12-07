@@ -246,7 +246,7 @@ final class V2Views implements View {
 			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
 			$license  = $resource ? $resource->license() : null;
 
-			if ( $resource && is_array( $license ) && ! Resource::gone( $resource ) ) {
+			if ( $resource && is_array( $license ) && ! Resource::gone( $resource ) && $resource->owned_by( get_current_user_id() ) ) {
 				$classic                  = $area->row( LicenseView::license( $license ), $resource );
 				$live[ (int) $row['id'] ] = array( 'state' => (string) $classic['state'], 'tone' => (string) $classic['tone'], 'details' => (string) $classic['details'] );
 			}
