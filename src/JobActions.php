@@ -167,7 +167,9 @@ final class JobActions {
 			// Something works on the action now: the marker is believed (and resumed after a crash) from here for MARKER_TTL again.
 			Progress::touch( $resource, $action );
 
-			$result = Reconciler::call( static fn() => $driver->act( $resource, $action, $args ) );
+			// The driver's own outcome sentence (Jobs::TEXT) is built here, in a job with no page language: run the call in the
+			// language the customer ordered in. Reconciler::call() stays outside, so a thrown message is not translated.
+			$result = Reconciler::call( fn() => self::in_customer_language( $resource, static fn() => $driver->act( $resource, $action, $args ) ) );
 
 			self::acted( Resource::find( $activation_id ) ?? $resource, $action, $args, $result );
 		} finally {
@@ -175,6 +177,33 @@ final class JobActions {
 			self::$resumed     = $outer_resumed;
 			Locks::release( $lock );
 		}
+	}
+
+	/**
+	 * Runs a driver call in the customer's language, the language of the licence's order (OrderLanguage, the same as a service
+	 * email); the site's locale is put back afterwards, also when the call throws. Without an order or a stored language nothing is switched.
+	 *
+	 * @param Resource $r  Resource.
+	 * @param callable $fn What to run.
+	 * @return mixed What the callable returned.
+	 */
+	private static function in_customer_language( Resource $r, callable $fn ) {
+		$license = $r->license();
+		$order   = ! empty( $license['order_id'] ) ? wc_get_order( (int) $license['order_id'] ) : false;
+
+		if ( ! $order instanceof \WC_Order ) {
+			return $fn();
+		}
+
+		$out = null;
+		OrderLanguage::run(
+			$order,
+			static function () use ( &$out, $fn ): void {
+				$out = $fn();
+			}
+		);
+
+		return $out;
 	}
 
 	/**
