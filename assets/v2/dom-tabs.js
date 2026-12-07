@@ -75,7 +75,7 @@
 			function ( reply ) {
 				ui.clear( box );
 				if ( ! reply.ok || ! reply.data || ! Array.isArray( reply.data.rows ) ) {
-					box.appendChild( ui.notice( 'warn', t.dnsUnavailable ) );
+					box.appendChild( ui.notice( 'warn', S.problem( d, reply, t.dnsUnavailable ) ) );
 
 					return;
 				}
