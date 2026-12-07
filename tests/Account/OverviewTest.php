@@ -511,7 +511,8 @@ class OverviewTest extends MonitoringTestCase {
 		$html = $this->html( 'next_payment' );
 
 		$this->assertStringNotContainsString( '4242', $html );
-		$this->assertStringContainsString( 'Bank transfer', $html );
+		$this->assertStringContainsString( esc_html( (string) WC()->payment_gateways()->payment_gateways()['cod']->get_title() ), $html, 'The name of the gateway as it is now, not the title stored at purchase.' );
+		$this->assertStringNotContainsString( 'Bank transfer', $html );
 		$this->assertStringContainsString( '>Payment method</dt>', $html );
 		$this->assertStringNotContainsString( '>Card</dt>', $html );
 	}

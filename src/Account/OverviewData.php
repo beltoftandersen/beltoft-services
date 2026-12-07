@@ -547,19 +547,19 @@ final class OverviewData {
 	private static function card( int $user_id, \WC_Subscription $subscription ): array {
 		$title = trim( wp_strip_all_tags( (string) $subscription->get_payment_method_title() ) );
 
-		if ( $subscription->is_manual() ) {
-			return array(
-				'text'    => '' !== $title ? $title : __( 'Paid by invoice', 'beltoft-services' ),
-				'is_card' => false,
-			);
-		}
-
 		// The title stored on the subscription is in the language it was bought in; the gateway's own title is in the language of the page.
 		$gateways = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
 		$gateway  = $gateways[ (string) $subscription->get_payment_method() ] ?? null;
 
 		if ( $gateway instanceof \WC_Payment_Gateway && '' !== trim( wp_strip_all_tags( (string) $gateway->get_title() ) ) ) {
 			$title = trim( wp_strip_all_tags( (string) $gateway->get_title() ) );
+		}
+
+		if ( $subscription->is_manual() ) {
+			return array(
+				'text'    => '' !== $title ? $title : __( 'Paid by invoice', 'beltoft-services' ),
+				'is_card' => false,
+			);
 		}
 
 		if ( class_exists( '\WC_Payment_Tokens' ) ) {
