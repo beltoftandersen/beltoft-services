@@ -11,6 +11,7 @@
 .v2-code code, .v2-copyable code { font-family: var(--v2-font-code); font-size: var(--v2-text-size-small); }
 .v2-list { margin: 0; padding-left: var(--v2-space-5); }
 .v2-steps { margin: var(--v2-space-3) 0; padding-left: var(--v2-space-5); }
+.v2-steps > li > .v2-group { margin-top: var(--v2-space-3); }
 .v2-checklist { margin: 0; padding: 0; list-style: none; }
 .v2-checklist__item { display: flex; align-items: center; gap: var(--v2-space-3); margin: 0 0 var(--v2-space-2); }
 .v2-checklist__mark { flex: none; width: 1.25em; text-align: center; color: var(--v2-text-muted); }

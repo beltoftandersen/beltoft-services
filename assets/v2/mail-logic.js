@@ -180,7 +180,14 @@
 		return !! ( reply && reply.ok && reply.data && 'string' === typeof reply.data.password && '' !== reply.data.password );
 	}
 
+	/* The status word and the sentence under it as one text: the word is a label, so it ends with a full stop before the sentence. */
+	function noticeText( word, sentence ) {
+		var w = String( word || '' ).replace( /[\s.]+$/, '' );
+		return '' === w ? String( sentence || '' ) : w + '. ' + String( sentence || '' );
+	}
+
 	var api = {
+		noticeText: noticeText,
 		tabOf: tabOf,
 		dataRoute: dataRoute,
 		rowOf: rowOf,

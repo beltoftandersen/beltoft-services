@@ -343,7 +343,7 @@
 		var kids = [];
 
 		if ( 'ready' === p.kind && dns.notice ) {
-			kids.push( ui.notice( 'bad' === dns.tone ? 'error' : 'warn', ( dns.word ? dns.word + ' ' : '' ) + dns.notice ) );
+			kids.push( ui.notice( 'bad' === dns.tone ? 'error' : 'warn', logic.noticeText( dns.word, dns.notice ) ) );
 		}
 		kids.push( dnsGuide( ctx, d, p, live ) );
 		wrap.appendChild( ui.section( t.mailDnsTitle, kids ) );
@@ -406,9 +406,10 @@
 				t
 			)
 		];
+		wrap.appendChild( ui.section( t.mailYourPlan, kids ) );
 		if ( p.send.length ) {
-			kids.push(
-				ui.group(
+			wrap.appendChild(
+				ui.section(
 					t.mailSendLimits,
 					p.send
 						.map( function ( line ) {
@@ -418,7 +419,6 @@
 				)
 			);
 		}
-		wrap.appendChild( ui.section( t.mailYourPlan, kids ) );
 
 		return wrap;
 	};

@@ -705,7 +705,7 @@
 		}
 
 		if ( dns.notice ) {
-			block = ui.notice( 'bad' === dns.tone ? 'error' : 'warn', ( dns.word ? dns.word + ' ' : '' ) + dns.notice, [
+			block = ui.notice( 'bad' === dns.tone ? 'error' : 'warn', logic.noticeText( dns.word, dns.notice ), [
 				h( 'a', { href: tabUrl( ctx, ctx.slug, 'dns' ), 'data-v2': true }, [ t.mailShowDns ] )
 			] );
 			wrap.appendChild( block );
