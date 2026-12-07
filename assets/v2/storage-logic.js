@@ -76,13 +76,17 @@
 		return { every: String( every ), hour: String( hour ) };
 	}
 
-	/* The plan as one line: "Every day, at hour (UTC) 3", or the word for off. words: { off, day, week, month, hour }. */
-	function planSummary( plan, words ) {
+	/* The plan as rows: how often ("Every day", or the word for off) and, when it runs, the hour under the classic label "at hour (UTC)".
+	   words: { off, day, week, month, hour }. */
+	function planRows( plan, words ) {
 		if ( ! plan || ! words[ plan.every ] || 'off' === plan.every ) {
-			return words.off;
+			return [ { label: '', value: words.off } ];
 		}
 
-		return words[ plan.every ] + ', ' + words.hour + ' ' + plan.hour;
+		return [
+			{ label: '', value: words[ plan.every ] },
+			{ label: words.hour, value: String( plan.hour ) }
+		];
 	}
 
 	var api = {
@@ -94,7 +98,7 @@
 		headStatus: headStatus,
 		accessArgs: accessArgs,
 		planArgs: planArgs,
-		planSummary: planSummary
+		planRows: planRows
 	};
 
 	if ( 'undefined' !== typeof module && module.exports ) {

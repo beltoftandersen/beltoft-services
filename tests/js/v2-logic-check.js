@@ -405,8 +405,8 @@ same( [ storage.headStatus( { badge: 'Active', tone: 'ok' } ), storage.headStatu
 same( [ storage.accessArgs( { ssh: true } ), storage.accessArgs( { ssh: false, smb: true, webdav: false } ), storage.accessArgs( { ssh: 'x' } ) ], [ { ssh: '1' }, { ssh: '0', smb: '1', webdav: '0' }, {} ], 'the access form sends 1 or 0 for the switches it has' );
 same( storage.planArgs( 'day', 3 ), { every: 'day', hour: '3' }, 'the snapshot plan sends text, as the classic form does' );
 const planWords = { off: 'Off', day: 'Every day', week: 'Every week', month: 'Every month', hour: 'at hour (UTC)' };
-same( [ storage.planSummary( { every: 'off', hour: 3 }, planWords ), storage.planSummary( { every: 'week', hour: 5 }, planWords ), storage.planSummary( null, planWords ), storage.planSummary( { every: 'year', hour: 1 }, planWords ) ],
-	[ 'Off', 'Every week, at hour (UTC) 5', 'Off', 'Off' ], 'the plan in one line' );
+same( [ storage.planRows( { every: 'off', hour: 3 }, planWords ), storage.planRows( { every: 'week', hour: 5 }, planWords ), storage.planRows( null, planWords ), storage.planRows( { every: 'year', hour: 1 }, planWords ) ],
+	[ [ { label: '', value: 'Off' } ], [ { label: '', value: 'Every week' }, { label: 'at hour (UTC)', value: '5' } ], [ { label: '', value: 'Off' } ], [ { label: '', value: 'Off' } ] ], 'the plan as rows, the hour under its classic label' );
 
 // -- dedicated servers (ded-logic.js) --------------------------------------------------------------------------
 same( [ ded.tabOf( 'dedicated/a' ), ded.tabOf( 'dedicated/a/network' ), ded.dataRoute( 'dedicated/a/network' ) ], [ 'overview', 'network', 'dedicated/a' ], 'the tab and the data route of a dedicated server address' );

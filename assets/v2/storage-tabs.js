@@ -287,18 +287,17 @@
 		wrap.appendChild(
 			ui.section( t.storagePlan, [
 				ui.facts(
-					[
-						{
-							label: t.storagePlan,
-							value: logic.planSummary( live.plan, {
-								off: t.storagePlanOff,
-								day: t.storageDay,
-								week: t.storageWeek,
-								month: t.storageMonth,
-								hour: t.storageHour
-							} )
-						}
-					],
+					logic
+						.planRows( live.plan, {
+							off: t.storagePlanOff,
+							day: t.storageDay,
+							week: t.storageWeek,
+							month: t.storageMonth,
+							hour: t.storageHour
+						} )
+						.map( function ( row ) {
+							return { label: row.label || t.storagePlan, value: row.value };
+						} ),
 					t
 				),
 				h( 'p', {}, [ plan ] )
