@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.72.13
+Stable tag: 0.72.14
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,9 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.72.14 =
+* The words next to the ownership record (TXT at _beltoft-verify) no longer say that one record is enough for every name. They say what is true: the record counts for the name it is added for and the names under it, and for all the customer's services here.
 
 = 0.72.13 =
 * The sentence a service gives about the outcome of a customer action ("Your server was reinstalled." and the like) is now written in the language the customer ordered in, so a customer on the Danish site reads it in Danish. Without a stored language the site language is used.

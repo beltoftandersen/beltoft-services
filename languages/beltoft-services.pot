@@ -4991,7 +4991,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/Domains/DnsRecordsGuide.php:70
-msgid "Shows that the domain is yours. One record proves it for all your services here, so you add it once."
+msgid "Shows that the name is yours. The record counts for this name and the names under it, and for all your services here."
 msgstr ""
 
 #: src/Domains/DnsRecordsGuide.php:93
