@@ -32,9 +32,9 @@ $beltoft_services_wait   = array(
 		? sprintf( /* translators: %s: a date such as 12 January 2027 */ __( 'Your email service is paused. Mail to your addresses is not delivered until it is active again. Mailboxes and mail are kept until %s.', 'beltoft-services' ), $view['kept_until'] )
 		: __( 'Your email service is paused. Mail to your addresses is not delivered until it is active again.', 'beltoft-services' ),
 	'failed'   => 'open' === $view['dns']['retry']['state']
-		? sprintf( /* translators: %s: a date such as 12 January */ __( 'The ownership record was not found in 14 days. You can try again until %s.', 'beltoft-services' ), $view['dns']['retry']['until'] )
+		? sprintf( /* translators: 1: number of days the record was waited for, 2: a date such as 12 January */ _n( 'The ownership record was not found in %1$d day. You can try again until %2$s.', 'The ownership record was not found in %1$d days. You can try again until %2$s.', (int) $view['dns']['days'], 'beltoft-services' ), (int) $view['dns']['days'], $view['dns']['retry']['until'] )
 		: ( 'expired' === $view['dns']['retry']['state']
-			? __( 'The ownership record was not found in 14 days, and the time to try again is over. Order the email domain again.', 'beltoft-services' )
+			? sprintf( /* translators: %d: number of days the record was waited for. */ _n( 'The ownership record was not found in %d day, and the time to try again is over. Order the email domain again.', 'The ownership record was not found in %d days, and the time to try again is over. Order the email domain again.', (int) $view['dns']['days'], 'beltoft-services' ), (int) $view['dns']['days'] )
 			: __( 'Your email domain could not be set up. We have been told about the problem. Please contact support.', 'beltoft-services' ) ),
 	'removed'  => __( 'This email service has been removed.', 'beltoft-services' ),
 );

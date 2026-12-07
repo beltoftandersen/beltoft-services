@@ -270,6 +270,7 @@ final class MailView {
 	 */
 	private static function guide( string $domain, string $mode, array $rows, ?array $proof, string $state, bool $can, int $checked, int $next = 0, bool $retry = false ): ?array {
 		$shown = HostName::display( $domain );
+		$days  = DnsWatchSettings::wait_days( MailDnsWatch::ID );
 
 		if ( null !== $proof ) {
 			return array(
@@ -277,7 +278,7 @@ final class MailView {
 				'domain'   => $domain,
 				'title'    => sprintf( /* translators: %s: domain name. */ __( 'Show that %s is yours', 'beltoft-services' ), $shown ),
 				'why'      => $retry
-					? __( 'The ownership record was not found in 14 days. Add this record, then press Try again.', 'beltoft-services' )
+					? sprintf( /* translators: %d: number of days the record was waited for. */ _n( 'The ownership record was not found in %d day. Add this record, then press Try again.', 'The ownership record was not found in %d days. Add this record, then press Try again.', $days, 'beltoft-services' ), $days )
 					: __( 'We set up email for the domain after we find this record. Nothing else works until then.', 'beltoft-services' ),
 				'records'  => array(
 					array(
