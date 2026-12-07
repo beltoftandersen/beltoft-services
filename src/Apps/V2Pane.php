@@ -253,11 +253,11 @@ final class V2Pane {
 				'dnsAaaa'    => __( 'Delete the AAAA record.', 'beltoft-services' ),
 				'dnsCloudflare' => __( 'Using Cloudflare? Turn the proxy off (grey cloud, "DNS only").', 'beltoft-services' ),
 				'dnsNoIp'    => __( 'The address of your server is shown here as soon as it is known.', 'beltoft-services' ),
-				'type'       => __( 'Type', 'beltoft-services' ),
 				'name'       => __( 'Name', 'beltoft-services' ),
 				'value'      => __( 'Value', 'beltoft-services' ),
 				/* translators: %s: domain name; @ is how DNS panels write the name itself */
-				'dnsSelf'    => __( '%s (@)', 'beltoft-services' ),
+				/* translators: %s: domain name such as shop.example.org */
+				'dnsPurpose' => __( 'Sends visitors of %s to your server.', 'beltoft-services' ),
 				'checkNow'   => __( 'Check now', 'beltoft-services' ),
 				'dnsKeep'    => __( 'We keep checking. Nothing on your server is stopped, changed or removed.', 'beltoft-services' ),
 				/* translators: %d: minutes between two looks */

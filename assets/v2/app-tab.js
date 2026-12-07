@@ -232,9 +232,24 @@
 		var check = null;
 
 		if ( b.ip ) {
-			rows.push( { name: fill( s.dnsSelf, b.name ), value: b.ip } );
+			// The name a DNS panel asks for: "@" is the domain itself, the label ("www") the name under it.
+			rows.push( {
+				tag: 'A',
+				text: fill( s.dnsPurpose, b.name ),
+				fields: [
+					{ label: s.name, value: '@' },
+					{ label: s.value, value: b.ip }
+				]
+			} );
 			if ( b.www ) {
-				rows.push( { name: b.www_label, value: b.ip } );
+				rows.push( {
+					tag: 'A',
+					text: fill( s.dnsPurpose, b.www ),
+					fields: [
+						{ label: s.name, value: b.www_label },
+						{ label: s.value, value: b.ip }
+					]
+				} );
 			}
 		}
 		kids.push( h( 'p', {}, [ ui.status( b.found ? 'ok' : 'busy', b.found ? s.found : s.missing ) ] ) );
@@ -243,33 +258,7 @@
 			h( 'ol', { class: 'v2-steps' }, [
 				h( 'li', {}, [ fill( s.dnsStep1, b.name ) ] ),
 				rows.length
-					? h( 'li', {}, [
-							s.dnsStep2,
-							ui.table( {
-								label: s.dnsStep2,
-								columns: [
-									{
-										label: s.type,
-										node: function () {
-											return 'A';
-										}
-									},
-									{
-										label: s.name,
-										node: function ( r ) {
-											return h( 'code', {}, [ r.name ] );
-										}
-									},
-									{
-										label: s.value,
-										node: function ( r ) {
-											return ui.copyable( r.value, d.t );
-										}
-									}
-								],
-								rows: rows
-							} )
-					  ] )
+					? h( 'li', {}, [ s.dnsStep2, ui.records( rows, { copy: d.t.copy, copied: d.t.copied, label: s.dnsStep2 } ) ] )
 					: h( 'li', {}, [ s.dnsNoIp ] ),
 				rows.length
 					? h( 'li', {}, [
