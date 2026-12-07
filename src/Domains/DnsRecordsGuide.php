@@ -70,7 +70,7 @@ final class DnsRecordsGuide {
 	 * The words for one proof record, the same wherever it is asked.
 	 */
 	public static function proof_purpose(): string {
-		return __( 'Shows that the domain is yours. One record proves it for all your services here, so you add it once.', 'beltoft-services' );
+		return __( 'Shows that the name is yours. The record counts for this name and the names under it, and for all your services here.', 'beltoft-services' );
 	}
 
 	/**

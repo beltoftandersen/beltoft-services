@@ -277,7 +277,7 @@ final class MailAccountTest extends MailTestCase {
 
 		$html = $this->page( Resource::find( $r->id() ), 'dns' );
 		$this->assertStringContainsString( 'Show that proofguide.example is yours', $html );
-		$this->assertStringContainsString( 'One record proves it for all your services here, so you add it once.', $html );
+		$this->assertStringContainsString( 'The record counts for this name and the names under it, and for all your services here.', $html );
 		$this->assertStringContainsString( 'data-dns-copy="' . \BeltoftServices\Domains\Ownership::token( $this->user, 'proofguide.example' ) . '"', $html );
 		$this->assertStringContainsString( 'data-mail-proof-check', $html );
 		$this->assertStringContainsString( 'every 10 minutes for 14 days', $html );
