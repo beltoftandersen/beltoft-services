@@ -253,19 +253,20 @@
 				] )
 			);
 		}
-		kids.push( h( 'p', { class: 'v2-muted' }, [ plan.count ] ) );
 		kids.push(
-			h(
-				'ul',
-				{ class: 'v2-list' },
-				plan.members.map( function ( m ) {
-					return h( 'li', {}, [
-						m.current
-							? h( 'strong', {}, [ m.domain ] )
-							: h( 'a', { href: ctx.routeUrl( m.route ), 'data-v2': true }, [ m.domain ] )
-					] );
-				} )
-			)
+			ui.group( plan.count, [
+				h(
+					'ul',
+					{ class: 'v2-list' },
+					plan.members.map( function ( m ) {
+						return h( 'li', {}, [
+							m.current
+								? h( 'strong', {}, [ m.domain ] )
+								: h( 'a', { href: ctx.routeUrl( m.route ), 'data-v2': true }, [ m.domain ] )
+						] );
+					} )
+				)
+			] )
 		);
 
 		if ( 'remove-later' === mode ) {
