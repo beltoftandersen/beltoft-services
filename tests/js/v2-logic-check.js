@@ -311,6 +311,8 @@ same( [ mail.wait( { name: 'email_domains' } ), mail.wait( { name: 'email_domain
 same( [ mail.headStatus( { badge: 'Ready', tone: 'ok' } ), mail.headStatus( null ) ], [ { tone: 'ok', text: 'Ready' }, { tone: 'off', text: '' } ], 'the state in the head is the server\'s word' );
 same( [ mail.boxState( { active: false }, false ), mail.boxState( { active: true }, true ), mail.boxState( { active: true }, false ) ],
 	[ { key: 'mailPaused', tone: 'off' }, { key: 'mailHeld', tone: 'busy' }, { key: 'mailActive', tone: 'ok' } ], 'the state of a mailbox row' );
+same( [ mail.domainControls( 'ours', true ), mail.domainControls( 'own', true ), mail.domainControls( 'ours', false ), mail.domainControls( 'own', false ) ],
+	[ { zone: true, own: false }, { zone: false, own: true }, { zone: false, own: true }, { zone: false, own: true } ], 'the add-a-domain form shows only the control of the chosen radio, and only the field when there is no domain with us' );
 same( mail.passwordProblem( 'short1', 'short1', 'info@x.example', 10, 128 ), { key: 'mailPwLength', a: 10, b: 128 }, 'a password that is too short' );
 same( mail.passwordProblem( 'abcdefghijkl', 'abcdefghijkl', 'info@x.example', 10, 128 ), { key: 'mailPwMix' }, 'a password needs a letter and a digit' );
 same( mail.passwordProblem( ' abcdefghij1', ' abcdefghij1', 'info@x.example', 10, 128 ), { key: 'mailPwSpace' }, 'a password cannot start with a space' );

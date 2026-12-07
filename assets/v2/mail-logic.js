@@ -163,6 +163,14 @@
 		return plan.room ? 'add' : 'full';
 	}
 
+	/* The controls of the add-a-domain form: only the one that belongs to the chosen radio. With no domain of the customer's with us
+	 * there is no select, and the other provider's field stands alone (the classic page does the same). */
+	function domainControls( mode, hasZones ) {
+		var ours = hasZones && 'own' !== mode;
+
+		return { zone: ours, own: ! ours };
+	}
+
 	/* The sentence "Part of the Team plan of example.com" cut around the place of the link: [ before, after ]. */
 	function sentenceParts( template, name ) {
 		var cut = String( template ).replace( '%1$s', name ).split( '%2$s' );
@@ -202,6 +210,7 @@
 		recordTone: recordTone,
 		checkButton: checkButton,
 		planMode: planMode,
+		domainControls: domainControls,
 		sentenceParts: sentenceParts,
 		canReveal: canReveal,
 		revealed: revealed

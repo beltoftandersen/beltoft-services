@@ -311,72 +311,92 @@
 		return ui.section( t.mailDomainsTitle, kids );
 	}
 
-	/* The form that adds a domain to the plan: one of the customer's zones with us, or a domain at another provider. */
+	/* The way to add a domain to the plan: a button that opens the form (one of the customer's zones with us, or a domain at another
+	 * provider; only the control of the chosen radio is shown), and the register and transfer buttons next to it. */
 	function addDomain( ctx, d, p ) {
 		var t = d.t;
 		var zones = p.plan.zones;
-		var own = ui.field( { label: t.mailOwn, name: 'domain', maxlength: 253, placeholder: 'example.com', hint: t.mailOwnHelp } );
-		var zone = zones.length
-			? ui.field( {
-					kind: 'select',
-					label: t.mailOurs,
-					name: 'zone',
-					value: zones[ 0 ].value,
-					options: zones.map( function ( z ) {
-						return { value: z.value, label: z.label };
-					} )
-			  } )
-			: null;
-		var mode = ui.choices( {
-			legend: t.mailAddDomain,
-			list: true,
-			value: zones.length ? 'ours' : 'own',
-			options: zones.length
-				? [
-						{ value: 'ours', label: t.mailOurs },
-						{ value: 'own', label: t.mailOwn }
-				  ]
-				: [ { value: 'own', label: t.mailOwn } ]
-		} );
-		var box = h( 'div', {}, [ mode.node, zone ? zone.node : null, own.node ] );
-		var mark = holdWhileTyped( box, [ own ] );
-		var kids = [ box ];
+		var kids = [];
 
-		kids.push(
-			h( 'p', {}, [
-				ui.button( {
-					label: t.mailAddDomain,
-					tone: 'primary',
-					onClick: function () {
-						var ours = 'ours' === mode.value();
+		function openForm( opener ) {
+			var own = ui.field( { label: t.mailOwn, name: 'domain', maxlength: 253, placeholder: 'example.com', hint: t.mailOwnHelp } );
+			var zone = zones.length
+				? ui.field( {
+						kind: 'select',
+						label: t.mailOurs,
+						name: 'zone',
+						value: zones[ 0 ].value,
+						options: zones.map( function ( z ) {
+							return { value: z.value, label: z.label };
+						} )
+				  } )
+				: null;
+			var mode = ui.choices( {
+				legend: t.mailAddDomain,
+				list: true,
+				value: zones.length ? 'ours' : 'own',
+				options: zones.length
+					? [
+							{ value: 'ours', label: t.mailOurs },
+							{ value: 'own', label: t.mailOwn }
+					  ]
+					: [ { value: 'own', label: t.mailOwn } ]
+			} );
 
-						own.error( '' );
+			function sync() {
+				var show = logic.domainControls( mode.value(), zones.length > 0 );
 
-						return direct( ctx, d, {
-							path: d.id + '/mail-domains',
-							body: { mode: ours ? 'ours' : 'own', domain: ours ? zone.input.value : own.input.value.trim() },
-							start: t.mailAdding,
-							after: function ( reply ) {
-								if ( reply.ok ) {
-									own.input.value = '';
-									mark();
-								}
+				if ( zone ) {
+					zone.node.hidden = ! show.zone;
+				}
+				own.node.hidden = ! show.own;
+			}
+
+			mode.node.addEventListener( 'change', sync );
+			sync();
+
+			ui.modal( {
+				title: t.mailAddDomain,
+				body: h( 'div', {}, [ mode.node, zone ? zone.node : null, own.node ] ),
+				submit: t.mailAddDomain,
+				cancel: t.cancel,
+				returnFocus: opener,
+				onSubmit: function ( close ) {
+					var ours = 'ours' === mode.value();
+
+					own.error( '' );
+
+					return direct( ctx, d, {
+						path: d.id + '/mail-domains',
+						body: { mode: ours ? 'ours' : 'own', domain: ours ? zone.input.value : own.input.value.trim() },
+						start: t.mailAdding,
+						after: function ( reply ) {
+							if ( reply.ok ) {
+								close();
 							}
-						} );
-					}
-				} )
-			] )
-		);
-		if ( p.plan.register ) {
-			kids.push(
-				h( 'p', { class: 'v2-actions' }, [
-					ui.button( { label: t.mailRegister, tone: 'secondary', href: p.plan.register } ),
-					p.plan.transfer ? ui.button( { label: t.mailTransfer, tone: 'secondary', href: p.plan.transfer } ) : null
-				] )
-			);
+						}
+					} );
+				}
+			} );
 		}
 
-		return h( 'div', {}, kids );
+		kids.push(
+			ui.button( {
+				label: t.mailAddDomain,
+				tone: 'primary',
+				onClick: function ( btn ) {
+					openForm( btn );
+				}
+			} )
+		);
+		if ( p.plan.register ) {
+			kids.push( ui.button( { label: t.mailRegister, tone: 'secondary', href: p.plan.register } ) );
+			if ( p.plan.transfer ) {
+				kids.push( ui.button( { label: t.mailTransfer, tone: 'secondary', href: p.plan.transfer } ) );
+			}
+		}
+
+		return h( 'p', { class: 'v2-actions' }, kids );
 	}
 
 	/* The new password of a mailbox, chosen by the customer: a dialog with the two fields; the route asks for the code we email. */
@@ -557,101 +577,98 @@
 		} );
 	}
 
-	/* The form of a new mailbox: the name before the @, a name to show, the password twice, and a size when the plan allows a smaller one. */
+	/* A new mailbox: a button that opens the form (the name before the @, a name to show, the password twice, and a size when the plan
+	 * allows a smaller one); when the plan's mailboxes are used up, the classic sentence stands instead. */
 	function newMailbox( ctx, d, p, live ) {
 		var t = d.t;
-		var kids = [];
-		var local;
-		var name;
-		var pw;
-		var again;
-		var size;
-		var form;
-		var fields;
-		var mark;
 
 		if ( live.counts.boxes_full ) {
-			kids.push(
+			return ui.section( t.mailNewMailbox, [
 				h( 'p', {}, [
 					t.mailNoRoom,
 					live.upgrade ? ' ' : null,
 					live.upgrade ? h( 'a', { href: live.upgrade }, [ t.mailChangePlan ] ) : null
 				] )
-			);
-
-			return ui.section( t.mailNewMailbox, kids );
+			] );
 		}
 
-		local = ui.field( { label: t.mailLocal, name: 'local', maxlength: 64, placeholder: 'info', hint: '@' + p.shown } );
-		name = ui.field( { label: t.mailNameShown, name: 'name', maxlength: 100 } );
-		pw = secretField( { label: t.mailPassword, name: 'password', hint: p.password.hint } );
-		again = secretField( { label: t.mailRepeat, name: 'password_again' } );
-		size = p.size_choice
-			? ui.field( { label: fill( t.mailSizeGb, p.limits.quota ), name: 'size', type: 'number', inputmode: 'numeric' } )
-			: null;
-		fields = [ local, name, pw, again ].concat( size ? [ size ] : [] );
-		form = h(
-			'div',
-			{},
-			fields.map( function ( f ) {
-				return f.node;
-			} )
-		);
-		mark = holdWhileTyped( form, fields );
+		function openForm( opener ) {
+			var local = ui.field( { label: t.mailLocal, name: 'local', maxlength: 64, placeholder: 'info', hint: '@' + p.shown } );
+			var name = ui.field( { label: t.mailNameShown, name: 'name', maxlength: 100 } );
+			var pw = secretField( { label: t.mailPassword, name: 'password', hint: p.password.hint } );
+			var again = secretField( { label: t.mailRepeat, name: 'password_again' } );
+			var size = p.size_choice
+				? ui.field( { label: fill( t.mailSizeGb, p.limits.quota ), name: 'size', type: 'number', inputmode: 'numeric' } )
+				: null;
+			var fields = [ local, name, pw, again ].concat( size ? [ size ] : [] );
 
-		kids.push(
-			h( 'p', { class: 'v2-muted' }, [ fill( t.mailEachHas, p.limits.quota ) ] ),
-			form,
-			h( 'p', {}, [
-				ui.button( {
-					label: t.mailCreate,
-					tone: 'primary',
-					onClick: function () {
-						var address = local.input.value.trim() + '@' + p.raw;
-						var bad = local.input.value.trim()
-							? logic.passwordProblem( pw.input.value, again.input.value, address, p.password.min, p.password.max )
-							: null;
-						var body = {
-							local: local.input.value.trim(),
-							name: name.input.value.trim(),
-							password: pw.input.value,
-							password_again: again.input.value
-						};
+			ui.modal( {
+				title: t.mailNewMailbox,
+				body: h(
+					'div',
+					{},
+					[ h( 'p', { class: 'v2-muted' }, [ fill( t.mailEachHas, p.limits.quota ) ] ) ].concat(
+						fields.map( function ( f ) {
+							return f.node;
+						} )
+					)
+				),
+				submit: t.mailCreate,
+				cancel: t.cancel,
+				returnFocus: opener,
+				onSubmit: function ( close ) {
+					var address = local.input.value.trim() + '@' + p.raw;
+					var bad = local.input.value.trim()
+						? logic.passwordProblem( pw.input.value, again.input.value, address, p.password.min, p.password.max )
+						: null;
+					var body = {
+						local: local.input.value.trim(),
+						name: name.input.value.trim(),
+						password: pw.input.value,
+						password_again: again.input.value
+					};
 
-						pw.error( '' );
-						if ( bad ) {
-							pw.error( fill( t[ bad.key ], bad.a, bad.b ) );
+					pw.error( '' );
+					if ( bad ) {
+						pw.error( fill( t[ bad.key ], bad.a, bad.b ) );
 
-							return undefined;
-						}
-						if ( size && size.input.value.trim() ) {
-							body.quota_mb = Math.round( parseFloat( size.input.value ) * 1024 );
-						}
-
-						return S.act(
-							ctx,
-							d,
-							'',
-							{},
-							{
-								path: d.id + '/mail/mailboxes',
-								body: body,
-								start: t.mailCreating,
-								done: fill( t.mailBoxReady, address ),
-								close: function () {
-									fields.forEach( function ( f ) {
-										f.input.value = '';
-									} );
-									mark();
-								}
-							}
-						);
+						return undefined;
 					}
-				} )
-			] )
-		);
+					if ( size && size.input.value.trim() ) {
+						body.quota_mb = Math.round( parseFloat( size.input.value ) * 1024 );
+					}
 
-		return ui.section( t.mailNewMailbox, kids );
+					return S.act(
+						ctx,
+						d,
+						'',
+						{},
+						{
+							path: d.id + '/mail/mailboxes',
+							body: body,
+							start: t.mailCreating,
+							done: fill( t.mailBoxReady, address ),
+							close: function () {
+								fields.forEach( function ( f ) {
+									f.input.value = '';
+								} );
+								close();
+							}
+						}
+					);
+				}
+			} );
+		}
+
+		return h( 'p', {}, [
+			ui.button( {
+				label: t.mailNewMailbox,
+				tone: 'primary',
+				onClick: function ( btn ) {
+					openForm( btn );
+				}
+			} )
+		] );
 	}
 
 	panes.overview = function ( p, d, live, ctx ) {
@@ -661,6 +678,7 @@
 		var counts = live.counts || {};
 		var rows = [];
 		var plan;
+		var facts;
 		var block;
 		var dns = live.dns || {};
 		var guide = d.panes.dns ? d.panes.dns.guide : null;
@@ -674,12 +692,8 @@
 			rows.push( { label: t.mailOnDomain, value: String( counts.on_domain ) } );
 		}
 		rows.push( { label: t.mailSizeEach, value: p.limits.quota }, { label: t.mailAliasesAllowed, value: String( p.limits.aliases ) } );
-		wrap.appendChild( ui.section( null, ui.facts( rows, t ) ) );
-
+		facts = ui.section( null, ui.facts( rows, t ) );
 		plan = planBlock( ctx, d, p, live );
-		if ( plan ) {
-			wrap.appendChild( plan );
-		}
 
 		if ( 'ready' !== p.kind ) {
 			if ( head.wait ) {
@@ -701,10 +715,15 @@
 					] )
 				);
 			}
+			wrap.appendChild( facts );
+			if ( plan ) {
+				wrap.appendChild( plan );
+			}
 
 			return wrap;
 		}
 
+		// A ready domain: the missing records, the mailboxes and the way to make one, then the plan's facts, then its domains.
 		if ( dns.notice ) {
 			block = ui.notice( 'bad' === dns.tone ? 'error' : 'warn', logic.noticeText( dns.word, dns.notice ), [
 				h( 'a', { href: tabUrl( ctx, ctx.slug, 'dns' ), 'data-v2': true }, [ t.mailShowDns ] )
@@ -725,6 +744,10 @@
 		}
 		wrap.appendChild( ui.section( t.mailMailboxes, block ) );
 		wrap.appendChild( newMailbox( ctx, d, p, live ) );
+		wrap.appendChild( facts );
+		if ( plan ) {
+			wrap.appendChild( plan );
+		}
 
 		return wrap;
 	};
