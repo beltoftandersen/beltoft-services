@@ -854,6 +854,19 @@ final class MailAccountTest extends MailTestCase {
 		$this->assertStringNotContainsString( 'are kept until', $this->page( Resource::find( $r->id() ) ) );
 	}
 
+	public function test_the_days_in_the_failed_proof_sentence_follow_the_dns_watch_setting(): void {
+		$this->settings( array( 'dns_watch_wait_days' => 9 ) );
+		$this->proof['check_txt'] = array( 'status' => 'missing', 'servers' => array(), 'reason' => 'not_found' );
+		$r = $this->mail_resource( 'ninedays.example', array( 'mail_proof_until' => time() - 60 ), array(), $this->user );
+		\BeltoftServices\Jobs::enqueue( $r->id() );
+		$this->run_jobs( 3 );
+
+		$html = $this->page( Resource::find( $r->id() ) );
+		$this->assertStringContainsString( 'The ownership record was not found in 9 days. You can try again until', $html );
+		$this->assertStringContainsString( 'The ownership record was not found in 9 days. Add this record, then press Try again.', $html );
+		$this->assertStringNotContainsString( '14 days', $html );
+	}
+
 	public function test_a_failed_proof_page_shows_the_record_and_try_again_then_the_order_again_text(): void {
 		$this->proof['check_txt'] = array( 'status' => 'missing', 'servers' => array(), 'reason' => 'not_found' );
 		$r = $this->mail_resource( 'failedpage.example', array( 'mail_proof_until' => time() - 60 ), array(), $this->user );

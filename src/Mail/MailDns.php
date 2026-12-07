@@ -27,7 +27,7 @@ defined( 'ABSPATH' ) || exit;
  * under the zone lock and after reading the zone again (the path the app domains use): a name that holds records of
  * another kind, or other values, is reported as a conflict and left alone, an SPF record that exists is reported, not
  * replaced, and a TXT set that holds other records keeps them. Any other domain gets the table in its account area and
- * a job that reads public DNS every ten minutes for 14 days and marks each record ok or missing. Nothing is ever
+ * a job that reads public DNS every few minutes for the days of the shared DNS watch (DnsWatchSettings::wait_days) and marks each record ok or missing. Nothing is ever
  * written for a domain the customer does not hold with us.
  *
  * Meta: mail_records (rows with status ok|missing|conflict and a reason), mail_dns (waiting, ok, timeout),

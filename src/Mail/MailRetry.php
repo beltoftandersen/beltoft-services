@@ -16,7 +16,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * The failure "proof not found" stores mail_proof_failed_at (MailDriver::prove). For the days of the setting mail_retry_days
- * the customer may press Try again: the set up runs again from the proof, with a new 14 days for the record. Everything the set
+ * the customer may press Try again: the set up runs again from the proof, with a new wait (the shared DNS watch days) for the record. Everything the set
  * up checks is checked again, the name claim included (MailDomain::taken), so a name another service proved in the meantime is
  * refused. Any other failure is a system failure and keeps the support text.
  */
@@ -62,7 +62,7 @@ final class MailRetry {
 	}
 
 	/**
-	 * Starts the set up again: a new 14 days for the proof, the count of failed attempts cleared, the state back to set up.
+	 * Starts the set up again: a new wait (the shared DNS watch days) for the proof, the count of failed attempts cleared, the state back to set up.
 	 *
 	 * @param Resource $r Resource.
 	 * @return bool|null True when it was started, false when it cannot be, null when the lock was busy.
