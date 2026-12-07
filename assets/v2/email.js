@@ -527,6 +527,7 @@
 				},
 				{
 					label: t.actions,
+					align: 'end',
 					node: function ( box ) {
 						return h( 'span', { class: 'v2-actions' }, [
 							logic.canReveal( box, shown )

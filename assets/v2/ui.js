@@ -129,7 +129,10 @@
 		// that has more tabs behind it fades out (data-edge says which; the style draws it), so no half tab stands at an edge.
 		function edges() {
 			var room = list.scrollWidth - list.clientWidth;
-			list.setAttribute( 'data-edge', room <= 1 ? 'none' : list.scrollLeft <= 1 ? 'start' : list.scrollLeft >= room - 1 ? 'end' : 'middle' );
+			list.setAttribute(
+				'data-edge',
+				room <= 1 ? 'none' : list.scrollLeft <= 1 ? 'start' : list.scrollLeft >= room - 1 ? 'end' : 'middle'
+			);
 		}
 		window.requestAnimationFrame( function () {
 			var on = list.querySelector( '[aria-current]' );

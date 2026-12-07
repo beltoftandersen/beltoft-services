@@ -252,9 +252,7 @@
 			wrap.appendChild(
 				ui.section(
 					card.title,
-					card.lines.length
-						? ui.lines( card.lines )
-						: h( 'p', { class: 'v2-muted' }, [ t.bNoAddress ] ),
+					card.lines.length ? ui.lines( card.lines ) : h( 'p', { class: 'v2-muted' }, [ t.bNoAddress ] ),
 					null,
 					[ open ]
 				)

@@ -33,6 +33,7 @@
 				},
 				{
 					label: t.actions,
+					align: 'end',
 					node: function ( alias ) {
 						return ui.dangerButton( {
 							label: t.delete,
