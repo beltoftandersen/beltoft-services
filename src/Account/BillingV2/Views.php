@@ -209,17 +209,26 @@ final class Views implements View {
 
 	/**
 	 * Runs a callback with the shop's request in the language of the answer, so the links WooCommerce gives (checkout, cart, account
-	 * endpoints) are the pages of that language, as on the classic page.
+	 * endpoints) are the pages of that language, as on the classic page. The site's language plugin does it: the filter
+	 * beltoft_services_language_runner gives a callable function ( string $language, callable $fn ) that returns what the callback
+	 * returns and puts the language back, also when the callback throws. With no runner the callback runs as it is.
 	 *
 	 * @param callable $fn Callback.
 	 * @return mixed
 	 */
 	private static function in_language( callable $fn ) {
-		if ( ! class_exists( '\Zerolang\Request' ) ) {
+		/**
+		 * The runner that puts the request in a language for the length of a callback.
+		 *
+		 * @param callable|null $runner function ( string $language, callable $fn ): mixed.
+		 */
+		$runner = apply_filters( 'beltoft_services_language_runner', null );
+
+		if ( ! is_callable( $runner ) ) {
 			return $fn();
 		}
 
-		return \Zerolang\Request::in_language( strtolower( substr( determine_locale(), 0, 2 ) ), $fn );
+		return $runner( strtolower( substr( determine_locale(), 0, 2 ) ), $fn );
 	}
 
 	/** @inheritDoc */

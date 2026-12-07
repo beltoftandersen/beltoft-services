@@ -107,6 +107,26 @@ final class ViewsTest extends UsageTestCase {
 		$this->assertSame( 'subscriptions', $slugs[0] );
 	}
 
+	public function test_a_view_is_built_inside_the_language_runner_of_the_site(): void {
+		$seen   = array();
+		$runner = static function () use ( &$seen ) {
+			return static function ( string $language, callable $fn ) use ( &$seen ) {
+				$seen[] = $language;
+
+				return $fn();
+			};
+		};
+		$user   = self::factory()->user->create( array( 'role' => 'customer' ) );
+
+		add_filter( 'beltoft_services_language_runner', $runner );
+		$page = ( new Views() )->build( $user, 'billing', 'orders' );
+		remove_filter( 'beltoft_services_language_runner', $runner );
+
+		$this->assertSame( array( 'en' ), $seen, 'The runner gets the two letters of the language of the answer.' );
+		$this->assertIsArray( $page, 'What the callback built is what the view gives.' );
+		$this->assertIsArray( ( new Views() )->build( $user, 'billing', 'orders' ), 'With no runner the view is built as it is.' );
+	}
+
 	public function test_the_routes_are_the_areas_and_nothing_else(): void {
 		$view = new Views();
 

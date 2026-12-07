@@ -281,7 +281,7 @@ final class Subs {
 
 	/**
 	 * Runs a callback in the display of prices (with or without VAT) the classic pages show for this order or subscription. The classic
-	 * page decides it from the request (the zerolang-currency plugin: what the order was charged, the customer's own tax situation); the
+	 * page decides it from the request (the site's currency plugin: what the order was charged, the customer's own tax situation); the
 	 * dashboard's data call is not a page, so it would show the shop's stored display. An order that carries tax shows prices with it.
 	 *
 	 * @param \WC_Abstract_Order $order Order or subscription.
