@@ -24,37 +24,279 @@
 
 	// -- DNS records ------------------------------------------------------------------------------------------------
 
-	/* The records of the zone, read from the classic records route. At most a few at first; the button shows the rest. */
+	/* The records of the zone, read from the classic records route and changed through the same route (PUT and DELETE one name and type): one
+	 * table row per record, an Add button, Edit (the same form, filled) and Delete with a question. The server judges every value and its own
+	 * words are shown; the table is the route's answer for the set that was changed. */
 	function recordsBox( ctx, d, p ) {
 		var t = d.t;
+		var zone = p.zone;
 		var box = h( 'div', {}, [ ui.loadingRows( 3 ) ] );
 		var all = false;
 		var rows = [];
+		var notes = [];
+		var paused = !! p.off;
+
+		function failure( reply, close ) {
+			var code = reply && reply.data ? reply.data.code : '';
+
+			if ( 'paused' === code ) {
+				paused = true;
+			}
+			if ( close ) {
+				close();
+			}
+			ui.toast( logic.replyProblem( t, reply ), 'error', t.ok );
+			if ( 'paused' === code ) {
+				ctx.reload();
+			} else if ( 'stale' === code ) {
+				load( true );
+			}
+		}
+
+		function send( req ) {
+			return S.call( ctx, d.id + '/dns-records/' + req.path, req.method, req.body );
+		}
+
+		function remove( row ) {
+			var req = logic.deleteRequest( zone, rows, row );
+
+			return send( req ).then(
+				function ( reply ) {
+					if ( ! reply.ok ) {
+						failure( reply );
+
+						return false;
+					}
+					rows = logic.mergeRows( zone, rows, req.keys, ( reply.data || {} ).rows );
+					draw();
+					ui.toast( t.dnsDeleted, 'ok', t.ok );
+
+					return true;
+				},
+				function () {
+					ui.toast( t.dnsNetwork, 'error', t.ok );
+				}
+			);
+		}
+
+		/* The form of one record: type first, then only the fields that type takes. original is the row being changed, null for a new one. */
+		function openForm( original, opener ) {
+			var start = original || { type: 'A', name: '', ttl: 3600, value: '' };
+			var fixed = !! original && logic.setSize( rows, zone, original ) > 1;
+			var type = ui.field( {
+				kind: 'select',
+				label: t.dnsType,
+				value: start.type,
+				options: logic.TYPES.map( function ( x ) {
+					return { value: x, label: x };
+				} )
+			} );
+			var name = ui.field( { label: t.dnsName, value: start.name, hint: fixed ? t.dnsSetHint : t.dnsNameHint, spellcheck: false } );
+			var value = ui.field( { label: t.dnsValue, value: start.value, spellcheck: false } );
+			var ttl = ui.field( {
+				kind: 'select',
+				label: t.dnsTtl,
+				value: start.ttl,
+				options: logic.ttlChoices( start.ttl ).map( function ( n ) {
+					return { value: n, label: logic.ttlText( n, t, fill ) };
+				} )
+			} );
+			var extras = {};
+			var extraBox = h( 'div' );
+			var err = h( 'p', { class: 'v2-field__error', role: 'alert', hidden: true } );
+			var fields = { name: name, value: value };
+
+			[
+				[ 'priority', t.dnsPriority ],
+				[ 'weight', t.dnsWeight ],
+				[ 'port', t.dnsPort ],
+				[ 'flag', t.dnsFlag ]
+			].forEach( function ( x ) {
+				extras[ x[ 0 ] ] = ui.field( {
+					label: x[ 1 ],
+					value: undefined === start[ x[ 0 ] ] ? '' : start[ x[ 0 ] ],
+					inputmode: 'numeric',
+					spellcheck: false
+				} );
+			} );
+			extras.tag = ui.field( {
+				kind: 'select',
+				label: t.dnsTag,
+				value: start.tag || 'issue',
+				options: logic.TAGS.map( function ( x ) {
+					return { value: x, label: x };
+				} )
+			} );
+			if ( fixed ) {
+				type.input.disabled = true;
+				name.input.disabled = true;
+			}
+
+			function showExtras() {
+				ui.clear( extraBox );
+				logic.extraKeys( type.input.value ).forEach( function ( key ) {
+					extraBox.appendChild( extras[ key ].node );
+				} );
+			}
+			function say( text ) {
+				err.textContent = text;
+				err.hidden = ! text;
+			}
+			function typed() {
+				var vals = { name: name.input.value, type: type.input.value, ttl: ttl.input.value, value: value.input.value };
+
+				Object.keys( extras ).forEach( function ( key ) {
+					vals[ key ] = extras[ key ].input.value;
+				} );
+
+				return vals;
+			}
+
+			type.input.addEventListener( 'change', showExtras );
+			showExtras();
+
+			ui.modal( {
+				title: original ? fill( t.dnsEditLabel, original.type, original.name ) : t.dnsAdd,
+				body: h( 'div', {}, [ type.node, name.node, extraBox, value.node, ttl.node, err ] ),
+				submit: t.dnsSave,
+				cancel: t.cancel,
+				returnFocus: opener,
+				onSubmit: function ( close ) {
+					var read = logic.readValues( typed(), zone );
+					var req;
+
+					say( '' );
+					name.error( '' );
+					value.error( '' );
+					if ( read.problem ) {
+						say( t[ read.problem ] );
+
+						return null;
+					}
+					req = logic.saveRequest( zone, rows, original, read.row );
+
+					return send( req ).then(
+						function ( reply ) {
+							var code = reply.data ? reply.data.code : '';
+							var field = logic.fieldOfCode( code );
+
+							if ( reply.ok ) {
+								rows = logic.mergeRows( zone, rows, req.keys, ( reply.data || {} ).rows );
+								close();
+								draw();
+								ui.toast( t.dnsSaved, 'ok', t.ok );
+							} else if ( 'paused' === code || 'stale' === code ) {
+								failure( reply, close );
+							} else if ( field && fields[ field ] && ! ( 'name' === field && fixed ) ) {
+								fields[ field ].error( logic.replyProblem( t, reply ) );
+							} else {
+								say( logic.replyProblem( t, reply ) );
+							}
+						},
+						function () {
+							say( t.dnsNetwork );
+						}
+					);
+				}
+			} );
+		}
+
+		function actions( row ) {
+			var kids = [];
+
+			if ( paused || row.disabled ) {
+				return null;
+			}
+			kids.push(
+				ui.button( {
+					label: t.dnsEdit,
+					tone: 'secondary',
+					small: true,
+					onClick: function ( btn ) {
+						openForm( row, btn );
+					}
+				} )
+			);
+			kids.push(
+				ui.dangerButton( {
+					label: t.dnsDelete,
+					small: true,
+					text: function () {
+						return ( logic.noteFor( notes, row, zone ) + ' ' + t.dnsDeleteQ ).trim();
+					},
+					confirmLabel: t.dnsDelete,
+					t: t,
+					onConfirm: function () {
+						return remove( row );
+					}
+				} )
+			);
+
+			return h( 'span', { class: 'v2-confirm' }, kids );
+		}
 
 		function draw() {
 			var list = logic.recordsShown( rows, all, 15 );
+			var anyOff = rows.some( function ( row ) {
+				return row.disabled;
+			} );
+			var columns = [
+				{
+					label: t.dnsType,
+					node: function ( row ) {
+						return h( 'code', { class: 'v2-records__tag' }, [ row.type ] );
+					}
+				},
+				{
+					label: t.dnsName,
+					node: function ( row ) {
+						return row.name;
+					}
+				},
+				{
+					label: t.dnsValue,
+					node: function ( row ) {
+						return h( 'code', {}, [ logic.recordValue( row ) ] );
+					}
+				},
+				{
+					label: t.dnsTtl,
+					node: function ( row ) {
+						return logic.ttlText( row.ttl, t, fill );
+					}
+				}
+			];
+
+			if ( anyOff ) {
+				columns.push( {
+					label: t.dnsStatus,
+					node: function ( row ) {
+						return row.disabled ? ui.status( 'off', t.dnsOff ) : '';
+					}
+				} );
+			}
+			columns.push( { sr: t.dnsActions, align: 'end', node: actions } );
 
 			ui.clear( box );
+			if ( ! paused ) {
+				box.appendChild(
+					h( 'p', {}, [
+						ui.button( {
+							label: t.dnsAdd,
+							tone: 'primary',
+							onClick: function ( btn ) {
+								openForm( null, btn );
+							}
+						} )
+					] )
+				);
+			}
 			if ( ! rows.length ) {
 				box.appendChild( ui.empty( t.dnsEmpty ) );
 
 				return;
 			}
-			box.appendChild(
-				ui.records(
-					list.map( function ( row ) {
-						var r = logic.recordFields( row, t, fill );
-
-						return {
-							tag: r.tag,
-							text: r.text,
-							state: r.off ? ui.status( 'off', t.dnsOff ) : null,
-							fields: r.fields
-						};
-					} ),
-					{ copy: t.copy, copied: t.copied, label: t.dnsRecords }
-				)
-			);
+			box.appendChild( ui.table( { label: t.dnsRecords, columns: columns, rows: list } ) );
 			if ( rows.length > list.length || ( all && rows.length > 15 ) ) {
 				box.appendChild(
 					h( 'p', {}, [
@@ -71,22 +313,39 @@
 			}
 		}
 
-		S.call( ctx, d.id + '/dns-records', 'GET' ).then(
-			function ( reply ) {
-				ui.clear( box );
-				if ( ! reply.ok || ! reply.data || ! Array.isArray( reply.data.rows ) ) {
-					box.appendChild( ui.notice( 'warn', S.problem( d, reply, t.dnsUnavailable ) ) );
+		function load( quiet ) {
+			return S.call( ctx, d.id + '/dns-records', 'GET' ).then(
+				function ( reply ) {
+					if ( ! reply.ok || ! reply.data || ! Array.isArray( reply.data.rows ) ) {
+						if ( ! quiet ) {
+							ui.clear( box );
+							box.appendChild(
+								ui.notice(
+									'warn',
+									403 === reply.status && reply.data && reply.data.message
+										? reply.data.message
+										: S.problem( d, reply, t.dnsUnavailable )
+								)
+							);
+						}
 
-					return;
+						return;
+					}
+					rows = logic.sortRows( reply.data.rows, zone );
+					notes = Array.isArray( reply.data.notes ) ? reply.data.notes : [];
+					paused = paused || !! reply.data.paused;
+					draw();
+				},
+				function () {
+					if ( ! quiet ) {
+						ui.clear( box );
+						box.appendChild( ui.notice( 'warn', t.dnsUnavailable ) );
+					}
 				}
-				rows = reply.data.rows;
-				draw();
-			},
-			function () {
-				ui.clear( box );
-				box.appendChild( ui.notice( 'warn', t.dnsUnavailable ) );
-			}
-		);
+			);
+		}
+
+		load( false );
 
 		return box;
 	}
