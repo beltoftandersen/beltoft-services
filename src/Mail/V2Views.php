@@ -46,6 +46,17 @@ final class V2Views implements View {
 		add_filter( 'beltoft_services_v2_overview_live', array( __CLASS__, 'overview_live' ), 25, 2 );
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 55 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 25 );
+		add_filter( 'beltoft_services_v2_service_routes', array( __CLASS__, 'service_routes' ), 25 );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_service_routes: the classic address part of the email tab and the dashboard's route for it.
+	 *
+	 * @param mixed $routes Routes so far.
+	 * @return array<string, string>
+	 */
+	public static function service_routes( $routes ): array {
+		return ( is_array( $routes ) ? $routes : array() ) + array( self::area()->slug() => self::SEGMENT );
 	}
 
 	/**

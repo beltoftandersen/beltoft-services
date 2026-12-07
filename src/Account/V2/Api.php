@@ -174,6 +174,14 @@ final class Api {
 					'data'   => admin_url( 'admin-ajax.php?action=' . self::DATA_ACTION ),
 					'logout' => wp_logout_url( Lang::base_url( $lang ) ),
 					'usage'  => LiveUsage::config(),
+					/**
+					 * What the dashboard tells about this customer besides who they are, by key (counts, flash): a script draws each under
+					 * ui.part( 'boot.<key>' ). Only values for this customer alone; the page itself is the same for everybody.
+					 *
+					 * @param array<string, mixed> $extras Extras so far.
+					 * @param int                  $user   The customer.
+					 */
+					'extras' => (array) apply_filters( 'beltoft_services_v2_boot', array(), (int) $user->ID ),
 					'first'  => array( 'status' => $first['status'] ) + $first['body'],
 				);
 			}

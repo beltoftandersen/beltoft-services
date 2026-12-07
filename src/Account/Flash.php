@@ -34,10 +34,26 @@ final class Flash {
 			return;
 		}
 
+		foreach ( self::take() as $line ) {
+			printf( '<p hidden data-bs-flash="%1$s">%2$s</p>', esc_attr( $line['tone'] ), esc_html( $line['text'] ) );
+		}
+	}
+
+	/**
+	 * The notices that wait, as plain lines (tone fail or done, text without tags), and clears them. The dashboard (v2) tells them in a toast.
+	 *
+	 * @return array<int, array{tone: string, text: string}>
+	 */
+	public static function take(): array {
+		if ( ! function_exists( 'wc_get_notices' ) || ! function_exists( 'wc_clear_notices' ) || ! function_exists( 'WC' ) || ! WC()->session ) {
+			return array();
+		}
+
 		$notices = wc_get_notices();
+		$lines   = array();
 
 		if ( ! $notices ) {
-			return;
+			return array();
 		}
 
 		foreach ( $notices as $kind => $list ) {
@@ -45,11 +61,13 @@ final class Flash {
 				$text = trim( wp_strip_all_tags( is_array( $notice ) ? (string) ( $notice['notice'] ?? '' ) : (string) $notice ) );
 
 				if ( '' !== $text ) {
-					printf( '<p hidden data-bs-flash="%1$s">%2$s</p>', 'error' === $kind ? 'fail' : 'done', esc_html( $text ) );
+					$lines[] = array( 'tone' => 'error' === $kind ? 'fail' : 'done', 'text' => $text );
 				}
 			}
 		}
 
 		wc_clear_notices();
+
+		return $lines;
 	}
 }

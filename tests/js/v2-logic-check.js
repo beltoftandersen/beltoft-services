@@ -10,6 +10,7 @@ const server = require( plugin + 'assets/v2/server-logic.js' );
 const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
+const ovl = require( plugin + 'assets/v2/overview-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
 const lines = [];
 
@@ -352,6 +353,16 @@ same( [ dom.claimStep( { status: 'pending' } ), dom.claimStep( { status: 'verifi
 same( [ dom.transferForms( { step: 'review', dns_tab: 'DNS records' } ), dom.transferForms( { step: 'copy', waiting: true } ), dom.transferForms( { step: 'copy', waiting: false } ), dom.transferForms( { step: 'registry', registry: true } ), dom.transferForms( { step: 'registry', registry: false } ), dom.transferForms( null ) ],
 	[ [ 'dnsLink' ], [ 'check' ], [], [ 'registry' ], [], [] ], 'which forms a transfer step draws' );
 same( [ dom.codeProblem( '  ' ), dom.codeProblem( 'abc123' ) ], [ 'transferNeedCode', '' ], 'an empty transfer code is refused before the route is asked' );
+
+// -- overview: activity log and menu counts ------------------------------------------------------------------------
+const routesMap = { servers: 'servers', domains: 'domains', 'e-mail': 'email' };
+same( [ ovl.routeFor( 'https://x.test/en/my-account/servers/web-1/', 7, routesMap ), ovl.routeFor( '/da/min-konto/domains/x-com/?a=1', 9, routesMap ), ovl.routeFor( 'https://x.test/en/my-account/e-mail/a/', 3, routesMap ),
+	ovl.routeFor( 'https://x.test/en/my-account/licenses/', 3, routesMap ), ovl.routeFor( '', 3, routesMap ), ovl.routeFor( '/servers/x/', 0, routesMap ) ],
+	[ 'servers/7', 'domains/9', 'email/3', '', '', '' ], 'a line of the log leads to the dashboard page of its service when the service has one' );
+same( ovl.mergeDays( [ { day: 'a', label: 'Today', lines: [ 1 ] } ], [ { day: 'a', label: 'Today', lines: [ 2 ] }, { day: 'b', label: 'Yesterday', lines: [ 3 ] } ] ),
+	[ { day: 'a', label: 'Today', lines: [ 1, 2 ] }, { day: 'b', label: 'Yesterday', lines: [ 3 ] } ], 'the next page continues the last day shown' );
+same( [ ovl.pageUrl( 'https://x/activity', 8, 0, 0 ), ovl.pageUrl( 'https://x/activity', 20, 5, 99 ) ], [ 'https://x/activity?limit=8&service=0', 'https://x/activity?limit=20&service=5&before=99' ], 'the address of a page of the log' );
+same( ovl.menuCounts( { servers: 2, domains: 0, email: 1 } ), { servers: 2, email: 1 }, 'a menu entry with no services has no number' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );

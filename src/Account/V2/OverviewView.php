@@ -8,6 +8,7 @@
 namespace BeltoftServices\Account\V2;
 
 use BeltoftServices\Account\Overview;
+use BeltoftServices\Account\OverviewActivity;
 use BeltoftServices\Account\OverviewData;
 use BeltoftServices\Account\ServiceArea;
 
@@ -48,6 +49,7 @@ final class OverviewView implements View {
 	 */
 	public static function scripts( $files ): array {
 		$files   = is_array( $files ) ? $files : array();
+		$files[] = 'assets/v2/overview-logic.js';
 		$files[] = 'assets/v2/overview.js';
 
 		return $files;
@@ -67,6 +69,16 @@ final class OverviewView implements View {
 			'covers'       => __( 'Covers', 'beltoft-services' ),
 			'more'         => __( 'More in the current My Account: activity, orders, billing and the other services.', 'beltoft-services' ),
 			'welcome'      => __( 'Welcome', 'beltoft-services' ),
+			// The activity log: the classic section's own words.
+			'activity'        => __( 'Recent activity', 'beltoft-services' ),
+			'activityMore'    => __( 'Show more', 'beltoft-services' ),
+			'activityAll'     => __( 'All services', 'beltoft-services' ),
+			'activityFor'     => __( 'Show activity for', 'beltoft-services' ),
+			'activityLoading' => __( 'Loading', 'beltoft-services' ),
+			'activityFailed'  => __( 'Could not load the activity. Please try again.', 'beltoft-services' ),
+			'activityEmpty'   => __( 'Nothing to show for this service yet.', 'beltoft-services' ),
+			'activityTime'    => __( 'Time', 'beltoft-services' ),
+			'activityWhat'    => __( 'What happened', 'beltoft-services' ),
 		);
 	}
 
@@ -102,6 +114,14 @@ final class OverviewView implements View {
 			'blocks'    => array(),
 			'payment'   => null,
 			'welcome'   => $data['welcome'],
+			// The activity log is read by the page from the classic route, newest first and never cached; the lines of a service that is a
+			// view of the dashboard lead there (the classic address part => the route).
+			'activity'  => array(
+				'url'    => esc_url_raw( rest_url( \BeltoftServices\Api\Routes::NAMESPACE . '/activity' ) ),
+				'first'  => OverviewActivity::FIRST,
+				'more'   => OverviewActivity::MORE,
+				'routes' => BootExtras::routes(),
+			),
 		);
 
 		foreach ( (array) $data['attention'] as $item ) {

@@ -341,3 +341,5 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 	.v2-header__actions { width: 100%; }
 	.v2-header__actions .v2-confirm__ask { left: 0; right: auto; }
 }
+.bs-v2__rail .v2-count { margin-left: var(--v2-space-2); padding: 0 var(--v2-space-2); border-radius: var(--v2-radius); background: var(--v2-box-bg); color: var(--v2-text-muted); font-size: var(--v2-text-size-small); }
+.v2-activity__day { margin: var(--v2-space-4) 0 var(--v2-space-2); font-size: var(--v2-text-size-small); color: var(--v2-text-muted); }

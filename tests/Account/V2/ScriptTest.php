@@ -199,6 +199,7 @@ class ScriptTest extends \WP_UnitTestCase {
 			array( 'v2/databases.js', 'v2/db-tabs.js' ),
 			array( 'v2/network-tabs.js', 'v2/db-tabs.js' ),
 			array( 'v2/servers.js', 'v2/domains.js' ),
+			array( 'v2/overview-logic.js', 'v2/overview.js' ),
 			array( 'v2/dom-logic.js', 'v2/domains.js' ),
 			array( 'v2/domains.js', 'v2/dom-tabs.js' ),
 			array( 'v2/server-tabs.js', 'v2/dom-tabs.js' ),
@@ -245,7 +246,9 @@ class ScriptTest extends \WP_UnitTestCase {
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/db-logic.js' ), $dl );
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/dom-logic.js' ), $ml );
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/mail-logic.js' ), $el );
+		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/overview-logic.js' ), $ol );
 		$logic = array(
+			'v2/overview.js'    => $members( (string) $ol[1] ),
 			'v2/domains.js'     => $members( (string) $ml[1] ),
 			'v2/dom-tabs.js'    => $members( (string) $ml[1] ),
 			'v2/dom-claim.js'   => $members( (string) $ml[1] ),

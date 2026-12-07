@@ -634,6 +634,13 @@
 				state.user = boot.user.id;
 				state.usage = boot.usage;
 				state.logout = boot.logout;
+				// What the boot says about this customer alone (the numbers beside the menu, the notices that wait): each key is drawn by the part
+				// a script registered as 'boot.<key>'. The engine names none.
+				Object.keys( boot.extras || {} ).forEach( function ( key ) {
+					if ( ui.parts[ 'boot.' + key ] ) {
+						ui.parts[ 'boot.' + key ]( boot.extras[ key ], doc );
+					}
+				} );
 
 				who.hidden = false;
 				clear( who );

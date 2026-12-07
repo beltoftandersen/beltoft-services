@@ -86,6 +86,127 @@
 		);
 	}
 
+	// The activity log: read by the page from the classic route (never cached), newest first, a page at a time. The select starts the log
+	// again for one service; a line of a service that is a view of the dashboard leads there.
+	function activity( cfg, words, ctx ) {
+		var logic = window.bsV2OverviewLogic;
+		var box = h( 'div', { class: 'v2-activity' } );
+		var list = h( 'div', { class: 'v2-activity__list' } );
+		var note = h( 'p', { class: 'v2-muted', hidden: true } );
+		var more = ui.button( {
+			label: words.activityMore,
+			small: true,
+			tone: 'secondary',
+			onClick: function () {
+				load( false );
+			}
+		} );
+		var moreWrap = h( 'p', { hidden: true }, [ more ] );
+		var days = [];
+		var next = 0;
+		var service = 0;
+		var busy = false;
+		var filter = null;
+
+		function lineNode( item ) {
+			var to = logic.routeFor( item.url, item.service_id, cfg.routes );
+			var who = item.url ? link( to ? ctx.routeUrl( to ) : item.url, item.service, !! to ) : h( 'span', {}, [ item.service ] );
+			return { time: item.time, who: who, what: item.text, id: item.id };
+		}
+
+		function draw() {
+			ui.clear( list );
+			days.forEach( function ( day ) {
+				list.appendChild( h( 'h3', { class: 'v2-activity__day' }, [ day.label ] ) );
+				list.appendChild(
+					ui.table( {
+						label: day.label,
+						columns: [
+							{
+								label: words.activityTime,
+								node: function ( r ) {
+									return h( 'span', { class: 'v2-muted' }, [ r.time ] );
+								}
+							},
+							{
+								sr: words.activityFor,
+								node: function ( r ) {
+									return r.who;
+								}
+							},
+							{
+								label: words.activityWhat,
+								width: 'wide',
+								node: function ( r ) {
+									return r.what;
+								}
+							}
+						],
+						rows: day.lines.map( lineNode )
+					} )
+				);
+			} );
+		}
+
+		function say( text ) {
+			note.textContent = text || '';
+			note.hidden = ! text;
+		}
+
+		function load( first ) {
+			if ( busy ) {
+				return;
+			}
+			busy = true;
+			say( '' );
+			more.disabled = true;
+			window.beltoftApi
+				.call( logic.pageUrl( cfg.url, first ? cfg.first : cfg.more, service, first ? 0 : next ), { holder: ctx.holder } )
+				.then( function ( reply ) {
+					if ( ! reply.ok || ! reply.parsed || ! reply.data.days ) {
+						throw new Error( 'activity' );
+					}
+					days = first ? logic.mergeDays( [], reply.data.days ) : logic.mergeDays( days, reply.data.days );
+					next = reply.data.next || 0;
+					draw();
+					if ( first && ! days.length ) {
+						say( words.activityEmpty );
+					}
+					if ( first && ! filter && reply.data.services && reply.data.services.length > 1 ) {
+						filter = ui.control( {
+							kind: 'select',
+							label: words.activityFor,
+							value: '0',
+							options: [ { value: '0', label: words.activityAll } ].concat(
+								reply.data.services.map( function ( s ) {
+									return { value: String( s.id ), label: s.name };
+								} )
+							)
+						} );
+						filter.addEventListener( 'change', function () {
+							service = parseInt( filter.value, 10 ) || 0;
+							load( true );
+						} );
+						box.insertBefore( h( 'p', {}, [ filter ] ), list );
+					}
+				} )
+				.catch( function () {
+					say( words.activityFailed );
+				} )
+				.then( function () {
+					busy = false;
+					more.disabled = false;
+					moreWrap.hidden = ! next;
+				} );
+		}
+
+		box.appendChild( list );
+		box.appendChild( note );
+		box.appendChild( moreWrap );
+		load( true );
+		return ui.section( words.activity, box );
+	}
+
 	function render( body, ctx ) {
 		var data = body.data;
 		var words = ctx.shell;
@@ -135,9 +256,33 @@
 		}
 
 		wrap.appendChild( cols );
+		if ( data.activity && window.beltoftApi ) {
+			wrap.appendChild( activity( data.activity, words, ctx ) );
+		}
 		wrap.appendChild( h( 'p', { class: 'bs-v2__more' }, [ words.more + ' ', link( ctx.classic, words.classic ) ] ) );
 		return wrap;
 	}
+
+	// The numbers beside the menu (the boot call says them) and the notices that wait from a post of the classic account area.
+	ui.part( 'boot.counts', function ( counts, doc ) {
+		var shown = window.bsV2OverviewLogic.menuCounts( counts );
+		Array.prototype.forEach.call( doc.querySelectorAll( '.bs-v2__rail a[data-route]' ), function ( a ) {
+			var n = shown[ a.getAttribute( 'data-route' ).split( '/' )[ 0 ] ];
+			var old = a.querySelector( '.v2-count' );
+			if ( old ) {
+				a.removeChild( old );
+			}
+			if ( n ) {
+				a.appendChild( h( 'span', { class: 'v2-count' }, [ String( n ) ] ) );
+			}
+		} );
+	} );
+
+	ui.part( 'boot.flash', function ( list ) {
+		( list || [] ).forEach( function ( item ) {
+			ui.toast( item.text, 'fail' === item.tone ? 'error' : 'ok' );
+		} );
+	} );
 
 	ui.view( {
 		segment: '',
