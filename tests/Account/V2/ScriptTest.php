@@ -84,9 +84,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		}
 
 		preg_match_all( "/call\( ctx, (?:d\.id|x\.id) \+ '\/([a-z-]+)/", $js, $m );
-		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal', 'db-reveal', 'db-access', 'dns-records', 'domain-authcode', 'mail', 'mail-reveal', 'mail-domains', 'storage-password', 'dedicated' );
-		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal', 'db-reveal', 'db-access', 'dns-records', 'domain-authcode', 'mail', 'mail-reveal', 'mail-domains', 'ssl-panel' );
-		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal', 'db-reveal', 'db-access', 'dns-records', 'domain-authcode', 'dns-import', 'dns-adopt', 'transfer-dns-check', 'transfer-registry-check', 'transfer-dns-confirm', 'transfer-code', 'mail', 'mail-reveal', 'mail-domains' );
+		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal', 'db-reveal', 'db-access', 'dns-records', 'domain-authcode', 'mail', 'mail-reveal', 'mail-domains', 'storage-password', 'dedicated', 'ssl-panel', 'dns-import', 'dns-adopt', 'transfer-dns-check', 'transfer-registry-check', 'transfer-dns-confirm', 'transfer-code' );
 
 		$this->assertSame( array(), array_values( array_diff( array_unique( $m[1] ), $known ) ), 'A view calls a route that is not one of the existing routes.' );
 	}
