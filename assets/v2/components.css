@@ -120,7 +120,7 @@
 .v2-table td { padding: var(--v2-space-3) var(--v2-space-3) var(--v2-space-3) 0; border-bottom: 1px solid var(--v2-divider); vertical-align: top; overflow-wrap: anywhere; }
 .v2-table .is-end { text-align: right; padding-right: 0; }
 .v2-table .is-action .v2-btn { white-space: nowrap; }
-.v2-table .is-action .v2-confirm { flex-wrap: nowrap; }
+@media (min-width: 641px) { .v2-table .is-action .v2-confirm { flex-wrap: nowrap; } }
 .v2-table select.v2-input { min-width: 9em; text-overflow: ellipsis; }
 .v2-table tbody tr { transition: background var(--v2-fast) var(--v2-ease); }
 .v2-table tbody tr:hover { background: var(--v2-box-bg); }
