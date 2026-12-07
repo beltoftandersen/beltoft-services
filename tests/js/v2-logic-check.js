@@ -10,6 +10,7 @@ const server = require( plugin + 'assets/v2/server-logic.js' );
 const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
+const mail = require( plugin + 'assets/v2/mail-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -61,6 +62,7 @@ same( server.fill( '%1$s of %2$s GB', '1,5', '4' ), '1,5 of 4 GB', 'numbered pla
 same( server.fill( 'No %s here', undefined ), 'No  here', 'a missing value is empty, never "undefined"' );
 same( server.problem( words, { expired: true, status: 403 } ), 'E', 'a session that ran out' );
 same( server.problem( words, { status: 429, data: { message: 'x' } } ), 'T', 'too many requests' );
+same( server.problem( words, { status: 429, data: { message: 'Check again in a minute.', next: 1700000000 } } ), 'Check again in a minute.', 'a limit that says when it works again gives its own words' );
 same( server.problem( words, { status: 403, data: {} } ), 'R', 'refused' );
 same( server.problem( words, { status: 422, data: { message: 'The key is not valid.' } } ), 'The key is not valid.', 'the server\'s own words for a 422' );
 same( server.problem( words, { status: 409, data: { message: 'Busy.' } } ), 'Busy.', 'the server\'s own words for a 409' );
@@ -270,6 +272,36 @@ same( dom.formFields( { field: 'beltoft_domain_danger', license: 7, nonce: 'n1' 
 same( [ dom.pageOf( 'https://x.test/a/b/?c=1#d' ), dom.leaves( { url: 'https://x.test/a/b/pay?x=1', text: '' }, 'https://x.test/a/b/' ), dom.leaves( { url: 'https://x.test/a/b/', text: '' }, 'https://x.test/a/b' ),
 	dom.leaves( { url: 'https://x.test/other/', text: 'Refused.' }, 'https://x.test/a/b/' ), dom.leaves( { url: '', text: '' }, 'x' ) ], [ 'https://x.test/a/b', true, false, false, false ], 'a posted form leaves the page only when it said nothing and went elsewhere' );
 same( [ dom.renewResult( { error: false, text: 'Auto-renew is off.' } ), dom.renewResult( { error: true, text: 'Add a payment method first.' } ), dom.renewResult( null ) ], [ 'done', 'refused', 'done' ], 'an auto-renew post is a refusal only on an error notice' );
+// -- email (mail-logic.js) -------------------------------------------------------------------------------------
+same( [ mail.tabOf( 'email/a' ), mail.tabOf( 'email/a/dns' ), mail.dataRoute( 'email/a/dns' ) ], [ 'overview', 'dns', 'email/a' ], 'the tab and the data route of an email domain address' );
+same( mail.rowOf( { name: 'email_domains', data: { rows: [ { route: 'email/a', name: 'a.example' } ] } }, 'email/a' ).name, 'a.example', 'a domain opened from the list is named at once' );
+same( [ mail.rowOf( { name: 'servers', data: { rows: [ { route: 'email/a', name: 'A' } ] } }, 'email/a' ), mail.rowOf( null, 'x' ) ], [ null, null ], 'no list on screen, no name' );
+same( [ mail.wait( { name: 'email_domains' } ), mail.wait( { name: 'email_domain', live: { head: { working: true } } } ), mail.wait( { name: 'email_domain', live: { head: { kind: 'building' } } } ),
+	mail.wait( { name: 'email_domain', live: { head: { kind: 'ready' } } } ), mail.wait( { name: 'email_domain' } ) ], [ 0, 5000, 10000, 0, 0 ], 'a domain is read again by itself only while a change runs or it is set up' );
+same( [ mail.headStatus( { badge: 'Ready', tone: 'ok' } ), mail.headStatus( null ) ], [ { tone: 'ok', text: 'Ready' }, { tone: 'off', text: '' } ], 'the state in the head is the server\'s word' );
+same( [ mail.boxState( { active: false }, false ), mail.boxState( { active: true }, true ), mail.boxState( { active: true }, false ) ],
+	[ { key: 'mailPaused', tone: 'off' }, { key: 'mailHeld', tone: 'busy' }, { key: 'mailActive', tone: 'ok' } ], 'the state of a mailbox row' );
+same( mail.passwordProblem( 'short1', 'short1', 'info@x.example', 10, 128 ), { key: 'mailPwLength', a: 10, b: 128 }, 'a password that is too short' );
+same( mail.passwordProblem( 'abcdefghijkl', 'abcdefghijkl', 'info@x.example', 10, 128 ), { key: 'mailPwMix' }, 'a password needs a letter and a digit' );
+same( mail.passwordProblem( ' abcdefghij1', ' abcdefghij1', 'info@x.example', 10, 128 ), { key: 'mailPwSpace' }, 'a password cannot start with a space' );
+same( mail.passwordProblem( 'ab\u0007cdefghij1', 'ab\u0007cdefghij1', 'info@x.example', 10, 128 ), { key: 'mailPwControl' }, 'a password cannot hold a control character' );
+same( mail.passwordProblem( 'my-info@x.example-1', 'my-info@x.example-1', 'info@x.example', 10, 128 ), { key: 'mailPwAddress' }, 'a password cannot hold the address' );
+same( mail.passwordProblem( 'Xinfo-secret-1', 'Xinfo-secret-1', 'info@x.example', 10, 128 ), { key: 'mailPwLocal' }, 'a password cannot hold the name before the @' );
+same( [ mail.passwordProblem( 'Cleverword12345', 'Cleverword12346', 'a@x.example', 10, 128 ), mail.passwordProblem( 'Cleverword12345', 'Cleverword12345', 'a@x.example', 10, 128 ) ], [ { key: 'mailPwSame' }, null ], 'the two passwords must be the same' );
+same( [ mail.lines( 'a@x.example, b@y.example;\n\n c@z.example ' ), mail.aliasTargets( [ 'a@x.example' ], 'b@y.example\nc@z.example' ) ], [ [ 'a@x.example', 'b@y.example', 'c@z.example' ], [ 'a@x.example', 'b@y.example', 'c@z.example' ] ], 'the addresses of an alias: ticked first, then typed' );
+same( mail.dnsGroups( [ { key: 'mx', required: true }, { key: 'dmarc', required: false }, { key: 'spf', required: true } ] ).needed.map( ( r ) => r.key ), [ 'mx', 'spf' ], 'the needed records' );
+same( mail.dnsGroups( [ { key: 'mx', required: true }, { key: 'dmarc', required: false } ] ).recommended.map( ( r ) => r.key ), [ 'dmarc' ], 'the recommended records' );
+same( [ mail.dnsMode( null ), mail.dnsMode( { done: true } ), mail.dnsMode( { done: false, collapse: 'Show the records' } ), mail.dnsMode( { done: false, collapse: '' } ) ], [ 'none', 'done', 'folded', 'open' ], 'what the DNS tab draws' );
+same( [ mail.recordTone( 'ok' ), mail.recordTone( 'wrong' ), mail.recordTone( 'missing' ), mail.recordTone( 'unchecked' ), mail.recordTone( 'none' ) ], [ 'ok', 'busy', 'busy', 'busy', 'off' ], 'the tone of a record state' );
+same( [ mail.checkButton( 0, 1000, 'Check now', 'Wait' ), mail.checkButton( 1030, 1000, 'Check now', 'Wait' ) ], [ { disabled: false, label: 'Check now', ms: 0 }, { disabled: true, label: 'Wait', ms: 30500 } ], 'Check now works again when the gap has passed' );
+const plan = ( over ) => ( { kind: 'ready', plan: Object.assign( { show: true, is_root: true, root_ready: true, room: true }, over ) } );
+same( [ mail.planMode( plan( { show: false } ), {} ), mail.planMode( plan( { is_root: false, root_ready: false } ), {} ), mail.planMode( plan( { is_root: false } ), { mailboxes: [ 1 ] } ),
+	mail.planMode( plan( { is_root: false } ), { mailboxes: [] } ), mail.planMode( plan( {} ), {} ), mail.planMode( plan( { room: false } ), {} ), mail.planMode( { kind: 'building', plan: plan( {} ).plan }, {} ) ],
+	[ 'none', 'remove-later', 'remove-blocked', 'remove', 'add', 'full', 'list' ], 'what the plan block of a domain offers' );
+same( mail.sentenceParts( 'Part of the %1$s plan of %2$s', 'Team' ), [ 'Part of the Team plan of ', '' ], 'the sentence is cut where the link goes' );
+same( [ mail.canReveal( { reveal: true, email: 'a@x' }, null ), mail.canReveal( { reveal: false, email: 'a@x' }, null ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'a@x', password: 'p' } ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'b@x', password: 'p' } ) ],
+	[ true, false, false, true ], 'a password can be shown once, and not while it is on screen' );
+same( [ mail.revealed( { ok: true, data: { password: 'x' } } ), mail.revealed( { ok: true, data: { password: '' } } ), mail.revealed( { ok: false, status: 409, data: {} } ), mail.revealed( null ) ], [ true, false, false, null ].map( ( v ) => !! v ), 'a reveal that gave a password' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );

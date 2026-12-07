@@ -7,7 +7,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		return (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app.js' );
 	}
 
-	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab', 'databases', 'db-tabs', 'domains', 'dom-tabs' );
+	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab', 'databases', 'db-tabs', 'domains', 'dom-tabs', 'email', 'mail-tabs' );
 
 	public function test_no_text_of_the_server_is_put_in_as_html(): void {
 		foreach ( self::FILES as $file ) {
@@ -36,6 +36,8 @@ class ScriptTest extends \WP_UnitTestCase {
 		'app-tab'      => array(),
 		'databases'    => array( \BeltoftServices\Proxmox\Db\V2Words::class, 'words' ),
 		'db-tabs'      => array( \BeltoftServices\Proxmox\Db\V2Words::class, 'words' ),
+		'email'        => array( \BeltoftServices\Mail\V2Words::class, 'words' ),
+		'mail-tabs'    => array( \BeltoftServices\Mail\V2Words::class, 'words' ),
 	);
 
 	public function test_every_word_a_script_uses_is_sent_by_the_server_and_a_feature_owns_its_words(): void {
@@ -71,7 +73,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		}
 
 		preg_match_all( "/call\( ctx, (?:d\.id|x\.id) \+ '\/([a-z-]+)/", $js, $m );
-		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal', 'db-reveal', 'db-access', 'dns-records', 'domain-authcode' );
+		$known = array( 'metrics', 'usage-alerts', 'delete', 'grow', 'reveal', 'firewall', 'actions', 'dns-check', 'app-reveal', 'db-reveal', 'db-access', 'dns-records', 'domain-authcode', 'mail', 'mail-reveal', 'mail-domains' );
 
 		$this->assertSame( array(), array_values( array_diff( array_unique( $m[1] ), $known ) ), 'A view calls a route that is not one of the existing routes.' );
 	}
@@ -200,6 +202,10 @@ class ScriptTest extends \WP_UnitTestCase {
 			array( 'v2/dom-logic.js', 'v2/domains.js' ),
 			array( 'v2/domains.js', 'v2/dom-tabs.js' ),
 			array( 'v2/server-tabs.js', 'v2/dom-tabs.js' ),
+			array( 'v2/servers.js', 'v2/email.js' ),
+			array( 'v2/server-tabs.js', 'v2/email.js' ),
+			array( 'v2/mail-logic.js', 'v2/email.js' ),
+			array( 'v2/email.js', 'v2/mail-tabs.js' ),
 		) as $pair ) {
 			$this->assertContains( 'assets/' . $pair[0], $files );
 			$this->assertContains( 'assets/' . $pair[1], $files );
@@ -236,9 +242,12 @@ class ScriptTest extends \WP_UnitTestCase {
 		};
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/db-logic.js' ), $dl );
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/dom-logic.js' ), $ml );
+		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/mail-logic.js' ), $el );
 		$logic = array(
 			'v2/domains.js'     => $members( (string) $ml[1] ),
 			'v2/dom-tabs.js'    => $members( (string) $ml[1] ),
+			'v2/email.js'       => $members( (string) $el[1] ),
+			'v2/mail-tabs.js'   => $members( (string) $el[1] ),
 			'v2/databases.js'   => $members( (string) $dl[1] ),
 			'v2/db-tabs.js'     => $members( (string) $dl[1] ),
 			'v2/servers.js'     => $members( (string) $sl[1] ),
@@ -251,7 +260,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertContains( 'lines', $shared );
 		$this->assertContains( 'outcome', $logic['v2/servers.js'] );
 
-		foreach ( array( 'v2/overview.js', 'v2/servers.js', 'v2/server-tabs.js', 'v2/network-tabs.js', 'v2/console-tab.js', 'v2/app-tab.js', 'v2/databases.js', 'v2/db-tabs.js', 'v2/domains.js', 'v2/dom-tabs.js' ) as $file ) {
+		foreach ( array( 'v2/overview.js', 'v2/servers.js', 'v2/server-tabs.js', 'v2/network-tabs.js', 'v2/console-tab.js', 'v2/app-tab.js', 'v2/databases.js', 'v2/db-tabs.js', 'v2/domains.js', 'v2/dom-tabs.js', 'v2/email.js', 'v2/mail-tabs.js' ) as $file ) {
 			// Comments name files ("the components of ui.js"): only the code is read.
 			$js = (string) preg_replace( '#/\*.*?\*/|//[^\n]*#s', '', $read( $file ) );
 			preg_match_all( '/\bui\.([A-Za-z0-9_]+)/', $js, $u );

@@ -44,6 +44,7 @@ final class V2Views implements View {
 		add_filter( 'beltoft_services_v2_overview_live', array( __CLASS__, 'overview_live' ), 10, 2 );
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 10 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 10 );
+		add_filter( 'beltoft_services_v2_common_words', array( __CLASS__, 'common_words' ), 10 );
 		add_filter( 'beltoft_services_v2_long_cached', array( __CLASS__, 'long_cached' ), 10 );
 	}
 
@@ -56,6 +57,16 @@ final class V2Views implements View {
 	 */
 	public static function scripts( $files ): array {
 		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/server-logic.js', 'assets/v2/servers.js', 'assets/v2/server-tabs.js' ) );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_common_words: the words every page of the dashboard shares are the server page's.
+	 *
+	 * @param mixed $words Words so far.
+	 * @return array<string, string>
+	 */
+	public static function common_words( $words ): array {
+		return ( is_array( $words ) ? $words : array() ) + V2Words::strings();
 	}
 
 	/**

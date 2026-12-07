@@ -26,7 +26,10 @@
 			return words.expired;
 		}
 		if ( 429 === reply.status ) {
-			return words.tooMany;
+			// A limit that says when it works again (the Check now gap of the mail and app pages) gives its own words.
+			return reply.data && reply.data.next && 'string' === typeof reply.data.message && reply.data.message
+				? reply.data.message
+				: words.tooMany;
 		}
 		if ( 403 === reply.status ) {
 			return words.refused;
