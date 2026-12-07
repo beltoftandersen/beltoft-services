@@ -125,7 +125,7 @@ final class InvoiceView {
 	 * @param \WC_Order $order Order.
 	 * @return array<int, array{name: string, detail: string, amount: string}>
 	 */
-	private static function rows( \WC_Order $order ): array {
+	public static function rows( \WC_Order $order ): array {
 		$rows = array();
 
 		foreach ( self::fees( $order ) as $fee ) {
