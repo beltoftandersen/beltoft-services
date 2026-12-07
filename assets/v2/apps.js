@@ -64,10 +64,10 @@
 						label: shell.apps_name,
 						width: 'wide',
 						node: function ( row ) {
+							var to = logic.rowRoute( row, live[ row.id ] );
+
 							return h( 'span', { class: 'v2-cell-name' }, [
-								h( 'a', { href: row.route ? ctx.routeUrl( row.route ) : row.url, 'data-v2': row.route ? true : null }, [
-									row.name
-								] )
+								h( 'a', { href: to ? ctx.routeUrl( to ) : row.url, 'data-v2': to ? true : null }, [ row.name ] )
 							] );
 						}
 					},

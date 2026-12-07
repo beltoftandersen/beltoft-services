@@ -54,7 +54,16 @@
 		return { href: withNonce( open.url, nonce ), external: true };
 	}
 
+	/* Where the name of an app in the list leads: the app's own page inside the dashboard when another plugin draws it (the same place its
+	 * Open button leads to), else the app's page of this area. */
+	function rowRoute( row, liveRow ) {
+		var open = liveRow && liveRow.open;
+
+		return ( open && open.route ) || ( row && row.route ) || '';
+	}
+
 	var api = {
+		rowRoute: rowRoute,
 		dataRoute: dataRoute,
 		rowOf: rowOf,
 		wait: wait,
