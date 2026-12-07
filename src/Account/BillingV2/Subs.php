@@ -49,7 +49,7 @@ final class Subs {
 	 * @return array<string, string>
 	 */
 	public static function row( \WC_Subscription $sub ): array {
-		$row = SubscriptionPages::row( $sub );
+		$row = (array) self::shown( $sub, static fn() => SubscriptionPages::row( $sub ) );
 
 		return array(
 			'id'     => (string) $sub->get_id(),
@@ -88,6 +88,16 @@ final class Subs {
 	 * @return array<int, array<string, mixed>>
 	 */
 	public static function lines( \WC_Abstract_Order $order ): array {
+		return (array) self::shown( $order, static fn() => self::lines_of( $order ) );
+	}
+
+	/**
+	 * The item lines, in the display of prices in force.
+	 *
+	 * @param \WC_Abstract_Order $order Subscription or order.
+	 * @return array<int, array<string, mixed>>
+	 */
+	private static function lines_of( \WC_Abstract_Order $order ): array {
 		$lines = array();
 
 		foreach ( $order->get_items() as $item_id => $item ) {
@@ -245,7 +255,7 @@ final class Subs {
 		$ended  = in_array( $status, SubscriptionPages::ENDED, true );
 		$when   = (int) $sub->get_time( 'end', 'gmt' );
 		$when   = $when > 0 ? $when : (int) $sub->get_time( 'cancelled', 'gmt' );
-		$totals = (array) $sub->get_order_item_totals();
+		$totals = (array) self::shown( $sub, static fn() => $sub->get_order_item_totals() );
 
 		unset( $totals['payment_method'] ); // The payment method is a line of the details.
 
@@ -266,6 +276,34 @@ final class Subs {
 			'address'  => self::addresses( $sub ),
 			'classic'  => (string) $sub->get_view_order_url(),
 		);
+	}
+
+	/**
+	 * Runs a callback in the display of prices (with or without VAT) the classic pages show for this order or subscription. The classic
+	 * page decides it from the request (the zerolang-currency plugin: what the order was charged, the customer's own tax situation); the
+	 * dashboard's data call is not a page, so it would show the shop's stored display. An order that carries tax shows prices with it.
+	 *
+	 * @param \WC_Abstract_Order $order Order or subscription.
+	 * @param callable          $fn    Callback.
+	 * @return mixed
+	 */
+	public static function shown( \WC_Abstract_Order $order, callable $fn ) {
+		if ( ! wc_tax_enabled() ) {
+			return $fn();
+		}
+
+		$mode  = (float) $order->get_total_tax() > 0 ? 'incl' : 'excl';
+		$force = static fn() => $mode;
+
+		add_filter( 'pre_option_woocommerce_tax_display_cart', $force, 5 );
+		add_filter( 'pre_option_woocommerce_tax_display_shop', $force, 5 );
+
+		try {
+			return $fn();
+		} finally {
+			remove_filter( 'pre_option_woocommerce_tax_display_cart', $force, 5 );
+			remove_filter( 'pre_option_woocommerce_tax_display_shop', $force, 5 );
+		}
 	}
 
 	/**

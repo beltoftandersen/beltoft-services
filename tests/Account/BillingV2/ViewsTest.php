@@ -92,6 +92,14 @@ final class ViewsTest extends UsageTestCase {
 		$this->assertSame( array(), $page['rows'] );
 	}
 
+	public function test_the_price_display_of_an_order_is_set_only_while_it_is_formatted(): void {
+		$order = $this->order( $this->user );
+		$seen  = Subs::shown( $order, static fn() => has_filter( 'pre_option_woocommerce_tax_display_cart' ) );
+
+		$this->assertFalse( has_filter( 'pre_option_woocommerce_tax_display_cart' ), 'The display is put back.' );
+		$this->assertSame( wc_tax_enabled(), false !== $seen, 'While formatting, a display is fixed (when the shop charges tax).' );
+	}
+
 	public function test_a_customer_with_a_subscription_has_the_subscriptions_tab(): void {
 		$this->sub( $this->user, 'Plan A' );
 		$slugs = array_column( $this->answer( 'billing' )['body']['data']['tabs'], 'slug' );

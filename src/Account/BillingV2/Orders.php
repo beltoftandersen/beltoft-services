@@ -78,7 +78,7 @@ final class Orders {
 			'status' => Text::plain_text( wc_get_order_status_name( $order->get_status() ) ),
 			'tone'   => self::tone( $order->get_status() ),
 			/* translators: 1: formatted order total, 2: number of items bought. */
-			'total'  => Text::plain_text( sprintf( _n( '%1$s for %2$d item', '%1$s for %2$d items', $count, 'woocommerce' ), $order->get_formatted_order_total(), $count ) ),
+			'total'  => Text::plain_text( sprintf( _n( '%1$s for %2$d item', '%1$s for %2$d items', $count, 'woocommerce' ), (string) Subs::shown( $order, static fn() => $order->get_formatted_order_total() ), $count ) ),
 		);
 	}
 
@@ -218,7 +218,7 @@ final class Orders {
 			'status'    => Text::plain_text( wc_get_order_status_name( $order->get_status() ) ),
 			'tone'      => self::tone( $order->get_status() ),
 			'lines'     => $lines,
-			'totals'    => Subs::totals( (array) $order->get_order_item_totals() ),
+			'totals'    => Subs::totals( (array) Subs::shown( $order, static fn() => $order->get_order_item_totals() ) ),
 			'note'      => Text::plain_text( (string) $order->get_customer_note() ),
 			'notes'     => Subs::notes( $order ),
 			'downloads' => self::downloads( $order ),

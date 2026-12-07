@@ -55,6 +55,9 @@ final class Views implements View {
 		add_action( 'woocommerce_customer_save_address', array( __CLASS__, 'address_changed' ), 10, 1 );
 		add_action( 'updated_user_meta', array( __CLASS__, 'meta_changed' ), 10, 3 );
 		add_action( 'added_user_meta', array( __CLASS__, 'meta_changed' ), 10, 3 );
+		// The order list is built again when an order is made or saved (a new order starts as pending: no status change is heard).
+		add_action( 'woocommerce_new_order', array( __CLASS__, 'order_saved' ), 10, 1 );
+		add_action( 'woocommerce_update_order', array( __CLASS__, 'order_saved' ), 10, 1 );
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 65 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 35 );
 	}
@@ -66,6 +69,19 @@ final class Views implements View {
 	 */
 	public static function address_changed( $user_id ): void {
 		\BeltoftServices\Account\V2\Cache::bump( (int) $user_id );
+	}
+
+	/**
+	 * An order was made or saved: its customer's lists are built again.
+	 *
+	 * @param mixed $order_id Order id.
+	 */
+	public static function order_saved( $order_id ): void {
+		$order = wc_get_order( (int) $order_id );
+
+		if ( $order && (int) $order->get_customer_id() > 0 ) {
+			\BeltoftServices\Account\V2\Cache::bump( (int) $order->get_customer_id() );
+		}
 	}
 
 	/**
