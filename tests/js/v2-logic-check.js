@@ -11,6 +11,7 @@ const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
+const bill = require( plugin + 'assets/v2/bill-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -334,6 +335,30 @@ same( mail.sentenceParts( 'Part of the %1$s plan of %2$s', 'Team' ), [ 'Part of 
 same( [ mail.canReveal( { reveal: true, email: 'a@x' }, null ), mail.canReveal( { reveal: false, email: 'a@x' }, null ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'a@x', password: 'p' } ), mail.canReveal( { reveal: true, email: 'a@x' }, { email: 'b@x', password: 'p' } ) ],
 	[ true, false, false, true ], 'a password can be shown once, and not while it is on screen' );
 same( [ mail.revealed( { ok: true, data: { password: 'x' } } ), mail.revealed( { ok: true, data: { password: '' } } ), mail.revealed( { ok: false, status: 409, data: {} } ), mail.revealed( null ) ], [ true, false, false, null ].map( ( v ) => !! v ), 'a reveal that gave a password' );
+
+// -- billing (bill-logic.js) -----------------------------------------------------------------------------------
+same( [ bill.parts( 'billing' ), bill.parts( 'billing/orders' ), bill.parts( 'billing/subscriptions/12' ), bill.parts( 'billing/orders/7' ) ],
+	[ { tab: '', id: '', kind: 'tab' }, { tab: 'orders', id: '', kind: 'tab' }, { tab: 'subscriptions', id: '12', kind: 'subscription' }, { tab: 'orders', id: '7', kind: 'order' } ], 'what a billing address names' );
+same( [ bill.rowTitle( { name: 'Server', number: '5' }, 'Order #%s' ), bill.rowTitle( { number: '5' }, 'Order #%s' ), bill.rowTitle( null, 'x' ) ], [ 'Server', 'Order #5', '' ], 'the title a list row stands for' );
+same( bill.rowOf( { name: 'billing', data: { pane: { rows: [ { route: 'billing/orders/5', number: '5' } ], ended: [ { route: 'billing/subscriptions/9', name: 'Old' } ] } } }, 'billing/subscriptions/9' ).name, 'Old', 'an ended subscription is found in the list on screen' );
+same( bill.rowOf( null, 'x' ), null, 'no list on screen, no row' );
+same( bill.reply( [ { kind: 'error', text: 'Bad.', id: 'billing_city' }, { kind: 'ok', text: 'Fine.', id: '' } ], 'https://x.test/a/', true ), { url: 'https://x.test/a/', text: 'Bad. Fine.', error: true, errors: { billing_city: 'Bad.' }, ok: true }, 'the notices of a followed answer' );
+same( [ bill.leaves( { url: 'https://x.test/checkout/', text: '' }, 'https://x.test/credit/' ), bill.leaves( { url: 'https://x.test/credit/', text: '' }, 'https://x.test/credit' ), bill.leaves( { url: 'https://x.test/checkout/', text: 'Refused.' }, 'https://x.test/credit/' ) ], [ true, false, false ], 'a top-up leaves for the checkout only when it said nothing' );
+same( [ bill.outcome( { error: true, ok: true } ), bill.outcome( { error: false, ok: false } ), bill.outcome( { error: false, ok: true } ) ], [ 'refused', 'refused', 'done' ], 'a followed link is refused on an error notice' );
+same( [ bill.saved( { ok: true, error: false, url: 'https://x.test/addresses/' }, 'https://x.test/addresses/billing/' ), bill.saved( { ok: true, error: true, url: 'https://x.test/addresses/' }, 'https://x.test/addresses/billing/' ), bill.saved( { ok: true, error: false, url: 'https://x.test/addresses/billing/?x=1' }, 'https://x.test/addresses/billing' ) ], [ true, false, false ], 'an address was saved when the classic handler sent the customer on' );
+same( [ bill.inPlace( { mode: 'get', url: 'u' } ), bill.inPlace( { mode: 'open', url: 'u' } ), bill.inPlace( { mode: 'get', url: '' } ), bill.dangerous( { key: 'cancel' } ), bill.dangerous( { key: 'reactivate' } ) ], [ true, false, false, true, false ], 'which actions are followed here and which are asked about' );
+same( [ bill.fieldKind( { kind: 'state' }, { DK: [ { value: 'a' } ] }, 'DK' ), bill.fieldKind( { kind: 'state' }, { DK: [ { value: 'a' } ] }, 'SE' ), bill.fieldKind( { kind: 'country' }, {}, 'DK' ), bill.fieldKind( { kind: 'textarea' }, {}, 'DK' ), bill.fieldKind( { kind: 'text' }, {}, 'DK' ) ],
+	[ 'select', 'input', 'select', 'textarea', 'input' ], 'how a field is drawn for the country' );
+same( [ bill.keepState( 'a', { DK: [ { value: 'a' } ] }, 'DK' ), bill.keepState( 'a', { DK: [ { value: 'a' } ] }, 'SE' ) ], [ 'a', '' ], 'a state is kept only when the new country has it' );
+same( bill.addressBody( [ { key: 'billing_city', kind: 'text' }, { key: 'billing_optin', kind: 'checkbox' }, { key: 'billing_x', kind: 'text' } ], { billing_city: 'Aarhus', billing_optin: false }, 'n1' ),
+	{ action: 'edit_address', 'woocommerce-edit-address-nonce': 'n1', billing_city: 'Aarhus', billing_x: '' }, 'the body of the classic address form' );
+same( [ bill.fieldOfError( { billing_city: 'x', other: 'y' }, [ 'billing_city' ] ), bill.firstAmount( [ { value: '10' } ] ), bill.firstAmount( [] ) ], [ [ 'billing_city' ], '10', 'custom' ], 'a refusal goes to its field; the top-up starts on the first amount' );
+same( [ bill.renewBody( { id: 4, nonce: 'k' }, true ), bill.renewResult( { is_manual: 'no' }, true ), bill.renewResult( { is_manual: 'yes' }, true ), bill.renewResult( null, true ) ],
+	[ { action: 'wcs_enable_auto_renew', security: 'k', subscription_id: '4' }, 'done', 'refused', 'refused' ], 'the auto-renew switch as the classic call sends it' );
+same( [ bill.topupBody( { topup_nonce: 'n', topup_action: 'bgca_topup' }, 'custom', '25' ), bill.topupBody( { topup_nonce: 'n', topup_action: 'bgca_topup' }, '10', '' ), bill.codeBody( { code_nonce: 'c', code_action: 'bgca_attach' }, 'ABC' ) ],
+	[ { _wpnonce: 'n', bgca_amount: 'custom', bgca_topup: '1', bgca_custom: '25' }, { _wpnonce: 'n', bgca_amount: '10', bgca_topup: '1' }, { _wpnonce: 'c', bgca_code: 'ABC', bgca_attach: '1' } ], 'the top-up and code forms' );
+same( [ bill.methodOffers( { default: false, make: 'u', delete: 'd', needed: '' } ), bill.methodOffers( { default: true, make: 'u', delete: '', needed: 'In use' } ) ], [ { makeDefault: true, remove: true, stays: false }, { makeDefault: false, remove: false, stays: true } ], 'what a saved method offers' );
+same( [ bill.renewKey( { on: true } ), bill.renewKey( null ), bill.actionsFor( { related: { 3: [ 1 ] } }, 3 ), bill.actionsFor( null, 3 ) ], [ 'bOn', 'bOff', [ 1 ], [] ], 'small helpers' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );

@@ -1,0 +1,685 @@
+/* The Billing area of the v2 dashboard: the tab bar, the subscription and order lists, the page of one subscription and of one order. The other
+ * tabs (payment methods, addresses, credit) are in bill-tabs.js and register in window.bsV2Bill.panes. Drawn only with the components of ui.js.
+ *
+ * Writes are the classic ones: a link WooCommerce or WooCommerce Subscriptions gave (it carries a nonce, the live part sends it) is followed
+ * in place and the notice the classic page printed is what the customer is told; the auto-renew switch is the classic admin-ajax call. The view
+ * is read again after each, so it shows what the server holds. A page that needs a payment provider's form or the cart (pay, change payment
+ * method, switch, resubscribe, order again) is a button to the classic address.
+ */
+( function () {
+	'use strict';
+
+	var ui = window.bsV2UI;
+	var S = window.bsV2Servers;
+	var logic = window.bsV2BillLogic;
+	var h = ui.h;
+	var fill = S.fill;
+	var panes = {};
+
+	// -- a classic request, followed ----------------------------------------------------------------------------
+
+	/* The notices a classic page printed, as { kind, text, id }: an error list item (with the field it names) or a message. */
+	function notices( doc ) {
+		var out = [];
+
+		doc.querySelectorAll( '.woocommerce-error li' ).forEach( function ( node ) {
+			out.push( { kind: 'error', text: node.textContent.replace( /\s+/g, ' ' ).trim(), id: node.getAttribute( 'data-id' ) || '' } );
+		} );
+		doc.querySelectorAll( '.woocommerce-message, .woocommerce-info' ).forEach( function ( node ) {
+			out.push( { kind: 'ok', text: node.textContent.replace( /\s+/g, ' ' ).trim(), id: '' } );
+		} );
+
+		return out;
+	}
+
+	/* Sends a request the classic page takes (a link of the shop, a form post, an admin-ajax call) and follows the answer. Resolves to
+	 * { url, text, error, errors, ok, json }. fields makes it a form post. */
+	function send( url, fields ) {
+		var init = { method: fields ? 'POST' : 'GET', credentials: 'same-origin' };
+
+		if ( fields ) {
+			init.body = new URLSearchParams( fields );
+		}
+
+		return window.fetch( url, init ).then( function ( res ) {
+			if ( /json/.test( res.headers.get( 'content-type' ) || '' ) ) {
+				return res.json().then( function ( json ) {
+					var out = logic.reply( [], res.url, res.ok );
+
+					out.json = json;
+
+					return out;
+				} );
+			}
+
+			return res.text().then( function ( html ) {
+				return logic.reply( notices( new window.DOMParser().parseFromString( html, 'text/html' ) ), res.url, res.ok );
+			} );
+		} );
+	}
+
+	/* Follows a link in place: a busy toast, the classic notice as the result, then the view is read again. */
+	function follow( ctx, t, url ) {
+		var toast = ui.toast( t.working, 'busy', t.ok );
+
+		return send( url ).then(
+			function ( answer ) {
+				if ( 'refused' === logic.outcome( answer ) ) {
+					toast.fail( answer.text || t.refused );
+				} else if ( answer.text ) {
+					toast.done( answer.text );
+				} else {
+					toast.done( t.done );
+				}
+				ctx.reload().catch( function () {} );
+			},
+			function () {
+				toast.fail( t.failed );
+			}
+		);
+	}
+
+	// -- small parts --------------------------------------------------------------------------------------------
+
+	/* A link to another address of the dashboard. */
+	function link( ctx, route, text ) {
+		return h( 'a', { href: ctx.routeUrl( route ), 'data-v2': true }, [ text ] );
+	}
+
+	/* An action of the classic page as a button: followed here, asked about first when it ends something, or the classic page itself. */
+	function actionButton( ctx, t, action, ask ) {
+		if ( logic.inPlace( action ) && logic.dangerous( action ) ) {
+			return ui.dangerButton( {
+				label: action.label,
+				text: ask,
+				small: true,
+				t: t,
+				onConfirm: function () {
+					return follow( ctx, t, action.url );
+				}
+			} );
+		}
+		if ( logic.inPlace( action ) ) {
+			return ui.button( {
+				label: action.label,
+				tone: 'secondary',
+				small: true,
+				onClick: function () {
+					return follow( ctx, t, action.url );
+				}
+			} );
+		}
+
+		return ui.button( { label: action.label, tone: 'secondary', small: true, href: action.url } );
+	}
+
+	function buttons( ctx, t, list, ask ) {
+		return h(
+			'span',
+			{ class: 'v2-cell-actions' },
+			( list || [] ).map( function ( action ) {
+				return actionButton( ctx, t, action, ask );
+			} )
+		);
+	}
+
+	function lines( rows ) {
+		return h(
+			'ul',
+			{ class: 'v2-list' },
+			( rows || [] ).map( function ( line ) {
+				return h( 'li', {}, [ line ] );
+			} )
+		);
+	}
+
+	/* The two address blocks of an order or a subscription. */
+	function addresses( d ) {
+		var t = d.t;
+		var out = [ ui.section( t.bBilling, lines( d.address.billing ) ) ];
+
+		if ( d.address.shipping ) {
+			out.push( ui.section( t.bShipping, lines( d.address.shipping ) ) );
+		}
+
+		return out;
+	}
+
+	/* The notes the shop left (the classic "updates" list). */
+	function updates( title, notes ) {
+		if ( ! notes.length ) {
+			return null;
+		}
+
+		return ui.section(
+			title,
+			h(
+				'ul',
+				{ class: 'v2-list' },
+				notes.map( function ( note ) {
+					return h( 'li', {}, [ note.date + ': ' + note.text ] );
+				} )
+			)
+		);
+	}
+
+	/* The item table of an order or a subscription: product (quantity, meta), amount; the totals under it. */
+	function itemTable( d, extra ) {
+		var t = d.t;
+		var rows = d.lines.map( function ( line ) {
+			return { line: line };
+		} );
+		var table = ui.table( {
+			label: t.bProduct,
+			columns: [
+				{
+					label: t.bProduct,
+					width: 'wide',
+					node: function ( row ) {
+						var line = row.line;
+						var extras = extra ? extra( line ) : null;
+
+						return h( 'span', { class: 'v2-cell-name' }, [
+							line.name + ( line.qty > 1 ? ' × ' + line.qty : '' ),
+							line.meta.map( function ( m ) {
+								return h( 'span', { class: 'v2-muted' }, [ ( m.key ? m.key + ': ' : '' ) + m.value ] );
+							} ),
+							extras
+						] );
+					}
+				},
+				{
+					label: t.bTotal,
+					align: 'end',
+					node: function ( row ) {
+						return row.line.total;
+					}
+				}
+			],
+			rows: rows
+		} );
+		var facts = ui.facts(
+			d.totals.map( function ( row ) {
+				return { label: row.label, value: row.value };
+			} ),
+			d.t
+		);
+
+		return [ table, facts ];
+	}
+
+	/* A table of orders: number (a link to the order page), date, status, total, and the actions of each. */
+	function orderTable( ctx, t, rows, actions, ask ) {
+		return ui.table( {
+			label: t.bOrder,
+			columns: [
+				{
+					label: t.bOrder,
+					node: function ( row ) {
+						return link( ctx, row.route, '#' + row.number );
+					}
+				},
+				{
+					label: t.bDate,
+					node: function ( row ) {
+						return h( 'span', { class: 'v2-muted' }, [ row.date ] );
+					}
+				},
+				{
+					label: t.bStatus,
+					node: function ( row ) {
+						return ui.status( row.tone, row.status );
+					}
+				},
+				{
+					label: t.bTotal,
+					node: function ( row ) {
+						return row.total;
+					}
+				},
+				{
+					label: '',
+					sr: t.bActions,
+					align: 'end',
+					node: function ( row ) {
+						return buttons( ctx, t, ( actions || {} )[ row.id ], ask );
+					}
+				}
+			],
+			rows: rows
+		} );
+	}
+
+	// -- the usage of a pay as you go account ---------------------------------------------------------------------
+
+	function usageBlock( ctx, d, u ) {
+		var t = d.t;
+		var kids = [];
+
+		kids.push( h( 'p', {}, [ ui.status( u.tone, u.state ) ] ) );
+		if ( u.empty ) {
+			kids.push( h( 'p', {}, [ t.bNoUsage ] ) );
+		} else {
+			kids.push( h( 'p', {}, [ h( 'strong', {}, [ u.total ] ), ' ', u.incl ] ) );
+		}
+		if ( u.full && u.rows.length ) {
+			kids.push(
+				ui.table( {
+					label: t.bUsageTitle,
+					columns: [
+						{
+							label: t.bService,
+							width: 'wide',
+							node: function ( row ) {
+								return h( 'span', { class: 'v2-cell-name' }, [
+									row.url ? h( 'a', { href: row.url }, [ row.name ] ) : row.name,
+									row.capped ? h( 'span', { class: 'v2-muted' }, [ t.bCapped ] ) : null
+								] );
+							}
+						},
+						{ label: t.bHours, key: 'hours' },
+						{ label: t.bAmount, align: 'end', key: 'amount' }
+					],
+					rows: u.rows
+				} )
+			);
+		}
+		u.notes.forEach( function ( note ) {
+			kids.push( h( 'p', { class: 'v2-muted' }, [ note ] ) );
+		} );
+		if ( ! u.full ) {
+			kids.push( h( 'p', {}, [ link( ctx, u.route, t.bSeeUsage + ' ›' ) ] ) );
+		}
+
+		return ui.section( u.full ? t.bUsageTitle : t.bPaygTitle, kids );
+	}
+
+	// -- tabs -------------------------------------------------------------------------------------------------------
+
+	panes.subscriptions = function ( d, live, ctx ) {
+		var t = d.t;
+		var wrap = h( 'div' );
+		var rows = d.pane.rows;
+		var ended = d.pane.ended;
+
+		function table( list ) {
+			return ui.table( {
+				label: t.bSubscription,
+				cls: 'v2-table--servers',
+				columns: [
+					{
+						label: t.bSubscription,
+						width: 'wide',
+						node: function ( row ) {
+							return h( 'span', { class: 'v2-cell-name' }, [
+								link( ctx, row.route, row.name ),
+								row.sub ? h( 'span', { class: 'v2-muted' }, [ row.sub ] ) : null
+							] );
+						}
+					},
+					{
+						label: t.bStatus,
+						node: function ( row ) {
+							return h( 'span', { class: 'v2-cell-state' }, [ ui.status( row.tone, row.status ) ] );
+						}
+					},
+					{
+						label: t.bNextPayment,
+						node: function ( row ) {
+							return h( 'span', { class: 'v2-muted' }, [ row.note ] );
+						}
+					},
+					{
+						label: t.bTotal,
+						align: 'end',
+						node: function ( row ) {
+							return row.price;
+						}
+					}
+				],
+				rows: list
+			} );
+		}
+
+		if ( live.usage ) {
+			wrap.appendChild( usageBlock( ctx, d, live.usage ) );
+		}
+		if ( ! rows.length && ! ended.length ) {
+			if ( ! d.pane.payg ) {
+				wrap.appendChild( ui.empty( t.bNoSubs ) );
+			}
+
+			return wrap;
+		}
+		if ( rows.length ) {
+			wrap.appendChild( ui.section( null, table( rows ) ) );
+		}
+		if ( ended.length ) {
+			wrap.appendChild( ui.disclosure( fill( t.bEnded, ended.length ), table( ended ) ) );
+		}
+
+		return wrap;
+	};
+
+	panes.orders = function ( d, live, ctx ) {
+		var t = d.t;
+		var wrap = h( 'div' );
+
+		if ( ! d.pane.rows.length ) {
+			wrap.appendChild( ui.empty( t.bNoOrders ) );
+
+			return wrap;
+		}
+		wrap.appendChild( orderTable( ctx, t, d.pane.rows, live.actions, t.bOrderCancelAsk ) );
+		if ( d.pane.more ) {
+			wrap.appendChild(
+				h( 'p', { class: 'v2-muted' }, [
+					t.bMoreOrders + ' ',
+					h(
+						'a',
+						{
+							href: d.tabs.filter( function ( x ) {
+								return 'orders' === x.slug;
+							} )[ 0 ].classic
+						},
+						[ t.bOpenClassic ]
+					)
+				] )
+			);
+		}
+
+		return wrap;
+	};
+
+	// -- one subscription ---------------------------------------------------------------------------------------------
+
+	/* The auto-renew switch: a tick that sends the classic admin-ajax call; the view is read again, so it shows what the server holds. */
+	function renewSwitch( ctx, t, renew ) {
+		var box = ui.control( {
+			kind: 'checkbox',
+			label: t.bAutoRenew,
+			value: renew.on,
+			disabled: ! renew.on && ! renew.can_on,
+			onChange: function ( on ) {
+				var toast = ui.toast( t.working, 'busy', t.ok );
+
+				box.disabled = true;
+				send( renew.url, logic.renewBody( renew, on ) ).then(
+					function ( answer ) {
+						if ( 'refused' === logic.renewResult( answer.json, on ) ) {
+							toast.fail( t.refused );
+						} else {
+							toast.done( t.done );
+						}
+						ctx.reload().catch( function () {} );
+					},
+					function () {
+						toast.fail( t.failed );
+						ctx.reload().catch( function () {} );
+					}
+				);
+			}
+		} );
+
+		return h( 'span', {}, [ box, ' ', h( 'span', { class: 'v2-muted' }, [ t[ logic.renewKey( renew ) ] ] ) ] );
+	}
+
+	/* What the classic details table lists, then the actions the customer may take. */
+	function subDetails( ctx, d, live ) {
+		var t = d.t;
+		var rows = [ { label: t.bStatus, value: d.status } ];
+
+		d.dates.forEach( function ( date ) {
+			rows.push( { label: date.label, value: date.value } );
+		} );
+		if ( live.renew ) {
+			rows.push( { label: t.bAutoRenew, node: renewSwitch( ctx, t, live.renew ) } );
+		}
+		if ( d.payment ) {
+			rows.push( { label: t.bPayment, value: d.payment } );
+		}
+		if ( ( live.actions || [] ).length ) {
+			rows.push( { label: t.bActions, node: buttons( ctx, t, live.actions, t.bCancelAsk ), wide: true } );
+		}
+
+		return ui.facts( rows, t );
+	}
+
+	function itemExtras( ctx, t, live ) {
+		return function ( line ) {
+			var item = ( live.items || {} )[ line.id ];
+
+			if ( ! item ) {
+				return null;
+			}
+
+			return h( 'span', { class: 'v2-cell-actions' }, [
+				item.switch ? ui.button( { label: item.switch_text, tone: 'secondary', small: true, href: item.switch } ) : null,
+				item.remove
+					? ui.dangerButton( {
+							label: t.bRemove,
+							text: t.bRemoveAsk,
+							small: true,
+							t: t,
+							onConfirm: function () {
+								return follow( ctx, t, item.remove );
+							}
+					  } )
+					: null
+			] );
+		};
+	}
+
+	function renderSubscription( body, ctx ) {
+		var d = body.data;
+		var live = body.live || {};
+		var t = d.t;
+		var wrap = h( 'div', { class: 'v2-page' } );
+
+		wrap.appendChild(
+			ui.pageHeader( {
+				back: { href: ctx.routeUrl( 'billing/subscriptions' ), label: t.bBackSubs, v2: true },
+				title: d.name,
+				status: ui.status( d.tone, d.status ),
+				meta: [ fill( t.bSubTitle, d.number ) ]
+			} )
+		);
+		if ( d.ended ) {
+			wrap.appendChild( ui.notice( 'info', d.ended ) );
+		}
+		if ( d.payg ) {
+			wrap.appendChild( ui.notice( 'info', t.bPaygNote ) );
+			if ( live.usage ) {
+				wrap.appendChild( usageBlock( ctx, d, live.usage ) );
+			}
+		}
+		wrap.appendChild( ui.section( null, subDetails( ctx, d, live ) ) );
+		wrap.appendChild( updates( t.bSubUpdates, d.notes ) );
+		if ( d.lines.length ) {
+			wrap.appendChild( ui.section( t.bSubTotals, itemTable( d, itemExtras( ctx, t, live ) ) ) );
+		}
+		if ( d.related.length ) {
+			wrap.appendChild( ui.section( t.bRelatedOrders, orderTable( ctx, t, d.related, live.related, t.bOrderCancelAsk ) ) );
+		}
+		addresses( d ).forEach( function ( node ) {
+			wrap.appendChild( node );
+		} );
+
+		return wrap;
+	}
+
+	// -- one order ----------------------------------------------------------------------------------------------------
+
+	function renderOrder( body, ctx ) {
+		var d = body.data;
+		var live = body.live || {};
+		var t = d.t;
+		var wrap = h( 'div', { class: 'v2-page' } );
+		var acts = ( live.actions || [] ).concat(
+			( live.links || [] ).map( function ( l ) {
+				return { key: 'link', label: l.label, url: l.url, mode: 'open' };
+			} )
+		);
+
+		wrap.appendChild(
+			ui.pageHeader( {
+				back: { href: ctx.routeUrl( 'billing/orders' ), label: t.bBackOrders, v2: true },
+				title: fill( t.bOrderTitle, d.number ),
+				status: ui.status( d.tone, d.status ),
+				meta: [ d.date ],
+				actions: acts.map( function ( action ) {
+					return actionButton( ctx, t, action, t.bOrderCancelAsk );
+				} )
+			} )
+		);
+		( live.texts || [] ).forEach( function ( text ) {
+			wrap.appendChild( ui.notice( 'info', text ) );
+		} );
+		wrap.appendChild(
+			ui.section( t.bOrderDetails, itemTable( d, null ).concat( d.note ? [ h( 'p', { class: 'v2-muted' }, [ d.note ] ) ] : [] ) )
+		);
+		if ( ( live.invoices || [] ).length ) {
+			wrap.appendChild(
+				ui.section(
+					t.bInvoices,
+					h(
+						'ul',
+						{ class: 'v2-list' },
+						live.invoices.map( function ( inv ) {
+							return h( 'li', {}, [ h( 'a', { href: inv.url }, [ inv.label ] ) ] );
+						} )
+					)
+				)
+			);
+		}
+		if ( d.downloads.length ) {
+			wrap.appendChild(
+				ui.section(
+					t.bProduct,
+					h(
+						'ul',
+						{ class: 'v2-list' },
+						d.downloads.map( function ( dl ) {
+							return h( 'li', {}, [ h( 'a', { href: dl.url }, [ dl.name ] ) ] );
+						} )
+					)
+				)
+			);
+		}
+		wrap.appendChild( updates( t.bOrderUpdates, d.notes ) );
+		if ( d.subs.length ) {
+			wrap.appendChild(
+				ui.section(
+					t.bRelatedSubs,
+					ui.table( {
+						label: t.bRelatedSubs,
+						columns: [
+							{
+								label: t.bSubscription,
+								node: function ( row ) {
+									return link( ctx, row.route, '#' + row.id );
+								}
+							},
+							{
+								label: t.bStatus,
+								node: function ( row ) {
+									return ui.status( row.tone, row.status );
+								}
+							},
+							{ label: t.bNextPayment, key: 'next' },
+							{ label: t.bTotal, align: 'end', key: 'price' }
+						],
+						rows: d.subs
+					} )
+				)
+			);
+		}
+		addresses( d ).forEach( function ( node ) {
+			wrap.appendChild( node );
+		} );
+
+		return wrap;
+	}
+
+	// -- a tab page -----------------------------------------------------------------------------------------------------
+
+	function renderTab( body, ctx ) {
+		var d = body.data;
+		var t = d.t;
+		var wrap = h( 'div', { class: 'v2-page v2-server' } );
+		var pane = h( 'div', { class: 'v2-pane', id: 'v2-pane', role: 'tabpanel', 'aria-labelledby': 'v2-tab-' + d.tab, tabindex: '-1' } );
+		var current = d.tabs.filter( function ( x ) {
+			return x.slug === d.tab;
+		} )[ 0 ];
+
+		wrap.appendChild( ui.pageHeader( { title: ctx.shell.billing } ) );
+		wrap.appendChild(
+			ui.tabBar(
+				t.bSections,
+				d.tabs.map( function ( x ) {
+					return { slug: x.slug, title: x.title, href: ctx.routeUrl( 'billing/' + x.slug ) };
+				} ),
+				d.tab,
+				function ( to ) {
+					ctx.navigate( 'billing/' + to, true );
+				}
+			)
+		);
+		if ( panes[ d.tab ] ) {
+			pane.appendChild( panes[ d.tab ]( d, body.live || {}, ctx ) );
+		} else {
+			pane.appendChild(
+				ui.notice( 'info', t.bNoPane, [
+					ui.button( { label: t.bOpenClassic, href: current ? current.classic : ctx.classic, tone: 'secondary' } )
+				] )
+			);
+		}
+		wrap.appendChild( pane );
+
+		return wrap;
+	}
+
+	/* The page while it is read: the title, the lines of the tabs, or the back link and the title of the row it was opened from. */
+	function frame( route, ctx, known, on ) {
+		var p = logic.parts( route );
+		var shell = ctx.shell;
+		var row = 'tab' === p.kind ? null : logic.rowOf( on, route );
+
+		if ( 'tab' === p.kind ) {
+			return ui.frame( { title: shell.billing, tabs: 4, sections: [ null ] } );
+		}
+
+		return ui.frame( {
+			back: {
+				href: ctx.routeUrl( 'billing/' + p.tab ),
+				label: 'order' === p.kind ? shell.billing_orders : shell.billing_subs,
+				v2: true
+			},
+			title: logic.rowTitle( row, '#%s' ),
+			sections: [ null, null ]
+		} );
+	}
+
+	ui.view( {
+		segment: 'billing',
+		names: [ 'billing', 'billing_subscription', 'billing_order' ],
+		title: function ( body, words ) {
+			return 'billing' === body.name ? words.billing : body.data.name || fill( body.data.t.bOrderTitle, body.data.number );
+		},
+		render: function ( body, ctx ) {
+			if ( 'billing_subscription' === body.name ) {
+				return renderSubscription( body, ctx );
+			}
+
+			return 'billing_order' === body.name ? renderOrder( body, ctx ) : renderTab( body, ctx );
+		},
+		frame: frame
+	} );
+
+	window.bsV2Bill = {
+		panes: panes,
+		send: send,
+		follow: follow,
+		link: link
+	};
+} )();

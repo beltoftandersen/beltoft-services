@@ -1,0 +1,221 @@
+<?php
+/**
+ * The Billing area of the v2 dashboard: subscriptions, orders, payment methods, addresses and credit, with the page of one subscription and
+ * of one order.
+ *
+ * @package BeltoftServices
+ */
+
+namespace BeltoftServices\Account\BillingV2;
+
+use BeltoftServices\Account\Billing;
+use BeltoftServices\Account\V2\View;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Routes: billing (the first tab), billing/<tab>, billing/subscriptions/<id> and billing/orders/<id>. Every value comes from the functions the
+ * classic pages read (Subs, Orders, Methods, Addresses, Credit, Usage). build() holds what only a write changes and calls no outside system;
+ * live() holds what carries a nonce (the actions of a subscription or an order, the delete and default links of a card, the nonce of a form)
+ * and what changes without a write the cache hears (the usage estimate, the credit wallet, the saved cards, the invoices).
+ */
+final class Views implements View {
+
+	/**
+	 * The first part of every address of the area.
+	 */
+	public const SEGMENT = 'billing';
+
+	/**
+	 * The tabs, as slug => the classic endpoint (the classic Billing tab bar's own keys).
+	 */
+	public const TABS = array(
+		'subscriptions'   => 'subscriptions',
+		'orders'          => 'orders',
+		'payment-methods' => 'payment-methods',
+		'addresses'       => 'edit-address',
+		'credit'          => 'credit',
+	);
+
+	/**
+	 * Hooks.
+	 */
+	public static function register(): void {
+		add_filter(
+			'beltoft_services_v2_views',
+			static function ( $views ) {
+				$views   = is_array( $views ) ? $views : array();
+				$views[] = new self();
+
+				return $views;
+			},
+			10
+		);
+		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 65 );
+		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 35 );
+	}
+
+	/**
+	 * The scripts of the area: the decisions, the page, the other tabs. They use what the server page shares, so they come after it.
+	 *
+	 * @param mixed $files Scripts so far.
+	 * @return array<int, string>
+	 */
+	public static function scripts( $files ): array {
+		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/bill-logic.js', 'assets/v2/billing.js', 'assets/v2/bill-tabs.js' ) );
+	}
+
+	/**
+	 * The words of the area that are not in its data (the menu and the frame).
+	 *
+	 * @param mixed $words Words so far.
+	 * @return array<string, string>
+	 */
+	public static function words( $words ): array {
+		return ( is_array( $words ) ? $words : array() ) + Words::shell();
+	}
+
+	/** @inheritDoc */
+	public function route( array $segments ): ?array {
+		if ( array() === $segments || self::SEGMENT !== $segments[0] ) {
+			return null;
+		}
+
+		$count = count( $segments );
+
+		if ( 1 === $count ) {
+			return array( 'name' => 'billing', 'arg' => '' );
+		}
+
+		if ( ! isset( self::TABS[ $segments[1] ] ) ) {
+			return null;
+		}
+
+		if ( 2 === $count ) {
+			return array( 'name' => 'billing', 'arg' => (string) $segments[1] );
+		}
+
+		if ( 3 === $count && ctype_digit( (string) $segments[2] ) ) {
+			if ( 'subscriptions' === $segments[1] ) {
+				return array( 'name' => 'billing_subscription', 'arg' => (string) $segments[2] );
+			}
+
+			if ( 'orders' === $segments[1] ) {
+				return array( 'name' => 'billing_order', 'arg' => (string) $segments[2] );
+			}
+		}
+
+		return null;
+	}
+
+	/**
+	 * The owner check, before the cache is asked: a tab is the customer's own; a subscription or an order must belong to the customer.
+	 *
+	 * @inheritDoc
+	 */
+	public function allowed( int $user_id, string $name, string $arg ): bool {
+		if ( $user_id <= 0 || $user_id !== get_current_user_id() ) {
+			return false;
+		}
+
+		if ( 'billing_subscription' === $name ) {
+			return null !== Subs::owned( $user_id, $arg );
+		}
+
+		if ( 'billing_order' === $name ) {
+			return null !== Orders::owned( $user_id, $arg );
+		}
+
+		return 'credit' !== $arg || Credit::active();
+	}
+
+	/** @inheritDoc */
+	public function menu(): array {
+		return array( array( 'label' => __( 'Billing', 'beltoft-services' ), 'route' => self::SEGMENT, 'order' => 90 ) );
+	}
+
+	/**
+	 * The tabs of the customer: the classic Billing tab bar's list (the pages the customer has), with the classic address of each.
+	 *
+	 * @return array<int, array{slug: string, title: string, classic: string}>
+	 */
+	private static function tabs(): array {
+		$by_endpoint = array_flip( self::TABS );
+		$tabs        = array();
+
+		foreach ( Billing::tabs() as $tab ) {
+			if ( isset( $by_endpoint[ $tab['endpoint'] ] ) ) {
+				$tabs[] = array( 'slug' => $by_endpoint[ $tab['endpoint'] ], 'title' => (string) $tab['label'], 'classic' => (string) $tab['url'] );
+			}
+		}
+
+		return $tabs;
+	}
+
+	/** @inheritDoc */
+	public function build( int $user_id, string $name, string $arg ): ?array {
+		$words = Words::data();
+
+		if ( 'billing_subscription' === $name ) {
+			$sub = Subs::owned( $user_id, $arg );
+
+			return $sub ? array( 'kind' => 'subscription', 't' => $words ) + Subs::detail( $sub ) : null;
+		}
+
+		if ( 'billing_order' === $name ) {
+			$order = Orders::owned( $user_id, $arg );
+
+			return $order ? array( 'kind' => 'order', 't' => $words ) + Orders::detail( $order ) : null;
+		}
+
+		$tabs = self::tabs();
+		$tab  = '' !== $arg ? $arg : (string) ( $tabs[0]['slug'] ?? 'subscriptions' );
+		$pane = array();
+
+		if ( 'subscriptions' === $tab ) {
+			$pane = Subs::listing( $user_id );
+		} elseif ( 'orders' === $tab ) {
+			$pane = Orders::listing( $user_id );
+		} elseif ( 'addresses' === $tab ) {
+			$pane = Addresses::pane( $user_id );
+		}
+
+		return array(
+			'kind' => 'tab',
+			'tab'  => $tab,
+			'tabs' => $tabs,
+			'pane' => $pane,
+			't'    => $words,
+		);
+	}
+
+	/** @inheritDoc */
+	public function live( int $user_id, string $name, string $arg, array $static ): array {
+		if ( 'billing_subscription' === $name ) {
+			$sub = Subs::owned( $user_id, $arg );
+
+			return $sub ? Subs::live( $sub, $user_id ) : array();
+		}
+
+		if ( 'billing_order' === $name ) {
+			$order = Orders::owned( $user_id, $arg );
+
+			return $order ? Orders::live( $order ) : array();
+		}
+
+		switch ( (string) ( $static['tab'] ?? '' ) ) {
+			case 'subscriptions':
+				return array( 'usage' => Usage::block( $user_id, false ) );
+			case 'orders':
+				return array( 'actions' => Orders::actions_of( (array) ( $static['pane']['rows'] ?? array() ) ) );
+			case 'payment-methods':
+				return Methods::live( $user_id );
+			case 'addresses':
+				return Addresses::live( $user_id );
+			case 'credit':
+				return Credit::live( $user_id );
+		}
+
+		return array();
+	}
+}
