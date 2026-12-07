@@ -38,7 +38,24 @@ final class BootExtras {
 		 */
 		$routes = apply_filters( 'beltoft_services_v2_service_routes', array() );
 
-		return is_array( $routes ) ? array_map( 'strval', $routes ) : array();
+		$routes = is_array( $routes ) ? array_map( 'strval', $routes ) : array();
+
+		// The address of a tab is translated with the page ("e-mail" for "email" in Danish): a line of the log has the translated address, so
+		// the translated address part leads to the same route.
+		if ( function_exists( 'wc_get_endpoint_url' ) && function_exists( 'wc_get_page_permalink' ) ) {
+			$account = wc_get_page_permalink( 'myaccount' );
+
+			foreach ( $routes as $slug => $route ) {
+				$part = trim( (string) wp_parse_url( wc_get_endpoint_url( (string) $slug, '', $account ), PHP_URL_PATH ), '/' );
+				$part = '' === $part ? '' : (string) substr( $part, (int) strrpos( $part, '/' ) + ( false === strrpos( $part, '/' ) ? 0 : 1 ) );
+
+				if ( '' !== $part && ! isset( $routes[ $part ] ) ) {
+					$routes[ $part ] = $route;
+				}
+			}
+		}
+
+		return $routes;
 	}
 
 	/**
