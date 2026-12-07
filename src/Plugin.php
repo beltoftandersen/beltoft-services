@@ -218,6 +218,8 @@ final class Plugin {
 		Mail\V2Views::register();
 		Account\V2AccountView::register();
 		Account\BillingV2\Views::register();
+		Storage\V2Views::register();
+		ManualServer\V2Views::register();
 		Proxmox\Network\V2Panes::register();
 		Proxmox\Console\V2Pane::register();
 		Apps\V2Pane::register();

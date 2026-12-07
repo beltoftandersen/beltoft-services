@@ -77,23 +77,43 @@ final class ManualServerPanel {
 	}
 
 	/**
+	 * What the customer reads about the server, in parts: the card (facts()) and the dashboard's page both read it. Empty values stay empty.
+	 *
+	 * @param Resource $r Resource.
+	 * @return array{server: string, cpu: string, memory: string, storage: string, location: string, ips: string[], ipv6: string, login: string}
+	 */
+	public static function parts( Resource $r ): array {
+		$plan = (array) $r->get( 'plan' );
+
+		return array(
+			'server'   => (string) $r->get( 'server_name' ),
+			'cpu'      => (string) ( $plan['server_cpu'] ?? '' ),
+			'memory'   => (string) ( $plan['server_memory'] ?? '' ),
+			'storage'  => (string) ( $plan['server_storage'] ?? '' ),
+			'location' => (string) ( $plan['server_location'] ?? '' ),
+			'ips'      => array_values( ManualServerDelivery::ips( $r ) ),
+			'ipv6'     => (string) $r->get( RobotOrder::IPV6 ),
+			'login'    => '' !== (string) $r->get( ManualServerDelivery::NOTE ) ? (string) $r->get( ManualServerDelivery::NOTE ) : ( '' !== (string) $r->get( 'ssh_key' ) && (int) $r->get( ManualServerDelivery::READY_AT ) > 0 ? __( 'Log in as root with your SSH key.', 'beltoft-services' ) : '' ),
+		);
+	}
+
+	/**
 	 * What the customer reads about the server: label => text. Empty values are left out.
 	 *
 	 * @param Resource $r Resource.
 	 * @return array<string, string>
 	 */
 	public static function facts( Resource $r ): array {
-		$plan = (array) $r->get( 'plan' );
-		$ips  = ManualServerDelivery::ips( $r );
+		$p    = self::parts( $r );
 		$rows = array(
-			__( 'Server', 'beltoft-services' )         => (string) $r->get( 'server_name' ),
-			__( 'Processor', 'beltoft-services' )      => (string) ( $plan['server_cpu'] ?? '' ),
-			__( 'Memory', 'beltoft-services' )         => (string) ( $plan['server_memory'] ?? '' ),
-			__( 'Storage', 'beltoft-services' )        => (string) ( $plan['server_storage'] ?? '' ),
-			__( 'Location', 'beltoft-services' )       => (string) ( $plan['server_location'] ?? '' ),
-			__( 'IP address', 'beltoft-services' )     => implode( ', ', $ips ),
-			__( 'IPv6 network', 'beltoft-services' )   => (string) $r->get( RobotOrder::IPV6 ),
-			__( 'Login', 'beltoft-services' )          => '' !== (string) $r->get( ManualServerDelivery::NOTE ) ? (string) $r->get( ManualServerDelivery::NOTE ) : ( '' !== (string) $r->get( 'ssh_key' ) && (int) $r->get( ManualServerDelivery::READY_AT ) > 0 ? __( 'Log in as root with your SSH key.', 'beltoft-services' ) : '' ),
+			__( 'Server', 'beltoft-services' )         => $p['server'],
+			__( 'Processor', 'beltoft-services' )      => $p['cpu'],
+			__( 'Memory', 'beltoft-services' )         => $p['memory'],
+			__( 'Storage', 'beltoft-services' )        => $p['storage'],
+			__( 'Location', 'beltoft-services' )       => $p['location'],
+			__( 'IP address', 'beltoft-services' )     => implode( ', ', $p['ips'] ),
+			__( 'IPv6 network', 'beltoft-services' )   => $p['ipv6'],
+			__( 'Login', 'beltoft-services' )          => $p['login'],
 		);
 
 		return array_filter( $rows, static fn( $value ): bool => '' !== trim( $value ) );

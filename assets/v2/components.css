@@ -105,6 +105,7 @@
 .v2-stat__value { font-weight: var(--v2-weight-medium); font-variant-numeric: tabular-nums; }
 .v2-meter { display: block; height: var(--v2-bar-thickness); margin-top: var(--v2-space-1); border-radius: var(--v2-radius); background: var(--v2-divider); overflow: hidden; }
 .v2-meter i { display: block; height: 100%; background: var(--v2-accent); transition: width var(--v2-slow) var(--v2-ease); }
+.v2-stat.is-high .v2-meter i { background: var(--v2-status-failed); }
 .v2-stat__sub { display: block; margin-top: var(--v2-space-1); color: var(--v2-text-muted); font-size: var(--v2-text-size-small); overflow-wrap: anywhere; }
 .v2-stat__sub:empty { display: none; }
 

@@ -13,6 +13,8 @@ const dom = require( plugin + 'assets/v2/dom-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
 const account = require( plugin + 'assets/v2/account-logic.js' );
 const bill = require( plugin + 'assets/v2/bill-logic.js' );
+const storage = require( plugin + 'assets/v2/storage-logic.js' );
+const ded = require( plugin + 'assets/v2/ded-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -386,6 +388,40 @@ same( [ bill.topupBody( { topup_nonce: 'n', topup_action: 'bgca_topup' }, 'custo
 	[ { _wpnonce: 'n', bgca_amount: 'custom', bgca_topup: '1', bgca_custom: '25' }, { _wpnonce: 'n', bgca_amount: '10', bgca_topup: '1' }, { _wpnonce: 'c', bgca_code: 'ABC', bgca_attach: '1' } ], 'the top-up and code forms' );
 same( [ bill.methodOffers( { default: false, make: 'u', delete: 'd', needed: '' } ), bill.methodOffers( { default: true, make: 'u', delete: '', needed: 'In use' } ) ], [ { makeDefault: true, remove: true, stays: false }, { makeDefault: false, remove: false, stays: true } ], 'what a saved method offers' );
 same( [ bill.renewKey( { on: true } ), bill.renewKey( null ), bill.actionsFor( { related: { 3: [ 1 ] } }, 3 ), bill.actionsFor( null, 3 ) ], [ 'bOn', 'bOff', [ 1 ], [] ], 'small helpers' );
+// -- backup storage (storage-logic.js) -------------------------------------------------------------------------
+same( [ storage.tabOf( 'storage/a' ), storage.tabOf( 'storage/a/snapshots' ), storage.dataRoute( 'storage/a/snapshots' ) ], [ 'overview', 'snapshots', 'storage/a' ], 'the tab and the data route of a box address' );
+same( storage.rowOf( { name: 'storage', data: { rows: [ { route: 'storage/a', name: 'Backup 1 TB' } ] } }, 'storage/a' ).name, 'Backup 1 TB', 'a box opened from the list is named at once' );
+same( [ storage.rowOf( { name: 'servers', data: { rows: [ { route: 'storage/a', name: 'A' } ] } }, 'storage/a' ), storage.rowOf( null, 'x' ) ], [ null, null ], 'no list on screen, no name' );
+same( [ storage.wait( { name: 'storage' } ), storage.wait( { name: 'storage_box', live: { head: { busy: true } } } ), storage.wait( { name: 'storage_box', live: { head: { group: 'getting-ready' } } } ),
+	storage.wait( { name: 'storage_box', live: { head: { group: 'ready' } } } ), storage.wait( { name: 'storage_box' } ) ], [ 0, 5000, 5000, 0, 0 ], 'a box is read again by itself only while a task runs or it is set up' );
+same( [ storage.mode( null ), storage.mode( { set_up: false } ), storage.mode( { set_up: true, off: true } ), storage.mode( { set_up: true, off: false } ) ], [ 'setup', 'setup', 'off', 'on' ], 'what a tab of a box draws' );
+same( [ storage.headStatus( { badge: 'Active', tone: 'ok' } ), storage.headStatus( null ) ], [ { tone: 'ok', text: 'Active' }, { tone: 'off', text: '' } ], 'the state in the head is the server\'s word' );
+same( [ storage.accessArgs( { ssh: true } ), storage.accessArgs( { ssh: false, smb: true, webdav: false } ), storage.accessArgs( { ssh: 'x' } ) ], [ { ssh: '1' }, { ssh: '0', smb: '1', webdav: '0' }, {} ], 'the access form sends 1 or 0 for the switches it has' );
+same( storage.planArgs( 'day', 3 ), { every: 'day', hour: '3' }, 'the snapshot plan sends text, as the classic form does' );
+const planWords = { off: 'Off', day: 'Every day', week: 'Every week', month: 'Every month', hour: 'at hour (UTC)' };
+same( [ storage.planSummary( { every: 'off', hour: 3 }, planWords ), storage.planSummary( { every: 'week', hour: 5 }, planWords ), storage.planSummary( null, planWords ), storage.planSummary( { every: 'year', hour: 1 }, planWords ) ],
+	[ 'Off', 'Every week, at hour (UTC) 5', 'Off', 'Off' ], 'the plan in one line' );
+
+// -- dedicated servers (ded-logic.js) --------------------------------------------------------------------------
+same( [ ded.tabOf( 'dedicated/a' ), ded.tabOf( 'dedicated/a/network' ), ded.dataRoute( 'dedicated/a/network' ) ], [ 'overview', 'network', 'dedicated/a' ], 'the tab and the data route of a dedicated server address' );
+same( ded.rowOf( { name: 'dedicated', data: { rows: [ { route: 'dedicated/a', name: 'web-1' } ] } }, 'dedicated/a' ).name, 'web-1', 'a server opened from the list is named at once' );
+same( [ ded.rowOf( { name: 'storage', data: { rows: [ { route: 'dedicated/a', name: 'A' } ] } }, 'dedicated/a' ), ded.rowOf( null, 'x' ) ], [ null, null ], 'no list on screen, no name' );
+same( [ ded.wait( { name: 'dedicated' } ), ded.wait( { name: 'dedicated_server', live: { head: { busy: true } } } ), ded.wait( { name: 'dedicated_server', live: { head: { group: 'getting-ready' } } } ),
+	ded.wait( { name: 'dedicated_server', live: { head: { group: 'ready' } } } ) ], [ 0, 5000, 5000, 0 ], 'a server is read again by itself only while a task runs or it is set up' );
+same( [ ded.controlsMode( { controls: true } ), ded.controlsMode( { controls: false } ), ded.controlsMode( null ) ], [ 'controls', 'unavailable', 'unavailable' ], 'the controls are drawn only for a delivered server' );
+same( [ ded.fresh( null, 5, 1000 ), ded.fresh( { id: 5, at: 1000 }, 5, 20999 ), ded.fresh( { id: 5, at: 1000 }, 5, 21000 ), ded.fresh( { id: 6, at: 1000 }, 5, 1500 ) ], [ false, true, false, false ], 'a read of the controls is reused for twenty seconds, for the same server' );
+same( [ ded.needsCode( { status: 403, data: { code: 'step_up' } } ), ded.needsCode( { status: 403, data: { code: 'other' } } ), ded.needsCode( { status: 409, data: { code: 'step_up' } } ), ded.needsCode( null ) ], [ true, false, false, false ], 'only a refusal that asks for the emailed code is asked again with it' );
+same( [ ded.rescueMode( null ), ded.rescueMode( { active: false } ), ded.rescueMode( { active: true, password: false } ), ded.rescueMode( { active: true, password: true } ) ], [ 'none', 'off', 'on', 'on-password' ], 'what the rescue part draws' );
+same( [ ded.powerStep( { code: true } ), ded.powerStep( { code: false } ), ded.powerStep( null ) ], [ 'dedicated_power', '', '' ], 'a hardware reset and the power button ask for the code' );
+same( ded.newRule(), { name: '', ip_version: 'ipv4', src_ip: '', dst_ip: '', src_port: '', dst_port: '', protocol: 'tcp', tcp_flags: '', action: 'accept' }, 'a new firewall rule is IPv4 TCP accept' );
+same( ded.firewallBody( 'active', [ { name: 'ssh', ip_version: 'ipv4', src_ip: '', dst_ip: '203.0.113.1', src_port: '1024', dst_port: '22', protocol: 'tcp', tcp_flags: 'syn', action: 'accept', extra: 'x' }, { name: null } ] ).input,
+	[ { name: 'ssh', ip_version: 'ipv4', src_ip: '', dst_ip: '203.0.113.1', src_port: '1024', dst_port: '22', protocol: 'tcp', tcp_flags: 'syn', action: 'accept' },
+		{ name: '', ip_version: '', src_ip: '', dst_ip: '', src_port: '', dst_port: '', protocol: '', tcp_flags: '', action: '' } ], 'a firewall rule keeps every field the server knows and nothing else' );
+same( [ ded.rdnsStart( { ipv4: [ '203.0.113.7', '203.0.113.8' ] } ), ded.rdnsStart( { ipv4: [] } ), ded.rdnsStart( null ) ], [ '203.0.113.7', '', '' ], 'the reverse DNS form starts with the first IPv4 address' );
+same( [ ded.reinstallMode( { state: 'running', images: [ 1 ] }, { phrase: { send: 'a' } } ), ded.reinstallMode( { state: '', images: [] }, { phrase: { send: 'a' } } ), ded.reinstallMode( { state: '', images: [ 1 ] }, { phrase: null } ),
+	ded.reinstallMode( { state: 'failed', images: [ 1 ] }, { phrase: { send: 'a' } } ), ded.reinstallMode( { state: '', images: [ 1 ] }, { phrase: { send: 'a' } } ) ], [ 'running', 'unavailable', 'unavailable', 'failed', 'form' ], 'what the Reinstall tab draws' );
+same( ded.systemOptions( [ { value: 'Debian-12.tar.gz', name: 'Debian', logo: { url: 'u' }, versions: [ { value: 'a', label: '12' }, { value: 'b', label: '11' } ], line: '12' }, { value: 'Alma-9.tar.gz', name: 'Alma', logo: null, versions: [], line: '9' } ] ).map( ( o ) => [ o.label, o.note ] ),
+	[ [ 'Debian', '' ], [ 'Alma', '9' ] ], 'a family with versions shows the select, a single system its version line' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
