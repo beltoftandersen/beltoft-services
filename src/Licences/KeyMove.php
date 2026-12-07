@@ -407,38 +407,69 @@ final class KeyMove {
 	}
 
 	/**
+	 * What the change-address form offers, as plain data, or null when the change is not offered. limited is the sentence that says when the
+	 * next change is possible (the form is not drawn then); own are the customer's own servers to pick from. The classic page prints it, the
+	 * dashboard draws it.
+	 *
+	 * @param Resource $r Licence resource.
+	 * @return array{limited: string, edition: bool, own: array<int, array{value: string, label: string}>, intro: string, moves: string}|null
+	 */
+	public static function model( Resource $r ): ?array {
+		if ( ! self::offer( $r ) ) {
+			return null;
+		}
+
+		$edition = KeyCatalog::is_edition( KeyOrder::key_of( $r ) );
+		$limited = self::limit_problem( $r );
+		$own     = array();
+
+		if ( ! $edition ) {
+			foreach ( KeyField::own_servers( (int) ( $r->license()['user_id'] ?? 0 ) ) as $license_id => $row ) {
+				$own[] = array( 'value' => 'own:' . $license_id, 'label' => $row['name'] . ' (' . $row['ip'] . ')' );
+			}
+		}
+
+		return array(
+			'limited' => null !== $limited ? $limited->get_error_message() : '',
+			'edition' => $edition,
+			'own'     => $own,
+			'intro'   => __( 'You can change the server address of this licence here. Nothing is charged. The key stops working on the old address.', 'beltoft-services' ),
+			'moves'   => $edition ? __( 'Add-ons of this licence move with it.', 'beltoft-services' ) : '',
+		);
+	}
+
+	/**
 	 * The form on the licence page (nothing when the change is not offered).
 	 *
 	 * @param Resource $r Licence resource.
 	 */
 	public static function form( Resource $r ): void {
-		if ( ! self::offer( $r ) ) {
+		$model = self::model( $r );
+
+		if ( null === $model ) {
 			return;
 		}
-
-		$own     = KeyCatalog::is_edition( KeyOrder::key_of( $r ) ) ? array() : KeyField::own_servers( (int) ( $r->license()['user_id'] ?? 0 ) );
-		$limited = self::limit_problem( $r );
 
 		echo '<div class="beltoft-services-lickey-move" data-lickey-move data-resource="' . esc_attr( (string) $r->id() ) . '">';
 		echo '<h3>' . esc_html__( 'Change server address', 'beltoft-services' ) . '</h3>';
 
-		if ( null !== $limited ) {
-			echo '<p>' . esc_html( $limited->get_error_message() ) . '</p></div>';
+		if ( '' !== $model['limited'] ) {
+			echo '<p>' . esc_html( $model['limited'] ) . '</p></div>';
 
 			return;
 		}
 
-		echo '<p>' . esc_html__( 'You can change the server address of this licence here. Nothing is charged. The key stops working on the old address.', 'beltoft-services' ) . '</p>';
+		echo '<p>' . esc_html( $model['intro'] ) . '</p>';
 
-		if ( KeyCatalog::is_edition( KeyOrder::key_of( $r ) ) ) {
-			echo '<p>' . esc_html__( 'Add-ons of this licence move with it.', 'beltoft-services' ) . '</p>';
+		if ( '' !== $model['moves'] ) {
+			echo '<p>' . esc_html( $model['moves'] ) . '</p>';
 		}
 
-		if ( array() !== $own ) {
+		if ( array() !== $model['own'] ) {
 			echo '<p><label>' . esc_html__( 'Server', 'beltoft-services' ) . '<br><select data-lickey-source>';
 
-			foreach ( $own as $license_id => $row ) {
-				echo '<option value="own:' . esc_attr( (string) $license_id ) . '">' . esc_html( $row['name'] . ' (' . $row['ip'] . ')' ) . '</option>';
+			foreach ( $model['own'] as $option ) {
+				echo '<option value="' . esc_attr( $option['value'] ) . '">' . esc_html( $option['label'] ) . '</option>';
 			}
 
 			echo '<option value="other">' . esc_html__( 'Another server (enter the address)', 'beltoft-services' ) . '</option></select></label></p>';
