@@ -41,8 +41,8 @@ final class UnpaidView {
 			return $out;
 		}
 
-		$date     = wp_date( Notices::DATE, (int) $stage['expiry'] );
-		$deadline = null === $stage['window_end'] ? '' : wp_date( Notices::DATE, (int) $stage['window_end'] );
+		$date     = wp_date( Notices::date_format(), (int) $stage['expiry'] );
+		$deadline = null === $stage['window_end'] ? '' : wp_date( Notices::date_format(), (int) $stage['window_end'] );
 		$terms    = ReactivationFee::terms( $domain );
 		$currency = Currency::of_resource( $r );
 		$fee      = ReactivationFee::fee( $domain );

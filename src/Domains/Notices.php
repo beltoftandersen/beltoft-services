@@ -39,6 +39,13 @@ final class Notices {
 	/** The date format of the notices and the domain page. Not ServiceEmail::DATE: that class extends WC_Email, which a My Account page has not loaded. */
 	public const DATE = 'j F Y';
 
+	/**
+	 * The date format of the notices as the page's language writes it (Danish: "27. november 2026"). The constant stays the English one.
+	 */
+	public static function date_format(): string {
+		return (string) _x( 'j F Y', 'long date format of the domain notices', 'beltoft-services' );
+	}
+
 	/** Notices in the order they fall due. N6 is event driven and not in this list. */
 	private const ORDER = array( 'N1', 'N2', 'N3', 'N4', 'N5', 'N7' );
 
@@ -257,7 +264,7 @@ final class Notices {
 	public static function facts( Resource $r, string $kind, array $stage, int $now ): array {
 		$domain   = (string) $r->get( 'domain' );
 		$currency = Currency::of_resource( $r );
-		$fmt      = static fn( ?int $time ): string => $time ? wp_date( self::DATE, $time ) : '';
+		$fmt      = static fn( ?int $time ): string => $time ? wp_date( self::date_format(), $time ) : '';
 		$end      = $stage['window_end'];
 		$days     = 'N2' === $kind ? max( 0, (int) $stage['days_to_expiry'] ) : ( null !== $end ? max( 0, (int) ceil( ( $end - $now ) / DAY_IN_SECONDS ) ) : 0 );
 		$facts    = array(

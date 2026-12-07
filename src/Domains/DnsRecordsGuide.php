@@ -340,7 +340,7 @@ final class DnsRecordsGuide {
 		$when = '';
 
 		if ( $checked > 0 ) {
-			$when .= sprintf( /* translators: %s: date and time. */ __( 'Last checked %s.', 'beltoft-services' ), wp_date( 'j F Y, H:i', $checked ) ) . ' ';
+			$when .= sprintf( /* translators: %s: date and time. */ __( 'Last checked %s.', 'beltoft-services' ), wp_date( _x( 'j F Y, H:i', 'date and time of the last DNS check', 'beltoft-services' ), $checked ) ) . ' ';
 		}
 
 		if ( $interval > 0 ) {
