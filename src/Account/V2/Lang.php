@@ -82,8 +82,17 @@ final class Lang {
 			add_filter( 'pre_option_date_format', $format );
 		}
 
+		/**
+		 * The runner of the site's language plugin: function ( string $language, callable $fn ) that puts the request in a language for
+		 * the length of the callback and returns what it returns. With it, names that plugin translates by the request's language (a
+		 * payment gateway's title, the shop's page links) are those of the answer's language. With no runner the callback runs as it is.
+		 *
+		 * @param callable|null $runner Runner.
+		 */
+		$runner = apply_filters( 'beltoft_services_language_runner', null );
+
 		try {
-			return $fn();
+			return is_callable( $runner ) ? $runner( self::code( $code ), $fn ) : $fn();
 		} finally {
 			if ( $format ) {
 				remove_filter( 'pre_option_date_format', $format );
