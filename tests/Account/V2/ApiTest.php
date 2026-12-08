@@ -118,7 +118,7 @@ class ApiTest extends MonitoringTestCase {
 		$this->assertSame( '192.0.2.99', $own->get_data()['data']['ip'] );
 	}
 
-	public function test_a_guest_licence_matched_by_email_is_not_an_owner(): void {
+	public function test_a_guest_licence_matched_by_email_opens_as_in_the_classic_list_for_that_customer_only(): void {
 		$r = $this->server();
 		$r->license(); // The licence has a user_id; a licence held by e-mail only has none.
 		global $wpdb;
@@ -127,6 +127,11 @@ class ApiTest extends MonitoringTestCase {
 		$user = self::factory()->user->create( array( 'user_email' => 'match-me@example.com' ) );
 		wp_set_current_user( $user );
 
+		// The classic list shows and opens such a licence (read only); every action route still asks for the owner. Someone else gets nothing.
+		$this->assertSame( 200, $this->get( 'servers/' . (int) $r->license()['id'] )->get_status() );
+		$this->assertFalse( $r->owned_by( $user ) );
+
+		wp_set_current_user( self::factory()->user->create( array( 'user_email' => 'someone-else@example.com' ) ) );
 		$this->assertSame( 403, $this->get( 'servers/' . (int) $r->license()['id'] )->get_status() );
 	}
 
