@@ -58,15 +58,26 @@
 		return row.expires || '';
 	}
 
-	/* Milliseconds until a domain is read again by itself, 0 for never: every five seconds while it is set up or a job runs on it. */
-	function wait( body ) {
+	/* The shared back-off (poll-logic.js), which loads before this file in the page and is required here by the node check. */
+	var poll = root.bsV2Poll || ( 'undefined' !== typeof require ? require( './poll-logic.js' ) : null );
+
+	/* Milliseconds until a domain is read again by itself, 0 for never: every five seconds while a job runs on it; while it is set up (a
+	 * transfer can take days) every five seconds for two minutes, then every 30 s, and after ten minutes every two minutes. now is for the check. */
+	function wait( body, route, now ) {
 		var head = ( body.live || {} ).head || {};
+		var key = 'dom:' + ( 'string' === typeof route ? route : '' ) + ( body.data && body.data.name ? ':' + body.data.name : '' );
 
 		if ( 'domain' !== body.name ) {
 			return 0;
 		}
 
-		return head.busy || ( head.group && 'getting-ready' === head.group ) ? 5000 : 0;
+		if ( head.busy ) {
+			poll.stop( key );
+
+			return 5000;
+		}
+
+		return head.group && 'getting-ready' === head.group ? poll.interval( key, 5000, now ) : poll.stop( key );
 	}
 
 	/* A TTL in words: the five the classic editor names, else the number of seconds (fill is the caller's). */

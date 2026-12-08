@@ -9,6 +9,7 @@ const fw = require( plugin + 'assets/fw-match.js' );
 const server = require( plugin + 'assets/v2/server-logic.js' );
 const app = require( plugin + 'assets/v2/app-logic.js' );
 const db = require( plugin + 'assets/v2/db-logic.js' );
+const poll = require( plugin + 'assets/v2/poll-logic.js' );
 const dom = require( plugin + 'assets/v2/dom-logic.js' );
 const ovl = require( plugin + 'assets/v2/overview-logic.js' );
 const mail = require( plugin + 'assets/v2/mail-logic.js' );
@@ -260,6 +261,17 @@ same( [ dom.rowState( { id: '1' }, { 1: { tone: 'ok', state: 'Active' } } ), dom
 same( [ dom.renewText( { id: '1', expires: '1 Jan 2027' }, { 1: { renews: 'Renews 5 Dec 2026' } } ), dom.renewText( { id: '1', expires: '1 Jan 2027' }, {} ), dom.renewText( { id: '1' }, {} ) ], [ 'Renews 5 Dec 2026', '1 Jan 2027', '' ], 'the renewal column says the renewal, else the end of the registration' );
 same( [ dom.wait( { name: 'domains' } ), dom.wait( { name: 'domain', live: { head: { busy: true } } } ), dom.wait( { name: 'domain', live: { head: { group: 'getting-ready' } } } ), dom.wait( { name: 'domain', live: { head: { group: 'ready' } } } ) ],
 	[ 0, 5000, 5000, 0 ], 'a domain is read again by itself only while something runs on it' );
+{
+	const t0 = 1000000;
+	const body = { name: 'domain', live: { head: { group: 'getting-ready' } } };
+	same( [ dom.wait( body, 'domains/x', t0 ), dom.wait( body, 'domains/x', t0 + 119000 ), dom.wait( body, 'domains/x', t0 + 121000 ), dom.wait( body, 'domains/x', t0 + 599000 ), dom.wait( body, 'domains/x', t0 + 601000 ), dom.wait( body, 'domains/x', t0 + 86400000 ) ],
+		[ 5000, 5000, 30000, 30000, 120000, 120000 ], 'a transfer that waits is read every 5 s for two minutes, then every 30 s, after ten minutes every two minutes' );
+	dom.wait( { name: 'domain', live: { head: { group: 'ready' } } }, 'domains/x', t0 + 700000 );
+	same( [ dom.wait( body, 'domains/x', t0 + 800000 ) ], [ 5000 ], 'the clock starts again when the domain stops waiting' );
+	const mb = { name: 'email_domain', live: { head: { kind: 'building' } } };
+	same( [ mail.wait( mb, 'email/x', t0 ), mail.wait( mb, 'email/x', t0 + 130000 ), mail.wait( mb, 'email/x', t0 + 700000 ) ], [ 10000, 30000, 120000 ], 'a mail domain being set up backs off the same way' );
+	same( [ poll.interval( 'k', 3000, t0 ), poll.stop( 'k' ), poll.interval( 'k', 3000, t0 + 500000 ) ], [ 3000, 0, 3000 ], 'stop forgets the clock' );
+}
 const domWords = { ttl300: '5 minutes', ttlOther: '%d seconds', dnsPriority: 'Priority', dnsPort: 'Port', dnsWeight: 'Weight', dnsFlag: 'Flag', dnsTag: 'Tag', dnsValue: 'Value', dnsTtl: 'TTL' };
 const rec = ( type, name, extra ) => Object.assign( { type, name, ttl: 300, value: 'x' }, extra || {} );
 same( [ dom.recordValue( rec( 'MX', '@', { priority: 10, value: 'mail.example.com' } ) ), dom.recordValue( rec( 'SRV', '_sip', { priority: 10, weight: 5, port: 5060, value: 'sip.example.com' } ) ),
@@ -418,6 +430,7 @@ same( [ account.supportOffer( { tickets: 'https://x/t' } ), account.supportOffer
 
 // -- billing (bill-logic.js) -----------------------------------------------------------------------------------
 same( bill.freshNotices( [ { kind: 'ok', text: 'Confirm your email.' }, { kind: 'ok', text: 'Your subscription has been cancelled.' } ], [ 'Confirm your email.' ] ), [ { kind: 'ok', text: 'Your subscription has been cancelled.' } ], 'a notice the page keeps showing is not the answer' );
+same( [ bill.rereadable( true, false ), bill.rereadable( false, true ), bill.rereadable( false, false ) ], [ true, true, false ], 'a link the shop answered itself (an action address) is never read again' );
 same( [ bill.withoutLabel( 'Next payment 03/10/2027', 'Next payment' ), bill.withoutLabel( '03/10/2027', 'Next payment' ), bill.withoutLabel( 'Next payment', 'Next payment' ) ], [ '03/10/2027', '03/10/2027', 'Next payment' ], 'a cell does not repeat its heading' );
 same( [ bill.orderPage( 1 ), bill.orderPage( 3 ), bill.parts( 'billing/orders/p2' ) ], [ 'billing/orders', 'billing/orders/p3', { tab: 'orders', id: '', kind: 'tab' } ], 'the pages of the order list' );
 same( [ bill.parts( 'billing' ), bill.parts( 'billing/orders' ), bill.parts( 'billing/subscriptions/12' ), bill.parts( 'billing/orders/7' ), bill.parts( 'billing/payment-methods/add' ) ],
@@ -430,7 +443,6 @@ same( [ bill.leaves( { url: 'https://x.test/checkout/', text: '' }, 'https://x.t
 same( [ bill.outcome( { error: true, ok: true } ), bill.outcome( { error: false, ok: false } ), bill.outcome( { error: false, ok: true, text: 'Your order was cancelled.' } ), bill.outcome( { error: false, ok: true, text: '' } ) ], [ 'refused', 'refused', 'done', 'unread' ], 'a followed link is refused on an error notice' );
 same( [ bill.saved( { ok: true, error: false, url: 'https://x.test/addresses/' }, 'https://x.test/addresses/billing/' ), bill.saved( { ok: true, error: true, url: 'https://x.test/addresses/' }, 'https://x.test/addresses/billing/' ), bill.saved( { ok: true, error: false, url: 'https://x.test/addresses/billing/?x=1' }, 'https://x.test/addresses/billing' ) ], [ true, false, false ], 'an address was saved when the classic handler sent the customer on' );
 same( [ bill.inPlace( { mode: 'get', url: 'u' } ), bill.inPlace( { mode: 'open', url: 'u' } ), bill.inPlace( { mode: 'get', url: '' } ), bill.dangerous( { key: 'cancel' } ), bill.dangerous( { key: 'reactivate' } ) ], [ true, false, false, true, false ], 'which actions are followed here and which are asked about' );
-same( [ bill.rereadable( true, false ), bill.rereadable( false, true ), bill.rereadable( false, false ) ], [ true, true, false ], 'a link the shop answered itself (an action address) is never read again' );
 same( [ bill.fieldKind( { kind: 'state' }, { DK: [ { value: 'a' } ] }, 'DK' ), bill.fieldKind( { kind: 'state' }, { DK: [ { value: 'a' } ] }, 'SE' ), bill.fieldKind( { kind: 'country' }, {}, 'DK' ), bill.fieldKind( { kind: 'textarea' }, {}, 'DK' ), bill.fieldKind( { kind: 'text' }, {}, 'DK' ) ],
 	[ 'select', 'input', 'select', 'textarea', 'input' ], 'how a field is drawn for the country' );
 same( [ bill.keepState( 'a', { DK: [ { value: 'a' } ] }, 'DK' ), bill.keepState( 'a', { DK: [ { value: 'a' } ] }, 'SE' ) ], [ 'a', '' ], 'a state is kept only when the new country has it' );

@@ -68,7 +68,7 @@ final class V2Views implements View {
 	 * @return array<int, string>
 	 */
 	public static function scripts( $files ): array {
-		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/mail-logic.js', 'assets/v2/email.js', 'assets/v2/mail-tabs.js' ) );
+		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/poll-logic.js', 'assets/v2/mail-logic.js', 'assets/v2/email.js', 'assets/v2/mail-tabs.js' ) );
 	}
 
 	/**

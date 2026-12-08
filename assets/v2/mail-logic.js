@@ -32,19 +32,26 @@
 		return found;
 	}
 
+	/* The shared back-off (poll-logic.js), which loads before this file in the page and is required here by the node check. */
+	var poll = root.bsV2Poll || ( 'undefined' !== typeof require ? require( './poll-logic.js' ) : null );
+
 	/* Milliseconds until a domain is read again by itself, 0 for never: every five seconds while a change runs on it (a mailbox, a password, the
-	 * DNS check), every ten while it is being set up. */
-	function wait( body ) {
+	 * DNS check); while it is being set up every ten seconds for two minutes, then every 30 s, and after ten minutes every two minutes. now is
+	 * for the check. */
+	function wait( body, route, now ) {
 		var head = ( body.live && body.live.head ) || {};
+		var key = 'mail:' + ( 'string' === typeof route ? route : '' ) + ( body.data && body.data.name ? ':' + body.data.name : '' );
 
 		if ( 'email_domain' !== body.name ) {
 			return 0;
 		}
 		if ( head.working ) {
+			poll.stop( key );
+
 			return 5000;
 		}
 
-		return 'building' === head.kind ? 10000 : 0;
+		return 'building' === head.kind ? poll.interval( key, 10000, now ) : poll.stop( key );
 	}
 
 	/* The state in the head: the word the server gives and its tone. */
