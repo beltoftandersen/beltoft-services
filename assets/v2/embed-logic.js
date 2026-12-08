@@ -38,6 +38,7 @@
 		return {
 			endpoint: 'string' === typeof d.endpoint ? d.endpoint.slice( 0, 80 ) : '',
 			height: height > 0 ? Math.min( Math.max( height, MIN_HEIGHT ), MAX_HEIGHT ) : 0,
+			modalTop: Number.isFinite( Number( d.modalTop ) ) && Number( d.modalTop ) >= 0 ? Math.min( Math.round( Number( d.modalTop ) ), MAX_HEIGHT ) : -1,
 			notices: notices
 		};
 	}
@@ -46,6 +47,12 @@
 	 * account page. msg is the result of read(); stay is the endpoint of the form. */
 	function left( msg, stay ) {
 		return !! msg && '' !== msg.endpoint && msg.endpoint !== stay;
+	}
+
+	/* Whether the parent should scroll the frame's modal into view: a modal has opened, or a step of it changed where its top is. prev and now are
+	 * modalTop values (-1 for none). */
+	function scrollModal( prev, now ) {
+		return now >= 0 && now !== prev;
 	}
 
 	/* The account base of a frame's address: its path without the last segment ('/en/my-account/security/' gives '/en/my-account/'). */
@@ -77,7 +84,7 @@
 		return ! ( lastMsgAt > prevLoadAt );
 	}
 
-	var api = { read: read, left: left, base: base, strayed: strayed, silent: silent };
+	var api = { read: read, left: left, base: base, strayed: strayed, silent: silent, scrollModal: scrollModal };
 
 	if ( 'undefined' !== typeof module && module.exports ) {
 		module.exports = api;

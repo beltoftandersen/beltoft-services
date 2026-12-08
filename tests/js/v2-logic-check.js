@@ -376,7 +376,7 @@ same( [ account.supportOffer( { tickets: 'https://x/t' } ), account.supportOffer
 	const win = {};
 	const other = {};
 	const good = { bsEmbed: 1, type: 'page', endpoint: 'add-payment-method', height: 640.4, notices: [ { kind: 'error', text: ' Bad card ' }, { kind: 'x', text: 'Saved' }, { text: '' }, null ] };
-	same( embed.read( { origin: 'https://a.test', source: win, data: good }, 'https://a.test', win ), { endpoint: 'add-payment-method', height: 640, notices: [ { kind: 'error', text: 'Bad card' }, { kind: 'ok', text: 'Saved' } ] }, 'a message of the own origin and the own frame is read' );
+	same( embed.read( { origin: 'https://a.test', source: win, data: good }, 'https://a.test', win ), { endpoint: 'add-payment-method', height: 640, modalTop: -1, notices: [ { kind: 'error', text: 'Bad card' }, { kind: 'ok', text: 'Saved' } ] }, 'a message of the own origin and the own frame is read' );
 	same( embed.read( { origin: 'https://evil.test', source: win, data: good }, 'https://a.test', win ), null, 'another origin is never heard' );
 	same( embed.read( { origin: 'https://a.test', source: other, data: good }, 'https://a.test', win ), null, 'another window of the same origin is never heard' );
 	same( embed.read( { origin: 'https://a.test', source: win, data: Object.assign( {}, good, { bsEmbed: 2 } ) }, 'https://a.test', win ), null, 'a message without the mark is not ours' );
@@ -384,6 +384,7 @@ same( [ account.supportOffer( { tickets: 'https://x/t' } ), account.supportOffer
 	same( embed.read( { origin: 'https://a.test', source: null, data: good }, 'https://a.test', null ), null, 'no frame window, no message' );
 	same( [ embed.read( { origin: 'https://a.test', source: win, data: { bsEmbed: 1, type: 'page', endpoint: 'x', height: 99999 } }, 'https://a.test', win ).height, embed.read( { origin: 'https://a.test', source: win, data: { bsEmbed: 1, type: 'page', endpoint: 'x', height: 'tall' } }, 'https://a.test', win ).height ], [ 6000, 0 ], 'the height is bounded and a bad one is no height' );
 	same( [ embed.left( { endpoint: 'add-payment-method' }, 'add-payment-method' ), embed.left( { endpoint: 'payment-methods' }, 'add-payment-method' ), embed.left( { endpoint: '' }, 'security' ), embed.left( null, 'security' ) ], [ false, true, false, false ], 'the form is finished when the page is another account page' );
+	same( [ embed.scrollModal( -1, 40 ), embed.scrollModal( 40, 40 ), embed.scrollModal( 40, -1 ), embed.scrollModal( 40, 90 ) ], [ true, false, false, true ], 'a modal that opens or moves is scrolled into view' );
 	same( [ embed.base( 'https://a.test/en/my-account/security/?bs_embed=1' ), embed.base( '/da/min-konto/add-payment-method/' ), embed.base( '' ) ], [ '/en/my-account/', '/da/min-konto/', '' ], 'the account base is the path without the endpoint' );
 	same( [ embed.strayed( '/en/my-account/security/', '/en/my-account/' ), embed.strayed( '/en/cart/', '/en/my-account/' ), embed.strayed( null, '/en/my-account/' ), embed.strayed( 'about:blank', '/en/my-account/' ), embed.strayed( '/x/', '' ) ], [ false, true, true, false, false ], 'a frame off the account pages (or unreadable) has strayed' );
 	same( [ embed.silent( 0, 0 ), embed.silent( 100, 200 ), embed.silent( 300, 200 ) ], [ true, true, false ], 'a page is silent when no message came since the previous load' );

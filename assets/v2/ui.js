@@ -1091,6 +1091,7 @@
 		var prevLoadAt = 0;
 		var base = logic ? logic.base( o.src ) : '';
 		var quiet = 0;
+		var modalTop = -1;
 
 		function stop() {
 			window.removeEventListener( 'message', heard );
@@ -1145,6 +1146,16 @@
 				frame.style.height = msg.height + 'px';
 			}
 			frame.classList.add( 'is-ready' );
+
+			// A modal of the page (the two-factor wizard) is drawn in the frame: bring its top into the parent's view.
+			if ( logic.scrollModal( modalTop, msg.modalTop ) ) {
+				window.setTimeout( function () {
+					var y = frame.getBoundingClientRect().top + ( window.pageYOffset || 0 ) + msg.modalTop - 16;
+
+					window.scrollTo( { top: Math.max( 0, y ), behavior: 'auto' } );
+				}, 120 );
+			}
+			modalTop = msg.modalTop;
 		}
 
 		if ( ! logic || ! o.src || new URL( String( o.src ), doc.baseURI ).origin !== origin ) {
