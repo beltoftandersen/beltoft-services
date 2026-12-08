@@ -55,7 +55,11 @@
 			notices: Array.isArray( d.notices )
 				? d.notices
 						.map( function ( n ) {
-							return n && 'string' === typeof n.text ? n.text.slice( 0, 300 ) : 'string' === typeof n ? n.slice( 0, 300 ) : '';
+							return n && 'string' === typeof n.text
+								? n.text.slice( 0, 300 )
+								: 'string' === typeof n
+								? n.slice( 0, 300 )
+								: '';
 						} )
 						.filter( Boolean )
 						.slice( 0, 3 )
@@ -111,7 +115,16 @@
 		return ROUTE.test( route ) ? route : fallback;
 	}
 
-	var api = { billingComplete: billingComplete, billingLine: billingLine, canFrame: canFrame, read: read, outcome: outcome, failAfter: failAfter, target: target, SETTLE_MS: SETTLE_MS };
+	var api = {
+		billingComplete: billingComplete,
+		billingLine: billingLine,
+		canFrame: canFrame,
+		read: read,
+		outcome: outcome,
+		failAfter: failAfter,
+		target: target,
+		SETTLE_MS: SETTLE_MS
+	};
 
 	if ( 'undefined' !== typeof module && module.exports ) {
 		module.exports = api;

@@ -53,7 +53,14 @@
 			shownLine.hidden = '' === text;
 			if ( '' !== text ) {
 				shownLine.appendChild( document.createTextNode( ( t.billingTitle || '' ) + ': ' + text + ' ' ) );
-				shownLine.appendChild( ui.button( { label: t.change, small: true, tone: 'secondary', href: o.ctx && o.ctx.routeUrl ? o.ctx.routeUrl( pay.billing.route ) : pay.billing.route } ) );
+				shownLine.appendChild(
+					ui.button( {
+						label: t.change,
+						small: true,
+						tone: 'secondary',
+						href: o.ctx && o.ctx.routeUrl ? o.ctx.routeUrl( pay.billing.route ) : pay.billing.route
+					} )
+				);
 			}
 		}
 
@@ -70,7 +77,13 @@
 			billingBox.hidden = false;
 
 			if ( ! o.ctx || ! o.ctx.read || ! window.bsV2Bill || ! window.bsV2Bill.billingForm ) {
-				billingBox.appendChild( ui.button( { label: t.change, tone: 'primary', href: o.ctx && o.ctx.routeUrl ? o.ctx.routeUrl( pay.billing.route ) : pay.billing.route } ) );
+				billingBox.appendChild(
+					ui.button( {
+						label: t.change,
+						tone: 'primary',
+						href: o.ctx && o.ctx.routeUrl ? o.ctx.routeUrl( pay.billing.route ) : pay.billing.route
+					} )
+				);
 
 				return;
 			}
@@ -81,7 +94,9 @@
 					if ( form ) {
 						billingBox.appendChild( form );
 					} else {
-						billingBox.appendChild( ui.button( { label: t.change, tone: 'primary', href: o.ctx.routeUrl( pay.billing.route ) } ) );
+						billingBox.appendChild(
+							ui.button( { label: t.change, tone: 'primary', href: o.ctx.routeUrl( pay.billing.route ) } )
+						);
 					}
 				},
 				function () {
@@ -262,7 +277,13 @@
 		step.appendChild(
 			ui.section(
 				t.title,
-				h( 'div', {}, [ h( 'p', {}, [ ui.button( { label: t.back, small: true, onClick: back } ) ] ), shownLine, billingBox, line, frame ] )
+				h( 'div', {}, [
+					h( 'p', {}, [ ui.button( { label: t.back, small: true, onClick: back } ) ] ),
+					shownLine,
+					billingBox,
+					line,
+					frame
+				] )
 			)
 		);
 		o.wrap.appendChild( step );
