@@ -661,8 +661,7 @@
 
 		wrap.appendChild(
 			ui.pageHeader( {
-				back: { href: ctx.routeUrl( 'billing/payment-methods' ), label: ctx.shell.billing_methods, v2: true },
-				title: t.bAddMethod
+				back: { href: ctx.routeUrl( 'billing/payment-methods' ), label: ctx.shell.billing_methods, v2: true }
 			} )
 		);
 		wrap.appendChild(

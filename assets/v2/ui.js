@@ -109,7 +109,7 @@
 			h( 'div', { class: 'v2-header__row' }, [
 				h( 'div', { class: 'v2-header__id' }, [
 					h( 'div', { class: 'v2-header__line' }, [
-						o.titleNode || h( 'h2', { class: 'v2-header__title' }, [ o.title ] ),
+						o.titleNode || ( o.title ? h( 'h2', { class: 'v2-header__title' }, [ o.title ] ) : null ),
 						o.status
 					] ),
 					o.meta && o.meta.length
