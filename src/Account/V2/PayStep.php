@@ -106,8 +106,15 @@ final class PayStep {
 			return false;
 		}
 
+		// The hidden usage account line a pay as you go order brings for the customer's card is part of the service order.
+		$usage = (int) get_option( \BeltoftServices\Usage\Account::OPTION_PRODUCT, 0 );
+
 		foreach ( $cart->get_cart() as $item ) {
 			$item = (array) $item;
+
+			if ( $usage > 0 && (int) ( $item['product_id'] ?? 0 ) === $usage ) {
+				continue;
+			}
 
 			if ( ! Product::is_service( (int) ( $item['variation_id'] ?? 0 ) ?: (int) ( $item['product_id'] ?? 0 ) ) ) {
 				return false;
