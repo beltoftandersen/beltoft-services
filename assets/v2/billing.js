@@ -652,6 +652,39 @@
 		return wrap;
 	}
 
+	// -- the card form of the payment provider, in a frame -------------------------------------------------------------
+
+	function renderAddCard( body, ctx ) {
+		var d = body.data;
+		var t = d.t;
+		var wrap = h( 'div', { class: 'v2-page' } );
+
+		wrap.appendChild(
+			ui.pageHeader( { back: { href: ctx.routeUrl( 'billing/payment-methods' ), label: ctx.shell.billing_methods, v2: true }, title: t.bAddMethod } )
+		);
+		wrap.appendChild(
+			ui.section(
+				t.bAddMethod,
+				ui.embed( {
+					src: d.embed,
+					title: t.bAddMethod,
+					loading: ctx.shell.loading,
+					failed: ctx.shell.failed,
+					stay: 'add-payment-method',
+					onDone: function ( notices ) {
+						// The shop's own notice (card added, or why not) is told here; the list shows the cards the shop holds now.
+						notices.forEach( function ( n ) {
+							ui.toast( n.text, 'error' === n.kind ? 'error' : 'ok', t.ok );
+						} );
+						ctx.navigate( 'billing/payment-methods', true );
+					}
+				} )
+			)
+		);
+
+		return wrap;
+	}
+
 	// -- a tab page -----------------------------------------------------------------------------------------------------
 
 	function renderTab( body, ctx ) {
@@ -702,6 +735,10 @@
 			return ui.frame( { title: shell.billing, tabs: 4, sections: [ null ] } );
 		}
 
+		if ( 'add' === p.kind ) {
+			return ui.frame( { back: { href: ctx.routeUrl( 'billing/payment-methods' ), label: shell.billing_methods, v2: true }, title: '', sections: [ null ] } );
+		}
+
 		return ui.frame( {
 			back: {
 				href: ctx.routeUrl( 'billing/' + p.tab ),
@@ -715,13 +752,21 @@
 
 	ui.view( {
 		segment: 'billing',
-		names: [ 'billing', 'billing_subscription', 'billing_order' ],
+		names: [ 'billing', 'billing_subscription', 'billing_order', 'billing_add_card' ],
 		title: function ( body, words ) {
+			if ( 'billing_add_card' === body.name ) {
+				return body.data.t.bAddMethod;
+			}
+
 			return 'billing' === body.name ? words.billing : body.data.name || fill( body.data.t.bOrderTitle, body.data.number );
 		},
 		render: function ( body, ctx ) {
 			if ( 'billing_subscription' === body.name ) {
 				return renderSubscription( body, ctx );
+			}
+
+			if ( 'billing_add_card' === body.name ) {
+				return renderAddCard( body, ctx );
 			}
 
 			return 'billing_order' === body.name ? renderOrder( body, ctx ) : renderTab( body, ctx );

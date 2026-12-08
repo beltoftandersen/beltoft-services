@@ -1073,6 +1073,86 @@
 		return root;
 	}
 
+	// -- embed --------------------------------------------------------------------------------------------------
+
+	/* A page of this site in a frame (the card form of the shop, the two-factor wizard). The page prints no frame of its own (bs_embed=1) and
+	 * tells its parent how tall it is and when it has gone to another account page; embed-logic.js decides what a message is worth (same
+	 * origin and this frame's own window only). o: { src, title, loading, failed, stay, onDone( notices ) }. stay is the endpoint of the form:
+	 * when the page shows another one the form is finished, the frame is taken away and onDone gets the notices the page printed. */
+	function embed( o ) {
+		var logic = window.bsV2EmbedLogic;
+		var origin = window.location.origin;
+		var line = h( 'p', { class: 'v2-muted v2-embed__loading', role: 'status' }, [ o.loading || '' ] );
+		var frame = h( 'iframe', { class: 'v2-embed__frame', title: o.title || '', scrolling: 'no' } );
+		var box = h( 'div', { class: 'v2-embed' }, [ line, frame ] );
+		var timer = 0;
+		var shown = false;
+
+		function stop() {
+			window.removeEventListener( 'message', heard );
+			window.clearTimeout( timer );
+		}
+
+		function heard( ev ) {
+			var msg;
+
+			// The dashboard has drawn another page: no listener stays behind.
+			if ( box.parentNode && ! box.isConnected ) {
+				stop();
+
+				return;
+			}
+			if ( ! logic || ! frame.contentWindow ) {
+				return;
+			}
+
+			msg = logic.read( ev, origin, frame.contentWindow );
+
+			if ( ! msg ) {
+				return;
+			}
+
+			if ( logic.left( msg, o.stay ) ) {
+				stop();
+				box.hidden = true;
+				if ( box.parentNode ) {
+					box.parentNode.removeChild( box );
+				}
+				if ( o.onDone ) {
+					o.onDone( msg.notices );
+				}
+
+				return;
+			}
+
+			window.clearTimeout( timer );
+			shown = true;
+			line.hidden = true;
+			if ( msg.height ) {
+				frame.style.height = msg.height + 'px';
+			}
+			frame.classList.add( 'is-ready' );
+		}
+
+		if ( ! logic || ! o.src || new URL( String( o.src ), doc.baseURI ).origin !== origin ) {
+			return h( 'p', { class: 'v2-muted' }, [ o.failed || '' ] );
+		}
+
+		window.addEventListener( 'message', heard );
+		frame.addEventListener( 'load', function () {
+			// A page that never says it is there (the login page after the session ended, an error page) is not shown as if it were the form.
+			timer = window.setTimeout( function () {
+				if ( ! shown ) {
+					line.hidden = false;
+					line.textContent = o.failed || '';
+				}
+			}, 10000 );
+		} );
+		frame.setAttribute( 'src', String( o.src ) );
+
+		return box;
+	}
+
 	// -- registries ---------------------------------------------------------------------------------------------
 
 	/* The views of the dashboard (see app.js for what a view declares) and the parts one view draws for another (the server rows on the
@@ -1127,6 +1207,7 @@
 		choices: choices,
 		modal: modal,
 		toast: toast,
+		embed: embed,
 		lineChart: lineChart
 	};
 } )();

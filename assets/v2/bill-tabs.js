@@ -19,6 +19,7 @@
 		var t = d.t;
 		var wrap = h( 'div' );
 		var rows = live.rows || [];
+		var add;
 
 		if ( live.note ) {
 			wrap.appendChild( h( 'p', { class: 'v2-muted' }, [ live.note ] ) );
@@ -93,7 +94,9 @@
 			);
 		}
 		if ( live.add ) {
-			wrap.appendChild( h( 'p', {}, [ ui.button( { label: t.bAddMethod, tone: 'primary', href: live.add } ) ] ) );
+			add = ui.button( { label: t.bAddMethod, tone: 'primary', href: ctx.routeUrl( 'billing/payment-methods/add' ) } );
+			add.setAttribute( 'data-v2', 'true' );
+			wrap.appendChild( h( 'p', {}, [ add ] ) );
 		}
 
 		return wrap;

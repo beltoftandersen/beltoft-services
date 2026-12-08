@@ -7,6 +7,7 @@
 
 namespace BeltoftServices\Account\BillingV2;
 
+use BeltoftServices\Account\V2\Takeover;
 use BeltoftServices\Account\V2\Text;
 use BeltoftServices\Card\Card;
 use BeltoftServices\Card\DeleteGuard;
@@ -16,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * The list is wc_get_customer_saved_methods_list(), the function the classic table reads, with every filter on it (the guard that keeps a
  * needed card, the wording of a wallet without an expiry). The links carry a nonce, so the whole tab is live. Entering a new card is the
- * payment provider's own form: a button to the classic page.
+ * payment provider's own form: the dashboard's page billing/payment-methods/add draws it in a frame.
  */
 final class Methods {
 
@@ -87,7 +88,19 @@ final class Methods {
 		return array(
 			'rows' => $rows,
 			'note' => Card::note_text( $user_id ),
-			'add'  => function_exists( 'WC' ) && WC()->payment_gateways && WC()->payment_gateways->get_available_payment_gateways() ? (string) wc_get_account_endpoint_url( 'add-payment-method' ) : '',
+			'add'  => '' !== self::add_url(),
 		);
+	}
+
+	/**
+	 * The classic add-payment-method page as the frame of the dashboard opens it (no frame of its own: bs_embed), or '' when the shop has no
+	 * gateway that takes a new card.
+	 */
+	public static function add_url(): string {
+		if ( ! function_exists( 'WC' ) || ! WC()->payment_gateways || ! WC()->payment_gateways->get_available_payment_gateways() ) {
+			return '';
+		}
+
+		return add_query_arg( Takeover::EMBED, '1', (string) wc_get_account_endpoint_url( 'add-payment-method' ) );
 	}
 }

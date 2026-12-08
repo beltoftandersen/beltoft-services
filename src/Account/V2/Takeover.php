@@ -32,10 +32,17 @@ final class Takeover {
 	public const SETTING = 'v2_takeover';
 
 	/**
-	 * The argument that marks a classic address the dashboard hands the customer to on purpose (two-factor set-up, the plugin keys): it is not
-	 * a harmless argument, so WooCommerce keeps such a request and the page is the classic one.
+	 * The argument that asks for the classic page itself (a way to look at it while the dashboard is on; the dashboard links nowhere with it).
+	 * It is not a harmless argument, so WooCommerce keeps such a request and the page is the classic one.
 	 */
 	public const STAY = 'bs_classic';
+
+	/**
+	 * The argument of a classic page the dashboard shows in a frame (the card form, the two-factor wizard): the theme prints that page
+	 * without its own frame. It is not a harmless argument and the frame asks as a document inside another page (Sec-Fetch-Dest iframe), so
+	 * it is never sent to the dashboard's page.
+	 */
+	public const EMBED = 'bs_embed';
 
 	/**
 	 * Query arguments that change nothing, so a link that carries them is still a page and not an action (tracking). A feature adds the

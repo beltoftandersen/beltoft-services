@@ -20,6 +20,7 @@ const ssl = require( plugin + 'assets/v2/ssl-logic.js' );
 const lic = require( plugin + 'assets/v2/licences-logic.js' );
 const apps = require( plugin + 'assets/v2/apps-logic.js' );
 const order = require( plugin + 'assets/v2/order-logic.js' );
+const embed = require( plugin + 'assets/v2/embed-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -370,12 +371,27 @@ same( account.languageLinks( [ { code: 'da', label: 'Dansk', url: '/da/b/account
 same( [ account.switchValue( true ), account.switchValue( false ) ], [ '0', '1' ], 'the Claude switch asks for the opposite' );
 same( [ account.supportOffer( { tickets: 'https://x/t' } ), account.supportOffer( { tickets: '' } ), account.supportOffer( null ) ], [ { tickets: true }, { tickets: false }, { tickets: false } ], 'the ticket button is offered only with an address' );
 
+// -- the frame of a classic page (embed-logic.js) ---------------------------------------------------------------
+{
+	const win = {};
+	const other = {};
+	const good = { bsEmbed: 1, type: 'page', endpoint: 'add-payment-method', height: 640.4, notices: [ { kind: 'error', text: ' Bad card ' }, { kind: 'x', text: 'Saved' }, { text: '' }, null ] };
+	same( embed.read( { origin: 'https://a.test', source: win, data: good }, 'https://a.test', win ), { endpoint: 'add-payment-method', height: 640, notices: [ { kind: 'error', text: 'Bad card' }, { kind: 'ok', text: 'Saved' } ] }, 'a message of the own origin and the own frame is read' );
+	same( embed.read( { origin: 'https://evil.test', source: win, data: good }, 'https://a.test', win ), null, 'another origin is never heard' );
+	same( embed.read( { origin: 'https://a.test', source: other, data: good }, 'https://a.test', win ), null, 'another window of the same origin is never heard' );
+	same( embed.read( { origin: 'https://a.test', source: win, data: Object.assign( {}, good, { bsEmbed: 2 } ) }, 'https://a.test', win ), null, 'a message without the mark is not ours' );
+	same( embed.read( { origin: 'https://a.test', source: win, data: 'page' }, 'https://a.test', win ), null, 'a string is not a message' );
+	same( embed.read( { origin: 'https://a.test', source: null, data: good }, 'https://a.test', null ), null, 'no frame window, no message' );
+	same( [ embed.read( { origin: 'https://a.test', source: win, data: { bsEmbed: 1, type: 'page', endpoint: 'x', height: 99999 } }, 'https://a.test', win ).height, embed.read( { origin: 'https://a.test', source: win, data: { bsEmbed: 1, type: 'page', endpoint: 'x', height: 'tall' } }, 'https://a.test', win ).height ], [ 6000, 0 ], 'the height is bounded and a bad one is no height' );
+	same( [ embed.left( { endpoint: 'add-payment-method' }, 'add-payment-method' ), embed.left( { endpoint: 'payment-methods' }, 'add-payment-method' ), embed.left( { endpoint: '' }, 'security' ), embed.left( null, 'security' ) ], [ false, true, false, false ], 'the form is finished when the page is another account page' );
+}
+
 // -- billing (bill-logic.js) -----------------------------------------------------------------------------------
 same( bill.freshNotices( [ { kind: 'ok', text: 'Confirm your email.' }, { kind: 'ok', text: 'Your subscription has been cancelled.' } ], [ 'Confirm your email.' ] ), [ { kind: 'ok', text: 'Your subscription has been cancelled.' } ], 'a notice the page keeps showing is not the answer' );
 same( [ bill.withoutLabel( 'Next payment 03/10/2027', 'Next payment' ), bill.withoutLabel( '03/10/2027', 'Next payment' ), bill.withoutLabel( 'Next payment', 'Next payment' ) ], [ '03/10/2027', '03/10/2027', 'Next payment' ], 'a cell does not repeat its heading' );
 same( [ bill.orderPage( 1 ), bill.orderPage( 3 ), bill.parts( 'billing/orders/p2' ) ], [ 'billing/orders', 'billing/orders/p3', { tab: 'orders', id: '', kind: 'tab' } ], 'the pages of the order list' );
-same( [ bill.parts( 'billing' ), bill.parts( 'billing/orders' ), bill.parts( 'billing/subscriptions/12' ), bill.parts( 'billing/orders/7' ) ],
-	[ { tab: '', id: '', kind: 'tab' }, { tab: 'orders', id: '', kind: 'tab' }, { tab: 'subscriptions', id: '12', kind: 'subscription' }, { tab: 'orders', id: '7', kind: 'order' } ], 'what a billing address names' );
+same( [ bill.parts( 'billing' ), bill.parts( 'billing/orders' ), bill.parts( 'billing/subscriptions/12' ), bill.parts( 'billing/orders/7' ), bill.parts( 'billing/payment-methods/add' ) ],
+	[ { tab: '', id: '', kind: 'tab' }, { tab: 'orders', id: '', kind: 'tab' }, { tab: 'subscriptions', id: '12', kind: 'subscription' }, { tab: 'orders', id: '7', kind: 'order' }, { tab: 'payment-methods', id: '', kind: 'add' } ], 'what a billing address names' );
 same( [ bill.rowTitle( { name: 'Server', number: '5' }, 'Order #%s' ), bill.rowTitle( { number: '5' }, 'Order #%s' ), bill.rowTitle( null, 'x' ) ], [ 'Server', 'Order #5', '' ], 'the title a list row stands for' );
 same( bill.rowOf( { name: 'billing', data: { pane: { rows: [ { route: 'billing/orders/5', number: '5' } ], ended: [ { route: 'billing/subscriptions/9', name: 'Old' } ] } } }, 'billing/subscriptions/9' ).name, 'Old', 'an ended subscription is found in the list on screen' );
 same( bill.rowOf( null, 'x' ), null, 'no list on screen, no row' );

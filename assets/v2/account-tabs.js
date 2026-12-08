@@ -45,10 +45,23 @@
 
 	// -- Security -------------------------------------------------------------------------------------------------
 
-	panes.security = function ( p, d ) {
+	/* The two-factor wizard of the plugin that owns it, in a frame (the classic Security page without its frame and without the token sections,
+	 * which this area draws itself). A page the wizard goes to when it is done ends the frame: what it printed is told, the view is read again. */
+	panes.security = function ( p, d, live, ctx ) {
 		return ui.section( d.t.acctTwoFactor, [
-			h( 'p', {}, [ d.t.acctTwoFactorText ] ),
-			h( 'p', { class: 'v2-actions' }, [ ui.button( { label: d.t.acctTwoFactorOpen, tone: 'secondary', href: p.url } ) ] )
+			ui.embed( {
+				src: p.embed,
+				title: d.t.acctTwoFactor,
+				loading: ctx.shell.loading,
+				failed: ctx.shell.failed,
+				stay: 'security',
+				onDone: function ( notices ) {
+					notices.forEach( function ( n ) {
+						ui.toast( n.text, 'error' === n.kind ? 'error' : 'ok', d.t.ok );
+					} );
+					ctx.reload().catch( function () {} );
+				}
+			} )
 		] );
 	};
 
@@ -393,6 +406,30 @@
 
 	// -- Licenses ---------------------------------------------------------------------------------------------------
 
+	/* "Show license key": reads the key of one licence on request and puts it, with a Copy button, in the box under the buttons. */
+	function keyButton( ctx, d, row, box ) {
+		var t = d.t;
+		var button = ui.button( {
+			label: t.acctLicKey,
+			tone: 'secondary',
+			onClick: function () {
+				return window.bsV2Servers.call( ctx, 'licence-keys/' + row.id, 'POST', {} ).then( function ( reply ) {
+					if ( ! reply.ok || ! reply.data || 'string' !== typeof reply.data.key ) {
+						ui.toast( window.bsV2Servers.problem( d, reply, t.failed ), 'error', t.ok );
+
+						return;
+					}
+					ui.clear( box );
+					box.appendChild( ui.copyable( reply.data.key, t ) );
+					box.setAttribute( 'data-v2-hold', '' );
+					button.hidden = true;
+				} );
+			}
+		} );
+
+		return button;
+	}
+
 	panes.licenses = function ( p, d, live, ctx ) {
 		var t = d.t;
 		var l = live.licenses;
@@ -404,6 +441,7 @@
 
 		l.rows.forEach( function ( row ) {
 			var actions = [];
+			var shown = h( 'div', { class: 'v2-reveal' } );
 			var kids = [
 				ui.facts( [
 					{ label: t.acctLicStatus, value: row.status },
@@ -441,9 +479,13 @@
 			if ( row.subscription ) {
 				actions.push( ui.button( { label: t.acctLicManage, tone: 'secondary', href: row.subscription } ) );
 			}
-			// The key is a secret: no answer of the dashboard carries it, the classic page shows it.
-			actions.push( ui.button( { label: t.acctLicKey, tone: 'secondary', href: p.url } ) );
+			// The key is a secret: no answer of the dashboard carries it. A button asks for it (a call that is never cached) and the key stays
+			// on the page, held against a redraw, until the customer leaves.
+			if ( row.show_key ) {
+				actions.push( keyButton( ctx, d, row, shown ) );
+			}
 			kids.push( h( 'p', { class: 'v2-actions' }, actions ) );
+			kids.push( shown );
 			wrap.appendChild( ui.section( row.product, kids ) );
 		} );
 

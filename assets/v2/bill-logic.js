@@ -19,6 +19,10 @@
 			return { tab: 'orders', id: '', kind: 'tab' };
 		}
 
+		if ( 3 === p.length && 'payment-methods' === p[ 1 ] && 'add' === p[ 2 ] ) {
+			return { tab: 'payment-methods', id: '', kind: 'add' };
+		}
+
 		return {
 			tab: p.length > 1 ? p[ 1 ] : '',
 			id: p.length > 2 ? p[ 2 ] : '',

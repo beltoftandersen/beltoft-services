@@ -222,6 +222,7 @@ final class Plugin {
 		Domains\V2Views::register();
 		Mail\V2Views::register();
 		Account\V2AccountView::register();
+		Account\V2LicenceKey::register();
 		Account\BillingV2\Views::register();
 		Storage\V2Views::register();
 		ManualServer\V2Views::register();

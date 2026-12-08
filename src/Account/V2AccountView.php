@@ -91,7 +91,8 @@ final class V2AccountView implements View {
 		// Only a tab the customer has (Security needs two-factor login, Licenses and Downloads need something on them).
 		$tabs = array_column( V2AccountPanes::tabs( (int) $user ), 'slug' );
 
-		return in_array( $tab, $tabs, true ) ? self::SEGMENT . '/' . $tab : '';
+		// A tab the customer has not (no two-factor login, nothing to list) leads to the area's first page, never to the classic frame.
+		return in_array( $tab, $tabs, true ) ? self::SEGMENT . '/' . $tab : self::SEGMENT;
 	}
 
 	/** @inheritDoc */

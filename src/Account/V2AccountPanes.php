@@ -39,7 +39,7 @@ final class V2AccountPanes {
 		$tabs  = array( array( 'slug' => 'details', 'title' => $words['acctDetails'], 'classic' => $edit, 'pane' => true ) );
 
 		if ( null !== self::two_factor_url() ) {
-			$tabs[] = array( 'slug' => 'security', 'title' => __( 'Security', 'beltoft-services' ), 'classic' => self::stay( (string) self::two_factor_url() ), 'pane' => true );
+			$tabs[] = array( 'slug' => 'security', 'title' => __( 'Security', 'beltoft-services' ), 'classic' => (string) self::two_factor_url(), 'pane' => true );
 		}
 
 		$tokens_url = self::post_url();
@@ -50,7 +50,7 @@ final class V2AccountPanes {
 		}
 
 		if ( array() !== self::license_views( $user_id ) ) {
-			$tabs[] = array( 'slug' => 'licenses', 'title' => $words['acctLicenses'], 'classic' => self::stay( self::licenses_url() ), 'pane' => true );
+			$tabs[] = array( 'slug' => 'licenses', 'title' => $words['acctLicenses'], 'classic' => self::licenses_url(), 'pane' => true );
 		}
 
 		if ( array() !== self::downloads( $user_id ) ) {
@@ -96,7 +96,7 @@ final class V2AccountPanes {
 		);
 
 		if ( in_array( 'security', $slugs, true ) ) {
-			$panes['security'] = array( 'url' => self::stay( (string) self::two_factor_url() ) );
+			$panes['security'] = array( 'embed' => add_query_arg( 'bs_embed', '1', (string) self::two_factor_url() ) );
 		}
 
 		if ( in_array( 'claude', $slugs, true ) ) {
@@ -109,7 +109,7 @@ final class V2AccountPanes {
 		}
 
 		if ( in_array( 'licenses', $slugs, true ) ) {
-			$panes['licenses'] = array( 'url' => self::stay( self::licenses_url() ) );
+			$panes['licenses'] = array( 'url' => self::licenses_url() );
 		}
 
 		if ( in_array( 'downloads', $slugs, true ) ) {
@@ -212,6 +212,7 @@ final class V2AccountPanes {
 				'can_download' => (bool) $view['can_download'],
 				'download_url' => (string) $view['download_url'],
 				'subscription' => (string) $view['subscription'],
+				'show_key'     => (bool) $view['show_key'],
 				'nonce'        => wp_create_nonce( 'beltoft_licenses_free_site_' . (int) $view['id'] ),
 			);
 		}
@@ -346,16 +347,6 @@ final class V2AccountPanes {
 	 */
 	public static function licenses_url(): string {
 		return class_exists( '\BeltoftLicenses\Account\Endpoint' ) ? self::url( \BeltoftLicenses\Account\Endpoint::slug() ) : '';
-	}
-
-	/**
-	 * The address of a classic page the dashboard still hands the customer to (two-factor set-up, the plugin keys): marked, so that on the
-	 * account address the classic endpoint is not sent back to the dashboard's page that holds the link (Takeover leaves a marked address to WooCommerce).
-	 *
-	 * @param string $url Address.
-	 */
-	private static function stay( string $url ): string {
-		return '' === $url || ! \BeltoftServices\Account\V2\Takeover::on() ? $url : add_query_arg( \BeltoftServices\Account\V2\Takeover::STAY, '1', $url );
 	}
 
 	/**

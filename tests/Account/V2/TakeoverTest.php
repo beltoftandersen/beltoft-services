@@ -328,7 +328,7 @@ final class TakeoverTest extends TestCase {
 		$this->assertSame( 'billing/addresses', $r( 'edit-address', 'billing' ) );
 		$this->assertSame( 'account', $r( 'edit-account' ) );
 
-		foreach ( array( 'lost-password', 'customer-logout', 'add-payment-method', 'delete-payment-method', 'set-default-payment-method', 'subscription-payment-method', 'order-pay', 'order-received', 'tickets' ) as $key ) {
+		foreach ( array( 'lost-password', 'customer-logout', 'delete-payment-method', 'set-default-payment-method', 'subscription-payment-method', 'order-pay', 'order-received', 'tickets' ) as $key ) {
 			$this->assertSame( '', $r( $key, '1' ), $key . ' is not the dashboard\'s.' );
 		}
 
@@ -396,16 +396,46 @@ final class TakeoverTest extends TestCase {
 		$this->assertTrue( Takeover::harmless( array() ) );
 	}
 
-	public function test_the_two_hand_overs_that_stay_classic_carry_the_marker_only_while_the_switch_is_on(): void {
-		$off = \BeltoftServices\Account\V2AccountPanes::licenses_url();
+	public function test_no_address_of_the_dashboard_leads_into_the_classic_frame(): void {
 		$this->on();
-		$marked = ( new \ReflectionMethod( \BeltoftServices\Account\V2AccountPanes::class, 'stay' ) );
-		$marked->setAccessible( true );
+		$json = wp_json_encode( array( \BeltoftServices\Account\V2AccountPanes::build( $this->user ), \BeltoftServices\Account\V2AccountPanes::tabs( $this->user ) ) );
 
-		$this->assertSame( $off, $marked->invoke( null, '' ) . $off );
-		$this->assertSame( add_query_arg( Takeover::STAY, '1', 'https://example.com/a/' ), $marked->invoke( null, 'https://example.com/a/' ) );
-		$this->on( false );
-		$this->assertSame( 'https://example.com/a/', $marked->invoke( null, 'https://example.com/a/' ) );
+		$this->assertStringNotContainsString( Takeover::STAY, (string) $json );
+		$this->assertFalse( method_exists( \BeltoftServices\Account\V2AccountPanes::class, 'stay' ) );
+	}
+
+	public function test_a_tab_the_customer_has_not_leads_to_the_account_page_not_to_the_classic_frame(): void {
+		$u = $this->user;
+		$r = static fn( string $key ): string => (string) apply_filters( 'beltoft_services_v2_classic_route', '', $key, '', $u );
+
+		// A customer without two-factor login, licences or downloads has none of the three tabs.
+		$this->assertSame( 'account', $r( 'security' ) );
+		$this->assertSame( 'account', $r( 'downloads' ) );
+		$this->assertSame( 'account', $r( \BeltoftLicenses\Account\Endpoint::slug() ) );
+	}
+
+	public function test_the_card_form_page_leads_to_the_dashboard_page_that_embeds_it_and_the_frame_itself_reaches_the_shop(): void {
+		$this->on();
+		$gateway = static fn() => array( 'fake' => new \stdClass() );
+		add_filter( 'woocommerce_available_payment_gateways', $gateway );
+		$u = $this->user;
+		$r = static fn( string $value = '' ): string => (string) apply_filters( 'beltoft_services_v2_classic_route', '', 'add-payment-method', $value, $u );
+
+		$this->assertSame( 'billing/payment-methods/add', $r() );
+		$this->assertSame( '', $r( '1' ), 'Only the page itself.' );
+
+		$this->endpoint( 'add-payment-method' );
+		$e = $this->redirected( '/en/my-account/add-payment-method/' );
+		$this->assertSame( home_url( '/en/my-account/billing/payment-methods/add/' ), $e->to );
+
+		// The frame: another document inside the page (Sec-Fetch-Dest iframe), asking with bs_embed, is the shop's, whatever it carries.
+		$this->assertNull( $this->redirected( '/en/my-account/add-payment-method/?' . Takeover::EMBED . '=1' ) );
+		$this->request( '/en/my-account/add-payment-method/' );
+		$_SERVER['HTTP_SEC_FETCH_DEST'] = 'iframe';
+		Takeover::route();
+		$this->assertFalse( Takeover::harmless( array( Takeover::EMBED => '1' ) ), 'bs_embed is never a harmless argument, so the shell never answers it.' );
+		remove_filter( 'woocommerce_available_payment_gateways', $gateway );
+		$this->assertSame( '', $r(), 'No gateway that takes a card: the shop keeps the page.' );
 	}
 
 	public function test_every_fetch_of_a_classic_page_in_the_dashboard_says_so_in_a_header(): void {

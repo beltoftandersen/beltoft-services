@@ -360,3 +360,8 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 }
 .v2-activity__day { margin: var(--v2-space-4) 0 var(--v2-space-2); font-size: var(--v2-text-size-small); color: var(--v2-text-muted); }
 .v2-overview-page > .v2-section { margin-top: var(--v2-space-6); }
+
+/* A page of this site in a frame (ui.embed): it tells its height, so the frame has no scrollbar of its own. */
+.v2-embed { display: block; width: 100%; }
+.v2-embed__frame { display: block; width: 100%; height: 0; border: 0; background: transparent; }
+.v2-embed__frame.is-ready { min-height: 120px; }

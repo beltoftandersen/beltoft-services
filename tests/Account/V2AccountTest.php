@@ -355,7 +355,7 @@ final class V2AccountTest extends TestCase {
 		$this->assertArrayNotHasKey( 'licenses', $this->answer()['body']['live'] );
 	}
 
-	public function test_the_security_tab_is_the_hand_over_to_two_factor_login(): void {
+	public function test_the_security_tab_embeds_the_two_factor_page_without_its_frame(): void {
 		$this->assertNotContains( 'security', array_column( $this->answer()['body']['data']['tabs'], 'slug' ), 'No two-factor plugin, no tab.' );
 
 		add_shortcode( 'wp-2fa-setup-form', '__return_empty_string' );
@@ -364,8 +364,9 @@ final class V2AccountTest extends TestCase {
 		$answer = $this->answer();
 
 		$this->assertContains( 'security', array_column( $answer['body']['data']['tabs'], 'slug' ) );
-		$this->assertStringContainsString( 'security', $answer['body']['data']['panes']['security']['url'] );
-		$this->assertSame( $answer['body']['data']['panes']['security']['url'], V2AccountPanes::two_factor_url() );
+		$this->assertStringContainsString( 'security', $answer['body']['data']['panes']['security']['embed'] );
+		$this->assertSame( add_query_arg( 'bs_embed', '1', (string) V2AccountPanes::two_factor_url() ), $answer['body']['data']['panes']['security']['embed'] );
+		$this->assertStringNotContainsString( 'bs_classic', wp_json_encode( $answer['body'] ), 'No way back into the classic frame.' );
 
 		remove_shortcode( 'wp-2fa-setup-form' );
 		unset( WC()->query->query_vars['security'] );

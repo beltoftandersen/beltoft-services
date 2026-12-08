@@ -105,7 +105,7 @@ final class Views implements View {
 	 * @return array<int, string>
 	 */
 	public static function scripts( $files ): array {
-		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/bill-logic.js', 'assets/v2/billing.js', 'assets/v2/bill-tabs.js' ) );
+		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/embed-logic.js', 'assets/v2/bill-logic.js', 'assets/v2/billing.js', 'assets/v2/bill-tabs.js' ) );
 	}
 
 	/**
@@ -152,6 +152,9 @@ final class Views implements View {
 				return ctype_digit( $value ) && null !== Orders::owned( $user, $value ) ? $base . 'orders/' . $value : '';
 			case 'payment-methods':
 				return '' === $value ? $base . 'payment-methods' : '';
+			case 'add-payment-method':
+				// The card form of the payment provider is drawn inside the dashboard (a frame, see Methods::add_url()).
+				return '' === $value && '' !== Methods::add_url() ? $base . 'payment-methods/add' : '';
 			case 'edit-address':
 				return in_array( $value, array( '', 'billing', 'shipping' ), true ) ? $base . 'addresses' : '';
 			case 'credit':
@@ -187,6 +190,11 @@ final class Views implements View {
 			return array( 'name' => 'billing', 'arg' => 'orders:' . $page[1] );
 		}
 
+		// billing/payment-methods/add: the card form of the payment provider.
+		if ( 3 === $count && 'payment-methods' === $segments[1] && 'add' === $segments[2] ) {
+			return array( 'name' => 'billing_add_card', 'arg' => '' );
+		}
+
 		if ( 3 === $count && ctype_digit( (string) $segments[2] ) ) {
 			if ( 'subscriptions' === $segments[1] ) {
 				return array( 'name' => 'billing_subscription', 'arg' => (string) $segments[2] );
@@ -216,6 +224,10 @@ final class Views implements View {
 
 		if ( 'billing_order' === $name ) {
 			return null !== Orders::owned( $user_id, $arg );
+		}
+
+		if ( 'billing_add_card' === $name ) {
+			return '' !== Methods::add_url();
 		}
 
 		return 'credit' !== $arg || Credit::active();
@@ -302,6 +314,10 @@ final class Views implements View {
 			$order = Orders::owned( $user_id, $arg );
 
 			return $order ? array( 'kind' => 'order', 't' => $words ) + Orders::detail( $order ) : null;
+		}
+
+		if ( 'billing_add_card' === $name ) {
+			return array( 'kind' => 'add_card', 'embed' => Methods::add_url(), 't' => $words );
 		}
 
 		$tabs = self::tabs( $user_id );
