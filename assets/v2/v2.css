@@ -63,6 +63,7 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 	   the rail's data-open in step). */
 	.bs-v2__side { position: sticky; bottom: auto; width: auto; max-height: 100dvh; padding: var(--v2-space-3) var(--v2-edge); border-right: 0; border-bottom: 1px solid var(--v2-box-border); overscroll-behavior: contain; }
 	.bs-v2__side-top { padding: 0; }
+	.bs-v2__brand img { height: calc(var(--v2-logo-height) * 0.8); }
 	.bs-v2__menu { position: relative; display: block; flex: none; width: 40px; height: 40px; margin-right: -8px; padding: 0; border: 0; background: none; color: var(--v2-text); cursor: pointer; }
 	.bs-v2__menu i, .bs-v2__menu i::before, .bs-v2__menu i::after { position: absolute; left: 8px; width: 24px; height: 2px; border-radius: 1px; background: currentcolor; transition: transform var(--v2-fast) var(--v2-ease); }
 	.bs-v2__menu i { top: 19px; }
