@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.74.2
+Stable tag: 0.75.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,14 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.75.0 =
+* The new dashboard can take the place of My Account (setting "New dashboard on the My Account address" under General, off until it is switched on). Old My Account addresses then open the matching page of the new dashboard, and the old dashboard is no longer shown.
+* New dashboard: adding a card and setting up two-factor login happen inside the dashboard.
+* New dashboard: a plugin licence key is shown on request with a Copy button.
+* New dashboard: ordering a server or a database ends with "Review and pay" inside the dashboard. The billing address is taken from the account and can be changed there.
+* New dashboard: the foot of the side column is as in the old dashboard (account details, log out, the website link).
+* New dashboard: the country in the address form is preselected.
 
 = 0.74.2 =
 * New dashboard: Log out logs out at once. The address had lost its check, so WordPress asked "Do you really want to log out?" first.
