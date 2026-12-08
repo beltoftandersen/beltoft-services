@@ -161,24 +161,6 @@ final class Shell {
 	}
 
 	/**
-	 * The links of the bar, as the site's top bar has them: the API documentation (when the setting names one) and support.
-	 *
-	 * @return array<int, array{url: string, label: string}>
-	 */
-	public static function bar_links(): array {
-		$links = array();
-		$docs  = esc_url_raw( (string) \BeltoftServices\Settings::get( 'api_docs_url' ) );
-
-		if ( '' !== $docs ) {
-			$links[] = array( 'url' => $docs, 'label' => __( 'Documentation', 'beltoft-services' ) );
-		}
-
-		$links[] = array( 'url' => esc_url_raw( (string) apply_filters( 'beltoft_services_support_url', home_url( '/support/' ) ) ), 'label' => __( 'Contact support', 'beltoft-services' ) );
-
-		return $links;
-	}
-
-	/**
 	 * The logo of the bar: the site's own mark when the file is there (filter beltoft_services_v2_logo), else ''.
 	 */
 	public static function logo_url(): string {
@@ -560,12 +542,12 @@ final class Shell {
 					<?php /* Log out carries a nonce of the customer: the shared page cannot hold it, so the link is empty here and the boot answer fills it in (app.js). */ ?>
 					<a class="bs-v2__rail-logout" id="bs-v2-rail-logout" data-logout hidden><?php echo esc_html( $strings['logout'] ); ?></a>
 				</div>
-				<div class="bs-v2__me-row">
-					<?php foreach ( self::bar_links() as $bar_link ) : ?>
-						<a href="<?php echo esc_url( $bar_link['url'] ); ?>"><?php echo esc_html( $bar_link['label'] ); ?></a>
-					<?php endforeach; ?>
-				</div>
-				<a href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?> ›</a>
+				<a class="bs-v2__site" href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>">
+					<?php
+					/* translators: %s: the name of the site. */
+					echo esc_html( sprintf( __( '%s website', 'beltoft-services' ), get_bloginfo( 'name' ) ) );
+					?>
+				 ›</a>
 				<?php if ( '' !== $strings['classic'] ) : ?>
 					<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
 				<?php endif; ?>

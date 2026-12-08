@@ -33,7 +33,7 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 .bs-v2__who span { overflow-wrap: anywhere; }
 .bs-v2__me a { display: inline-flex; align-items: center; min-height: var(--v2-button-height-small); }
 .bs-v2__me a:hover, .bs-v2__me a:focus-visible { text-decoration: underline; }
-.bs-v2__me a[aria-current="page"] { color: var(--v2-accent); }
+.bs-v2__me .bs-v2__site { margin-top: var(--v2-space-2); }
 .bs-v2__me a .v2-count { display: none; }
 .bs-v2__me-row { display: flex; flex-wrap: wrap; gap: 0 var(--v2-space-4); }
 .bs-v2 .bs-v2__me a.bs-v2__rail-other { color: var(--v2-text-muted); }

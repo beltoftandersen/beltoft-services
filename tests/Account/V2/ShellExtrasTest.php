@@ -162,6 +162,8 @@ class ShellExtrasTest extends TestCase {
 		$this->assertStringContainsString( 'data-route="account"', $foot );
 		$this->assertStringContainsString( 'id="bs-v2-who" hidden></div>', $foot, 'No name or address in the shared page.' );
 		$this->assertStringContainsString( 'id="bs-v2-rail-logout"', $foot );
+		$this->assertMatchesRegularExpression( '#class="bs-v2__site"[^>]*>\s*[^<]+ website\s+›</a>#', $foot, 'The site link is named as in the classic dashboard.' );
+		$this->assertStringNotContainsString( 'Contact support', $foot, 'The foot holds the account lines and the site link only, as the classic one.' );
 	}
 
 	public function test_a_picture_that_is_not_path_data_is_replaced_by_the_plain_one(): void {
