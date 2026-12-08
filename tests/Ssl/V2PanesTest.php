@@ -195,7 +195,7 @@ final class V2PanesTest extends SslTestCase {
 
 	public function test_the_menu_entry_comes_after_email_and_the_words_are_classic_ones(): void {
 		$entries = ( new V2Views() )->menu();
-		$this->assertSame( array( 'label' => 'SSL certificates', 'route' => 'ssl', 'order' => 70 ), $entries[0] );
+		$this->assertSame( array( 'label' => 'SSL certificates', 'route' => 'ssl', 'order' => 70, 'icon' => 'M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6zM9 12l2 2 4-4' ), $entries[0] );
 		$this->assertSame( 'You have no SSL certificates yet.', apply_filters( 'beltoft_services_v2_strings', array() )['ssl_none'] );
 	}
 }

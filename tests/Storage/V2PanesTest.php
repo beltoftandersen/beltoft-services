@@ -203,6 +203,6 @@ final class V2PanesTest extends StorageTestCase {
 		$mine = \BeltoftServices\Account\V2\Shell::html( 'en' );
 
 		$this->assertSame( $guest, $mine, 'The shell does not depend on the customer.' );
-		$this->assertMatchesRegularExpression( '#<a href="[^"]*/storage/" data-v2 data-route="storage" data-when="storage" hidden>#', $mine );
+		$this->assertMatchesRegularExpression( '#<a href="[^"]*/storage/" data-v2 data-route="storage" data-when="storage" hidden style="--ico:[^"]+">#', $mine );
 	}
 }

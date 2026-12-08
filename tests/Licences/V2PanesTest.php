@@ -194,7 +194,7 @@ final class V2PanesTest extends TestCase {
 	}
 
 	public function test_the_menu_entry_and_words(): void {
-		$this->assertSame( array( 'label' => 'Server licences', 'route' => 'licences', 'order' => 80 ), ( new V2Views() )->menu()[0] );
+		$this->assertSame( array( 'label' => 'Server licences', 'route' => 'licences', 'order' => 80, 'icon' => 'M4 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 13l9-9M16 8l3 3' ), ( new V2Views() )->menu()[0] );
 		$this->assertSame( 'You have no server licences yet.', apply_filters( 'beltoft_services_v2_strings', array() )['licences_none'] );
 	}
 }
