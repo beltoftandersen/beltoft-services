@@ -130,7 +130,7 @@
 								}
 							},
 							{
-								sr: words.activityFor,
+								label: words.activityFor,
 								node: function ( r ) {
 									return r.who;
 								}
