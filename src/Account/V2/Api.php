@@ -185,7 +185,8 @@ final class Api {
 						),
 					),
 					'data'   => admin_url( 'admin-ajax.php?action=' . self::DATA_ACTION ),
-					'logout' => wp_logout_url( Lang::base_url( $lang ) ),
+					// WordPress gives the address escaped for HTML (&amp;); the script sets it as a link's address, so it gets the plain one.
+					'logout' => wp_specialchars_decode( wp_logout_url( Lang::base_url( $lang ) ) ),
 					'usage'  => LiveUsage::config(),
 					// The flags of the menu entries that only some customers have (a menu item names one in `when`): the shell is the same for everybody.
 					'menu'   => self::menu_flags( (int) $user->ID ),

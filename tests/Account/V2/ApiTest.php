@@ -339,6 +339,10 @@ class ApiTest extends MonitoringTestCase {
 		$this->assertSame( $r->id(), $out['first']['data']['rows'][0]['id'] );
 		$this->assertSame( Shell::build(), $out['build'] );
 		$this->assertArrayHasKey( 'url', $out['usage'] );
+		// The script sets these as they are: the log out address is a plain one (an escaped & would lose the nonce), the email is the customer's.
+		$this->assertStringNotContainsString( '&amp;', $out['logout'] );
+		$this->assertStringContainsString( '&_wpnonce=', $out['logout'] );
+		$this->assertSame( get_userdata( $user )->user_email, $out['user']['email'] );
 	}
 
 	public function test_the_boot_gives_a_visitor_who_is_not_logged_in_no_nonce_and_no_data(): void {
