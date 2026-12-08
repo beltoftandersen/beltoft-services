@@ -102,7 +102,7 @@
 			ui.pageHeader( {
 				title: shell.databases,
 				actions: ( body.data.buttons || [] ).map( function ( b ) {
-					var btn = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					// The New database page is inside the dashboard.
 					if ( b.route ) {

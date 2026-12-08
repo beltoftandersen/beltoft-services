@@ -29,7 +29,7 @@
 			ui.pageHeader( {
 				title: shell.ssl,
 				actions: ( body.data.buttons || [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'primary', href: b.url } );
+					return ui.button( { label: b.label, tone: 'secondary', href: b.url } );
 				} )
 			} )
 		);

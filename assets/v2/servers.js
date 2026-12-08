@@ -168,7 +168,7 @@
 			ui.pageHeader( {
 				title: shell.servers,
 				actions: ( body.data.buttons || [] ).map( function ( b ) {
-					var btn = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					// The New server page is inside the dashboard.
 					if ( b.route ) {
