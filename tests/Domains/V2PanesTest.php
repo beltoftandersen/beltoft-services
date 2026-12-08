@@ -273,6 +273,18 @@ class V2PanesTest extends TestCase {
 		$this->assertStringNotContainsString( 'rows', (string) wp_json_encode( $a['data']['panes']['dns'] ), 'The records are not in the cached pane.' );
 	}
 
+	public function test_a_paused_zone_is_read_from_the_dns_server_once_in_a_few_seconds(): void {
+		$r = $this->domain( array( 'domain' => 'paused-kept.com', 'records_off' => true ), 'dns' );
+		delete_transient( 'bs_v2_paused_' . md5( 'paused-kept.com' ) );
+
+		$first = $this->answer( $r )['body']['live']['paused'];
+		$kept  = get_transient( 'bs_v2_paused_' . md5( 'paused-kept.com' ) );
+
+		$this->assertSame( $first, $kept );
+		set_transient( 'bs_v2_paused_' . md5( 'paused-kept.com' ), array( 'rows' => array( 'marker' ) ), 10 );
+		$this->assertSame( array( 'rows' => array( 'marker' ) ), $this->answer( $r )['body']['live']['paused'], 'the second read does not ask the DNS server again' );
+	}
+
 	public function test_the_live_part_carries_the_stores_nonce_for_the_transfer_form_and_the_cached_part_none(): void {
 		$r = $this->domain();
 		wp_set_current_user( (int) $r->license()['user_id'] );

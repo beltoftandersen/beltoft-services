@@ -26,6 +26,9 @@ defined( 'ABSPATH' ) || exit;
  * nonces of the two form posts (restore, danger zone), read on every request from what the site already stores (no registrar call, no DNS call).
  */
 final class V2Views implements View {
+	/** Seconds a paused zone's records are kept between two live reads. */
+	private const PAUSED_KEPT = 10;
+
 
 	/**
 	 * Hooks.
@@ -488,7 +491,7 @@ final class V2Views implements View {
 			'danger'  => $this->danger( $r, $user_id ),
 			// The cart route of the transfer form checks this nonce (the shop's store nonce), as the classic form's does.
 			'store_nonce' => wp_create_nonce( 'wc_store_api' ),
-			// A paused zone shows its records without a way to change them: the zone is read from the DNS server on every read.
+			// A paused zone shows its records without a way to change them: the zone is read from the DNS server, at most once in ten seconds.
 			'paused'  => $this->paused_rows( $r ),
 		);
 	}
@@ -505,6 +508,14 @@ final class V2Views implements View {
 		}
 
 		$domain = (string) $r->get( 'domain' );
+		$key    = 'bs_v2_paused_' . md5( $domain );
+		$kept   = get_transient( $key );
+
+		// The live part is read every few seconds: the zone is read once in ten (a paused zone does not change, and the answer, a failure too, is kept).
+		if ( is_array( $kept ) ) {
+			return $kept;
+		}
+
 		$client = Clients::dns();
 
 		if ( $client instanceof LiveDns ) {
@@ -512,8 +523,11 @@ final class V2Views implements View {
 		}
 
 		$zone = $client->zone( $domain );
+		$out  = is_array( $zone ) ? array( 'rows' => Records::to_rows( $domain, (array) ( $zone['rrsets'] ?? array() ) ) ) : array( 'unavailable' => true );
 
-		return is_array( $zone ) ? array( 'rows' => Records::to_rows( $domain, (array) ( $zone['rrsets'] ?? array() ) ) ) : array( 'unavailable' => true );
+		set_transient( $key, $out, self::PAUSED_KEPT );
+
+		return $out;
 	}
 
 	/**
