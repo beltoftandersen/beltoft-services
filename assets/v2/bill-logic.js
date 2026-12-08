@@ -94,6 +94,13 @@
 		} );
 	}
 
+	/* May the address a reply came from be read again to find the notices that stand on the page? A form post (its address is a page) and a
+	 * followed link that ended on another page (the redirect) may. A link the shop answered itself, without a redirect, is an action
+	 * address (a cancel link with its nonce): reading it again would do the action twice. */
+	function rereadable( posted, redirected ) {
+		return !! ( posted || redirected );
+	}
+
 	/* A cell that starts with its own column heading ("Next payment 03/10/2027" under "Next payment") says the value only. */
 	function withoutLabel( text, label ) {
 		var t = String( text || '' );
@@ -271,6 +278,7 @@
 		reply: reply,
 		withoutLabel: withoutLabel,
 		freshNotices: freshNotices,
+		rereadable: rereadable,
 		pageOf: pageOf,
 		leaves: leaves,
 		outcome: outcome,

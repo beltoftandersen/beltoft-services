@@ -106,6 +106,7 @@
 		var next = 0;
 		var service = 0;
 		var busy = false;
+		var seq = 0;
 		var filter = null;
 
 		function lineNode( item ) {
@@ -153,16 +154,22 @@
 			note.hidden = ! text;
 		}
 
+		// A new log (the filter changed) replaces a read that is still on its way: only the newest read is drawn. More lines wait for the read in progress.
 		function load( first ) {
-			if ( busy ) {
+			var mine;
+			if ( busy && ! first ) {
 				return;
 			}
+			mine = ++seq;
 			busy = true;
 			say( '' );
 			more.disabled = true;
 			window.beltoftApi
 				.call( logic.pageUrl( cfg.url, first ? cfg.first : cfg.more, service, first ? 0 : next ), { holder: ctx.holder } )
 				.then( function ( reply ) {
+					if ( mine !== seq ) {
+						return;
+					}
 					if ( ! reply.ok || ! reply.parsed || ! reply.data.days ) {
 						throw new Error( 'activity' );
 					}
@@ -191,9 +198,14 @@
 					}
 				} )
 				.catch( function () {
-					say( words.activityFailed );
+					if ( mine === seq ) {
+						say( words.activityFailed );
+					}
 				} )
 				.then( function () {
+					if ( mine !== seq ) {
+						return;
+					}
 					busy = false;
 					more.disabled = false;
 					moreWrap.hidden = ! next;

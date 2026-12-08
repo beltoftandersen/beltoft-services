@@ -43,8 +43,8 @@
 	/* A page may carry a standing notice of its own ("confirm your email") that is not the answer to the request. The answer is a notice the
 	 * shop printed once: it is gone when the same page is read again. So the notices of the reply that the second reading also has are
 	 * dropped, and what is left is what the server said to this request. */
-	function answered( found, url ) {
-		if ( ! found.length ) {
+	function answered( found, url, again ) {
+		if ( ! found.length || ! again ) {
 			return Promise.resolve( found );
 		}
 
@@ -86,11 +86,13 @@
 			}
 
 			return res.text().then( function ( html ) {
-				return answered( notices( new window.DOMParser().parseFromString( html, 'text/html' ) ), res.url ).then(
-					function ( found ) {
-						return logic.reply( found, res.url, res.ok );
-					}
-				);
+				return answered(
+					notices( new window.DOMParser().parseFromString( html, 'text/html' ) ),
+					res.url,
+					logic.rereadable( !! fields, res.redirected )
+				).then( function ( found ) {
+					return logic.reply( found, res.url, res.ok );
+				} );
 			} );
 		} );
 	}
