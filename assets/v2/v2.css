@@ -6,8 +6,9 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 .bs-v2 *, .bs-v2 *::before, .bs-v2 *::after { box-sizing: border-box; }
 .bs-v2 a:where(:not(.v2-btn)) { color: var(--v2-text); }
 .bs-v2 h1, .bs-v2 h2, .bs-v2 h3, .bs-v2 h4 { font-family: var(--v2-font-heading); color: var(--v2-text); }
-/* One focus ring for everything the keyboard can reach: 2px in the accent colour, 2px off the edge (review 2026-12-08). The hover looks stay as they are. */
-.bs-v2 :is(a, button, summary, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible { outline: 2px solid var(--v2-accent); outline-offset: 2px; }
+/* no focus ring anywhere on this page (owner 2026-11-30). What the keyboard has reached takes the look it has under the pointer instead:
+   every :hover rule of these sheets also names :focus-visible, so a keyboard user still sees where the focus is. */
+.bs-v2 :focus, .bs-v2 :focus-visible { outline: 0; }
 
 .bs-v2 a.bs-v2__skip { position: absolute; left: -9999px; top: var(--v2-space-2); z-index: 30; padding: var(--v2-space-2) var(--v2-space-3); background: var(--v2-accent); color: var(--v2-on-accent); }
 .bs-v2 a.bs-v2__skip:focus { left: var(--v2-space-2); }
