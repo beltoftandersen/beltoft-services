@@ -84,7 +84,7 @@ final class V2LicenceKey {
 		$key = self::key_of( $user, (int) $request->get_param( 'id' ) );
 
 		if ( null === $key ) {
-			return self::quiet( Routes::error( 'beltoft_services_no_key', __( 'The licence key is not available.', 'beltoft-services' ), 404 ) );
+			return self::quiet( Routes::error( 'beltoft_services_no_key', __( 'The license key is not available.', 'beltoft-services' ), 404 ) );
 		}
 
 		return self::quiet( new \WP_REST_Response( array( 'key' => $key ), 200 ) );

@@ -416,7 +416,7 @@ final class TakeoverTest extends TestCase {
 
 	public function test_the_card_form_page_leads_to_the_dashboard_page_that_embeds_it_and_the_frame_itself_reaches_the_shop(): void {
 		$this->on();
-		$gateway = static fn() => array( 'fake' => new \stdClass() );
+		$gateway = static fn() => array( 'fake' => new class() extends \WC_Payment_Gateway {} );
 		add_filter( 'woocommerce_available_payment_gateways', $gateway );
 		$u = $this->user;
 		$r = static fn( string $value = '' ): string => (string) apply_filters( 'beltoft_services_v2_classic_route', '', 'add-payment-method', $value, $u );

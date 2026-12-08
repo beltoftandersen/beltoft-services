@@ -660,7 +660,10 @@
 		var wrap = h( 'div', { class: 'v2-page' } );
 
 		wrap.appendChild(
-			ui.pageHeader( { back: { href: ctx.routeUrl( 'billing/payment-methods' ), label: ctx.shell.billing_methods, v2: true }, title: t.bAddMethod } )
+			ui.pageHeader( {
+				back: { href: ctx.routeUrl( 'billing/payment-methods' ), label: ctx.shell.billing_methods, v2: true },
+				title: t.bAddMethod
+			} )
 		);
 		wrap.appendChild(
 			ui.section(
@@ -736,7 +739,11 @@
 		}
 
 		if ( 'add' === p.kind ) {
-			return ui.frame( { back: { href: ctx.routeUrl( 'billing/payment-methods' ), label: shell.billing_methods, v2: true }, title: '', sections: [ null ] } );
+			return ui.frame( {
+				back: { href: ctx.routeUrl( 'billing/payment-methods' ), label: shell.billing_methods, v2: true },
+				title: '',
+				sections: [ null ]
+			} );
 		}
 
 		return ui.frame( {

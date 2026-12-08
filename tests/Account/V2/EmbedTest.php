@@ -26,7 +26,7 @@ final class EmbedTest extends TestCase {
 		do_action( 'rest_api_init' );
 		$this->user = (int) self::factory()->user->create( array( 'user_email' => 'embed.owner@example.org' ) );
 		wp_set_current_user( $this->user );
-		$this->gateway = static fn() => array( 'fake' => new \stdClass() );
+		$this->gateway = static fn() => array( 'fake' => new class() extends \WC_Payment_Gateway {} );
 	}
 
 	public function tear_down(): void {
