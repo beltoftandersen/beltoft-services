@@ -541,12 +541,14 @@ final class Servers {
 		$power  = null === $status ? '' : (string) $status['power'];
 		$busy   = (bool) Progress::build( $resource )['active'];
 
-		$app = $resource->on_hold() ? '' : \BeltoftServices\Apps\AppProgress::line( $resource );
+		$app   = $resource->on_hold() ? '' : \BeltoftServices\Apps\AppProgress::line( $resource );
+		$short = '';
 
 		if ( '' !== $app ) {
 			// The server is up but its app is not done: the row says so, never "Running" or "Ready".
-			$text = $app;
-			$tone = 'failed' === \BeltoftServices\Apps\AppProgress::state( $resource ) ? 'bad' : 'busy';
+			$text  = $app;
+			$short = \BeltoftServices\Apps\AppProgress::short( $resource );
+			$tone  = 'failed' === \BeltoftServices\Apps\AppProgress::state( $resource ) ? 'bad' : 'busy';
 		} elseif ( $busy ) {
 			$text = __( 'Working', 'beltoft-services' );
 			$tone = 'busy';
@@ -595,6 +597,7 @@ final class Servers {
 
 		return array(
 			'state' => $text,
+			'short' => $short,
 			'tone'  => $tone,
 			'note'  => \BeltoftServices\Proxmox\Network\Quarantine::active( $resource ) ? __( 'Outgoing internet traffic is blocked', 'beltoft-services' ) : '',
 			'bars'  => $bars,

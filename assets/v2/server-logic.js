@@ -118,7 +118,20 @@
 		return ! wanted.length || ! family || wanted.indexOf( family ) >= 0;
 	}
 
+	/* The state of a row in a narrow cell: the short word when the live part has one (an app that is not ready has a long sentence), and the
+	   sentence as the hint of the cell; else the state itself. live: Servers::live(). */
+	function listState( live ) {
+		var l = live || {};
+
+		if ( l.short ) {
+			return { text: String( l.short ), hint: String( l.state || '' ) };
+		}
+
+		return { text: String( l.state || '' ), hint: '' };
+	}
+
 	var api = {
+		listState: listState,
 		fill: fill,
 		problem: problem,
 		outcome: outcome,

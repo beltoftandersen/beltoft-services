@@ -272,6 +272,30 @@ final class AppProgress {
 	}
 
 	/**
+	 * The short word of the app's state for a narrow cell (the sentence of line() goes next to it as a hint): the same words the
+	 * App tab uses. Empty when the app has nothing to say.
+	 *
+	 * @param Resource $r Resource.
+	 */
+	public static function short( Resource $r ): string {
+		$state = self::state( $r );
+
+		if ( '' === $state ) {
+			return '';
+		}
+
+		if ( 'failed' === $state ) {
+			return __( 'Needs attention', 'beltoft-services' );
+		}
+
+		if ( 'slow' === $state ) {
+			return __( 'Taking longer than usual', 'beltoft-services' );
+		}
+
+		return self::dns_wait( $r ) ? __( 'Waiting for you', 'beltoft-services' ) : __( 'Installing', 'beltoft-services' );
+	}
+
+	/**
 	 * The sentence for the card under the status.
 	 *
 	 * @param Resource $r Resource.

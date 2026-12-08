@@ -206,8 +206,9 @@
 						label: shell.state,
 						node: function ( row ) {
 							var l = live[ row.id ] || {};
-							return h( 'span', { class: 'v2-cell-state' }, [
-								ui.status( l.tone, l.state || '' ),
+							var st = logic.listState( l );
+							return h( 'span', { class: 'v2-cell-state', title: st.hint || null }, [
+								ui.status( l.tone, st.text ),
 								l.note ? h( 'span', { class: 'v2-muted' }, [ l.note ] ) : null
 							] );
 						}
@@ -303,7 +304,7 @@
 						{ class: 'v2-steps' },
 						p.steps.map( function ( x ) {
 							return h( 'li', { class: 'is-' + x.status, 'aria-current': 'current' === x.status ? 'step' : null }, [
-								x.label + ( 'done' === x.status ? ' ✓' : '' ),
+								x.label,
 								x.status_label ? h( 'span', { class: 'v2-sr' }, [ ' ' + x.status_label ] ) : null
 							] );
 						} )

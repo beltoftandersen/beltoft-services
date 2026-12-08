@@ -113,6 +113,8 @@ same( server.systemFor( [ 'debian-13' ], 'ubuntu-26.04', systems ), null, 'no su
 same( server.runsOn( [ 'ubuntu-24.04' ], 'ubuntu-26.04' ), false, 'the app does not run on that system' );
 same( server.runsOn( [ 'ubuntu-24.04' ], 'ubuntu-24.04' ), true, 'the app runs on that system' );
 same( server.runsOn( [], 'ubuntu-26.04' ), true, 'no app, or one for every system' );
+same( server.listState( { state: 'Point app.example.com to 203.0.113.9', short: 'Waiting for you' } ), { text: 'Waiting for you', hint: 'Point app.example.com to 203.0.113.9' }, 'a long app sentence is a hint, the cell holds the short word' );
+same( server.listState( { state: 'Running', short: '' } ), { text: 'Running', hint: '' }, 'a plain state stays' );
 same( server.runsOn( [ 'ubuntu-24.04' ], '' ), true, 'a system without a family is not judged' );
 
 // -- app: refresh, versions, the record we made ---------------------------------------------------------------
