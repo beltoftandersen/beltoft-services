@@ -172,7 +172,7 @@ final class V2Views implements View {
 
 		$resource = Resource::for_license( $license_id );
 
-		if ( ! $resource || ! $resource->owned_by( $user_id ) || Resource::gone( $resource ) || MailDriver::ID !== $resource->get( 'driver' ) ) {
+		if ( ! $resource || ! $resource->visible_to( $user_id ) || Resource::gone( $resource ) || MailDriver::ID !== $resource->get( 'driver' ) ) {
 			return null;
 		}
 
@@ -256,7 +256,7 @@ final class V2Views implements View {
 			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
 
 			// The ids come from the cached list: a service that has changed hands since is left out.
-			if ( $resource && ! Resource::gone( $resource ) && $resource->owned_by( get_current_user_id() ) ) {
+			if ( $resource && ! Resource::gone( $resource ) && $resource->visible_to( get_current_user_id() ) ) {
 				$view                     = LicenseView::license( $resource->license() );
 				$full                     = $area->row( $view, $resource );
 				$live[ (int) $row['id'] ] = array( 'state' => (string) $full['state'], 'tone' => (string) $full['tone'], 'details' => (string) $full['details'] );

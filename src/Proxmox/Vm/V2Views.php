@@ -211,7 +211,7 @@ final class V2Views implements View {
 
 		$resource = Resource::for_license( $license_id );
 
-		if ( ! $resource || ! $resource->owned_by( $user_id ) || Resource::gone( $resource ) || ! Servers::is_server( $resource->license() ) ) {
+		if ( ! $resource || ! $resource->visible_to( $user_id ) || Resource::gone( $resource ) || ! Servers::is_server( $resource->license() ) ) {
 			return null;
 		}
 
@@ -275,7 +275,7 @@ final class V2Views implements View {
 			$license  = $resource ? $resource->license() : array();
 			$out[]    = array(
 				'id'      => (int) $row['id'],
-				'route'   => $license ? 'servers/' . Slugs::value( $license ) : '',
+				'route'   => $license ? 'servers/' . ( empty( $license['user_id'] ) ? (string) (int) $license['id'] : Slugs::value( $license ) ) : '',
 				'url'     => (string) $row['url'],
 				'name'    => (string) $row['name'],
 				'details' => (string) $row['details'],
@@ -343,7 +343,7 @@ final class V2Views implements View {
 			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
 
 			// The ids come from the cached list: a service that has changed hands since is left out.
-			if ( $resource && ! Resource::gone( $resource ) && $resource->owned_by( get_current_user_id() ) ) {
+			if ( $resource && ! Resource::gone( $resource ) && $resource->visible_to( get_current_user_id() ) ) {
 				$live[ (int) $row['id'] ] = Servers::live( $resource );
 			}
 		}

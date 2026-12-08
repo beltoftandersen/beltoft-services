@@ -200,7 +200,7 @@ final class V2Views implements View {
 
 		$resource = Resource::for_license( $license_id );
 
-		if ( ! $resource || ! $resource->owned_by( $user_id ) || Resource::gone( $resource ) || ! in_array( (string) $resource->get( 'driver' ), array( 'domain', 'dns' ), true ) ) {
+		if ( ! $resource || ! $resource->visible_to( $user_id ) || Resource::gone( $resource ) || ! in_array( (string) $resource->get( 'driver' ), array( 'domain', 'dns' ), true ) ) {
 			return null;
 		}
 
@@ -321,7 +321,7 @@ final class V2Views implements View {
 
 			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
 
-			if ( ! $resource || Resource::gone( $resource ) || ! $resource->owned_by( get_current_user_id() ) ) {
+			if ( ! $resource || Resource::gone( $resource ) || ! $resource->visible_to( get_current_user_id() ) ) {
 				continue;
 			}
 

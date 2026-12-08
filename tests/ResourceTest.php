@@ -390,4 +390,22 @@ final class ResourceTest extends TestCase {
 		$this->assertSame( '', $fresh->get( 'alerted' ) );
 		$this->assertSame( 'kept', $fresh->get( 'last_error' ) );
 	}
+
+	public function test_a_license_held_by_the_email_alone_is_visible_to_the_verified_customer_but_not_owned(): void {
+		$driver   = $this->fake_driver();
+		$product  = $this->service_product( 'fake', array(), array( 'max' => 3 ) );
+		$user     = self::factory()->user->create( array( 'user_email' => 'mailonly@example.com' ) );
+		$other    = self::factory()->user->create( array( 'user_email' => 'else@example.com' ) );
+		$license  = $this->service_license( $product, array( 'fire' => false, 'user_id' => null, 'email' => 'mailonly@example.com' ) );
+		$resource = Resource::create( $license, $driver, array() );
+
+		$this->assertFalse( $resource->owned_by( $user ) );
+		$this->assertTrue( $resource->visible_to( $user ), 'the classic list shows it and opens it' );
+		$this->assertFalse( $resource->visible_to( $other ) );
+		$this->assertFalse( $resource->visible_to( 0 ) );
+
+		$own = Resource::create( $this->service_license( $product, array( 'fire' => false, 'user_id' => $other ) ), $driver, array() );
+		$this->assertTrue( $own->visible_to( $other ) );
+		$this->assertFalse( $own->visible_to( $user ) );
+	}
 }

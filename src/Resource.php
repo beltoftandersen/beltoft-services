@@ -786,6 +786,25 @@ final class Resource {
 	}
 
 	/**
+	 * May the customer open it? What the classic lists show: the customer's own, and a license held by the e-mail address alone
+	 * (user_id empty) while the customer's address is verified (beltoft-licenses Endpoint::licenses_for_user()). The classic page draws
+	 * such a service without its buttons; every action route still asks owned_by().
+	 */
+	public function visible_to( int $user_id ): bool {
+		if ( $this->owned_by( $user_id ) ) {
+			return true;
+		}
+
+		$license = $this->license();
+
+		if ( $user_id < 1 || ! $license || ! empty( $license['user_id'] ) ) {
+			return false;
+		}
+
+		return in_array( (int) $license['id'], array_map( 'intval', array_column( \BeltoftLicenses\Account\Endpoint::licenses_for_user( $user_id ), 'id' ) ), true );
+	}
+
+	/**
 	 * May its customer see its state? While it is live, its license is active and it is
 	 * meant to run: not when it is paused or on its way out. A failed resource shows (as
 	 * failed), so the customer knows to get in touch.

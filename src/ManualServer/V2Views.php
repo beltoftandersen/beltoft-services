@@ -193,7 +193,7 @@ final class V2Views implements View {
 
 		$resource = Resource::for_license( $license_id );
 
-		if ( ! $resource || ! $resource->owned_by( $user_id ) || Resource::gone( $resource ) || ManualServerDriver::ID !== $resource->get( 'driver' ) ) {
+		if ( ! $resource || ! $resource->visible_to( $user_id ) || Resource::gone( $resource ) || ManualServerDriver::ID !== $resource->get( 'driver' ) ) {
 			return null;
 		}
 
@@ -239,7 +239,7 @@ final class V2Views implements View {
 			$license  = $resource ? $resource->license() : null;
 			$rows[]   = array(
 				'id'    => (int) $row['id'],
-				'route' => $license ? self::SEGMENT . '/' . Slugs::value( $license ) : '',
+				'route' => $license ? self::SEGMENT . '/' . ( empty( $license['user_id'] ) ? (string) (int) $license['id'] : Slugs::value( $license ) ) : '',
 				'url'   => (string) $row['url'],
 				'name'  => (string) $row['name'],
 			);
@@ -262,7 +262,7 @@ final class V2Views implements View {
 			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
 			$license  = $resource ? $resource->license() : null;
 
-			if ( $resource && is_array( $license ) && ! Resource::gone( $resource ) && $resource->owned_by( get_current_user_id() ) ) {
+			if ( $resource && is_array( $license ) && ! Resource::gone( $resource ) && $resource->visible_to( get_current_user_id() ) ) {
 				$classic                  = $area->row( LicenseView::license( $license ), $resource );
 				$live[ (int) $row['id'] ] = array( 'state' => (string) $classic['state'], 'tone' => (string) $classic['tone'], 'details' => (string) $classic['details'] );
 			}
