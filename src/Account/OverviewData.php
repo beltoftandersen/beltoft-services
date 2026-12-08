@@ -369,6 +369,17 @@ final class OverviewData {
 				'link'  => self::card_url(),
 				'label' => __( 'Update card', 'beltoft-services' ),
 			);
+
+			// An unpaid renewal order waits: the customer pays that invoice (a new card does not retry it), Update card stays beside it.
+			$last = $subscription->get_last_order( 'all', 'renewal' );
+
+			if ( $last instanceof \WC_Order && $last->needs_payment() ) {
+				$i                   = count( $items ) - 1;
+				$items[ $i ]['link2']  = $items[ $i ]['link'];
+				$items[ $i ]['label2'] = $items[ $i ]['label'];
+				$items[ $i ]['link']   = $last->get_checkout_payment_url();
+				$items[ $i ]['label']  = __( 'Pay the invoice', 'beltoft-services' );
+			}
 		}
 
 		return $items;

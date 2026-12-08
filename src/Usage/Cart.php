@@ -228,7 +228,24 @@ final class Cart {
 
 		$fresh = wcs_get_subscription( $account->get_id() );
 
-		return $fresh instanceof \WC_Subscription && Account::has_card( $fresh );
+		return $fresh instanceof \WC_Subscription && self::card_ok( $fresh );
+	}
+
+	/**
+	 * Can the account be charged by the card it carries: a payment method that is not manual and, for a token gateway, a
+	 * saved token that still exists and has not expired (Account::chargeable; an account that is not active, as one ending at
+	 * its period's end, is judged by the same card test).
+	 *
+	 * @param \WC_Subscription $account Usage account.
+	 */
+	private static function card_ok( \WC_Subscription $account ): bool {
+		if ( $account->has_status( 'active' ) ) {
+			return Account::chargeable( $account );
+		}
+
+		$method = (string) $account->get_payment_method();
+
+		return Account::has_card( $account ) && ( ! \BeltoftServices\Card\Card::needs_token( $method ) || \BeltoftServices\Card\Card::usable( \BeltoftServices\Card\Card::token_details( $account ) ) );
 	}
 
 	/**
@@ -250,7 +267,7 @@ final class Cart {
 		if ( $account ) {
 			if ( $account->has_status( 'on-hold' ) ) {
 				$problems[] = __( 'Your usage account has an unpaid invoice. Pay it before you order more pay as you go services.', 'beltoft-services' );
-			} elseif ( ! Account::has_card( $account ) && ! self::follow_saved_card( $user_id, $account ) ) {
+			} elseif ( ! self::card_ok( $account ) && ! self::follow_saved_card( $user_id, $account ) ) {
 				$problems[] = __( 'Pay as you go needs a card saved on your usage account. Add one under your payment methods first.', 'beltoft-services' );
 			}
 		} else {

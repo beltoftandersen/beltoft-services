@@ -81,7 +81,8 @@ final class Threshold {
 	 * @return bool Whether an order was made.
 	 */
 	public static function check( \WC_Subscription $account ): bool {
-		if ( ! Account::has_card( $account ) ) {
+		// No card that can be charged (none, or its token is gone or expired): no early bill; the monthly renewal handles it.
+		if ( ! Account::chargeable( $account ) ) {
 			return false;
 		}
 

@@ -341,6 +341,8 @@ class CardTest extends UsageTestCase {
 	}
 
 	public function test_a_server_order_with_a_card_account_needs_no_payment(): void {
+		// The Stripe plugin writes the customer next to the token; a card account without it cannot be charged.
+		add_filter( 'beltoft_services_card_token_meta', static fn( $meta ) => $meta + array( '_wc_stripe_customer' => 'cus_1' ) );
 		$v    = $this->usage_product();
 		$user = $this->new_user();
 		$this->add_card( $user );
@@ -385,6 +387,158 @@ class CardTest extends UsageTestCase {
 		$account->save();
 
 		$this->assertSame( array( 'Pay as you go needs a card saved on your usage account. Add one under your payment methods first.' ), Cart::problems( $user, '', 1 ) );
+	}
+
+	// ------------------------------------------------------------------ an expired card is not a card to order with.
+
+	/**
+	 * A customer with a usage account on an expired default card (pm_old) and, when asked, a valid second card (pm_ok).
+	 *
+	 * @return array{0: int, 1: \WC_Subscription}
+	 */
+	private function expired_default_case( bool $with_valid ): array {
+		add_filter( 'beltoft_services_card_token_meta', static fn( $meta ) => $meta + array( '_wc_stripe_customer' => 'cus_1' ) );
+		$user = $this->new_user();
+
+		if ( $with_valid ) {
+			$this->token( $user, 'pm_ok', '2099' );
+		}
+
+		$this->add_card( $user, 'pm_old', '2020' );
+		$account = Account::for_user( $user );
+
+		return array( $user, $account );
+	}
+
+	public function test_an_expired_default_with_a_valid_second_card_does_not_ask_for_a_card(): void {
+		list( $user, $account ) = $this->expired_default_case( true );
+		$this->assertSame( 'pm_ok', Account::for_user( $user )->get_meta( '_payment_method_token' ), 'The account follows the valid card, not the expired default.' );
+
+		// Put the account back on the expired default, as it stood before the fix.
+		$account->update_meta_data( '_payment_method_token', 'pm_old' );
+		$account->save();
+		$this->assertFalse( Account::chargeable( $this->fresh( $account ) ) );
+
+		$this->assertSame( array(), Cart::problems( $user, '', 1 ) );
+		$this->assertSame( 'pm_ok', $this->fresh( $account )->get_meta( '_payment_method_token' ) );
+		$this->assertTrue( Account::chargeable( $this->fresh( $account ) ) );
+	}
+
+	public function test_an_expired_only_card_asks_for_a_card_at_the_checkout(): void {
+		list( $user ) = $this->expired_default_case( false );
+
+		$this->assertSame( array( 'Pay as you go needs a card saved on your usage account. Add one under your payment methods first.' ), Cart::problems( $user, '', 1 ) );
+	}
+
+	public function test_no_early_bill_against_a_card_that_is_not_chargeable(): void {
+		list( $user, $account ) = $this->expired_default_case( false );
+		$this->assertTrue( Account::has_card( $account ) );
+
+		$this->assertFalse( \BeltoftServices\Usage\Threshold::check( $this->fresh( $account ) ) );
+	}
+
+	public function test_the_default_prefers_a_card_that_has_not_expired(): void {
+		$user = $this->new_user();
+		$this->token( $user, 'pm_ok', '2099' );
+		$this->add_card( $user, 'pm_old', '2020' );
+
+		$this->assertSame( 'pm_ok', Card::default_token( $user )->get_token() );
+	}
+
+	public function test_deleting_the_default_makes_the_valid_card_the_default_not_the_newer_expired_one(): void {
+		$user = $this->new_user();
+		$this->add_card( $user, 'pm_1', '2099' );
+		$ok = $this->token( $user, 'pm_ok', '2099' );
+		$this->token( $user, 'pm_old', '2020' );
+		\WC_Payment_Tokens::set_users_default( $user, $ok->get_id() );
+		\WC_Payment_Tokens::get_customer_default_token( $user )->delete();
+		$this->assertSame( 'pm_1', \WC_Payment_Tokens::get_customer_default_token( $user )->get_token(), 'The newest valid card.' );
+
+		\WC_Payment_Tokens::get_customer_default_token( $user )->delete();
+		$this->assertSame( 'pm_old', \WC_Payment_Tokens::get_customer_default_token( $user )->get_token(), 'Only the expired card is left: it is the fallback.' );
+	}
+
+	public function test_a_failing_sync_tells_the_owner_without_card_data(): void {
+		$user = $this->new_user();
+		$this->usage_account( $user );
+		wp_set_current_user( $user );
+		add_filter(
+			'beltoft_services_card_token_meta',
+			static function () {
+				throw new \RuntimeException( 'secret pm_leak' );
+			}
+		);
+		$mails   = array();
+		$capture = static function ( $pre, $atts ) use ( &$mails ) {
+			$mails[] = $atts;
+
+			return true;
+		};
+		add_filter( 'pre_wp_mail', $capture, 10, 2 );
+		delete_transient( 'beltoft_services_card_sync_failed_' . $user );
+
+		$this->add_card( $user, 'pm_leak' );
+
+		remove_filter( 'pre_wp_mail', $capture, 10 );
+		$this->assertCount( 1, $mails );
+		$text = $mails[0]['subject'] . $mails[0]['message'];
+		$this->assertStringContainsString( (string) $user, $text );
+		$this->assertStringNotContainsString( 'pm_leak', $text );
+		$this->assertStringNotContainsString( 'secret', $text );
+	}
+
+	// ------------------------------------------------------------------ the failed payment line.
+
+	/**
+	 * The attention items of one on-hold usage account, with an unpaid renewal order when asked.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	private function attention_of( bool $unpaid_order ): array {
+		$user    = $this->new_user();
+		$account = $this->usage_account( $user );
+		$order   = null;
+
+		if ( $unpaid_order ) {
+			$order = wcs_create_renewal_order( $account );
+			$order->set_total( '12.00' );
+			$order->set_status( 'pending' );
+			$order->save();
+		}
+
+		$account->update_status( 'on-hold' );
+		$method = new \ReflectionMethod( \BeltoftServices\Account\OverviewData::class, 'attention' );
+		$method->setAccessible( true );
+		$items = $method->invoke( null, array(), array(), array(), array( $this->fresh( $account ) ), array() );
+		$this->assertCount( 1, $items );
+		$items[0]['order'] = $order ? $order->get_checkout_payment_url() : '';
+
+		return $items;
+	}
+
+	public function test_a_failed_usage_payment_with_an_unpaid_invoice_links_to_paying_it(): void {
+		$item = $this->attention_of( true )[0];
+
+		$this->assertSame( 'Pay the invoice', $item['label'] );
+		$this->assertSame( $item['order'], $item['link'] );
+		$this->assertSame( 'Update card', $item['label2'] );
+		$this->assertSame( Card::url(), $item['link2'] );
+	}
+
+	public function test_a_failed_usage_payment_without_an_unpaid_invoice_keeps_update_card_only(): void {
+		$item = $this->attention_of( false )[0];
+
+		$this->assertSame( 'Update card', $item['label'] );
+		$this->assertArrayNotHasKey( 'link2', $item );
+	}
+
+	// ------------------------------------------------------------------ the note.
+
+	public function test_the_note_is_not_shown_to_a_customer_with_a_card_and_no_usage_account(): void {
+		$user = $this->new_user();
+		$this->token( $user, 'pm_1' );
+
+		$this->assertSame( '', Card::note_text( $user ) );
 	}
 
 	// ------------------------------------------------------------------ the page.

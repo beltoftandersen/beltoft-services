@@ -75,6 +75,7 @@ final class OverviewView implements View {
 			'activityFor'     => __( 'Show activity for', 'beltoft-services' ),
 			'activityFailed'  => __( 'Could not load the activity. Please try again.', 'beltoft-services' ),
 			'activityEmpty'   => __( 'Nothing to show for this service yet.', 'beltoft-services' ),
+			'activityNone'    => __( 'No activity yet.', 'beltoft-services' ),
 			'activityTime'    => __( 'Time', 'beltoft-services' ),
 			'activityWhat'    => __( 'What happened', 'beltoft-services' ),
 		);
@@ -131,6 +132,8 @@ final class OverviewView implements View {
 				'text'  => (string) $item['text'],
 				'link'  => (string) $item['link'],
 				'label' => (string) $item['label'],
+				'link2' => (string) ( $item['link2'] ?? '' ),
+				'label2' => (string) ( $item['label2'] ?? '' ),
 			);
 		}
 

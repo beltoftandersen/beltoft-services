@@ -128,7 +128,8 @@ final class Card {
 			return '';
 		}
 
-		if ( class_exists( \WC_Payment_Tokens::class ) && self::holds_tokens( $user_id ) ) {
+		// The line is about Pay as you go invoices: only a customer who has a usage account is told it.
+		if ( class_exists( \WC_Payment_Tokens::class ) && self::holds_tokens( $user_id ) && Account::for_user( $user_id ) ) {
 			return __( 'Your default card is used for Pay as you go invoices.', 'beltoft-services' );
 		}
 
@@ -376,9 +377,34 @@ final class Card {
 			return null;
 		}
 
-		$token = \WC_Payment_Tokens::get_customer_default_token( $user_id );
+		$default = \WC_Payment_Tokens::get_customer_default_token( $user_id );
+		$default = $default && self::eligible( $default ) ? $default : null;
 
-		return $token && self::eligible( $token ) ? $token : null;
+		if ( $default && ! self::summarize_token( $default )['expired'] ) {
+			return $default;
+		}
+
+		// An expired default is not the card to charge while the customer holds a card that is still valid.
+		$usable = self::newest_usable( \WC_Payment_Tokens::get_customer_tokens( $user_id ) );
+
+		return $usable ?? $default;
+	}
+
+	/**
+	 * The newest saved method that can be charged for subscriptions and has not expired, or null.
+	 *
+	 * @param array<int, \WC_Payment_Token> $tokens Tokens.
+	 */
+	private static function newest_usable( array $tokens ): ?\WC_Payment_Token {
+		$best = null;
+
+		foreach ( $tokens as $token ) {
+			if ( $token instanceof \WC_Payment_Token && self::eligible( $token ) && ! self::summarize_token( $token )['expired'] && ( ! $best || $token->get_id() > $best->get_id() ) ) {
+				$best = $token;
+			}
+		}
+
+		return $best;
 	}
 
 	/**
@@ -459,17 +485,22 @@ final class Card {
 
 		try {
 			if ( null === \WC_Payment_Tokens::get_customer_default_token( $user_id ) ) {
-				$left = array_filter( \WC_Payment_Tokens::get_customer_tokens( $user_id ), array( __CLASS__, 'eligible' ) );
+				$all  = \WC_Payment_Tokens::get_customer_tokens( $user_id );
+				$left = array_filter( $all, array( __CLASS__, 'eligible' ) );
+				// A card that is still valid first; the newest eligible one only when none is.
+				$pick = self::newest_usable( $all );
 
-				if ( $left ) {
+				if ( $pick ) {
+					\WC_Payment_Tokens::set_users_default( $user_id, (int) $pick->get_id() );
+				} elseif ( $left ) {
 					\WC_Payment_Tokens::set_users_default( $user_id, (int) max( array_map( static fn( $t ) => $t->get_id(), $left ) ) );
 				}
 			}
 		} catch ( \Throwable $e ) {
-			unset( $e );
+			self::sync_failed( $user_id, (int) $token_id );
 		}
 
-		self::guarded_sync( $user_id, true );
+		self::guarded_sync( $user_id, true, (int) $token_id );
 	}
 
 	/**
@@ -478,13 +509,30 @@ final class Card {
 	 *
 	 * @param int  $user_id Customer.
 	 * @param bool $create  Make the account when there is none.
+	 * @param int  $token_id Token id for the alert.
 	 */
-	private static function guarded_sync( int $user_id, bool $create ): void {
+	private static function guarded_sync( int $user_id, bool $create, int $token_id = 0 ): void {
 		try {
 			self::sync( $user_id, $create );
 		} catch ( \Throwable $e ) {
-			unset( $e );
+			self::sync_failed( $user_id, $token_id );
 		}
+	}
+
+	/**
+	 * A card change the usage account could not follow: the account may still point at a card that is gone, so the owner is told
+	 * (customer id and token id only, never card data).
+	 *
+	 * @param int $user_id  Customer.
+	 * @param int $token_id Token id, 0 when not known.
+	 */
+	private static function sync_failed( int $user_id, int $token_id ): void {
+		\BeltoftServices\Alerts::notify(
+			'Usage account could not follow a card change of customer ' . $user_id,
+			array( sprintf( 'The usage account of customer %1$d could not be updated after a saved card change (token %2$d). It may still point at a card that is gone; check it and the customer\'s saved cards.', $user_id, $token_id ) ),
+			null,
+			'beltoft_services_card_sync_failed_' . $user_id
+		);
 	}
 
 	/**

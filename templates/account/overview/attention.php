@@ -6,7 +6,7 @@
  *
  * @package BeltoftServices
  *
- * @var array<int, array{tone: string, sep: string, state: string, name: string, text: string, link: string, label: string}> $items Items.
+ * @var array<int, array{tone: string, sep: string, state: string, name: string, text: string, link: string, label: string, link2?: string, label2?: string}> $items Items.
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -17,6 +17,9 @@ defined( 'ABSPATH' ) || exit;
 			<span class="beltoft-services-state is-<?php echo esc_attr( $beltoft_services_item['tone'] ); ?>"><?php echo esc_html( $beltoft_services_item['state'] ); ?></span>
 			<span><b><?php echo esc_html( $beltoft_services_item['name'] ); ?></b><?php echo esc_html( $beltoft_services_item['sep'] ?? '' ); ?> <?php echo esc_html( $beltoft_services_item['text'] ); ?></span>
 			<a href="<?php echo esc_url( $beltoft_services_item['link'] ); ?>"><?php echo esc_html( $beltoft_services_item['label'] ); ?></a>
+			<?php if ( ! empty( $beltoft_services_item['link2'] ) ) : ?>
+				<a href="<?php echo esc_url( $beltoft_services_item['link2'] ); ?>"><?php echo esc_html( $beltoft_services_item['label2'] ?? '' ); ?></a>
+			<?php endif; ?>
 		</div>
 	<?php endforeach; ?>
 </div>
