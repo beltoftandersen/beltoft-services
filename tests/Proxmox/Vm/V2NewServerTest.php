@@ -371,7 +371,11 @@ class V2NewServerTest extends BackupTestCase {
 		$response = $this->order( $this->user, array( 'plan' => (string) $this->v['a-None']->get_id(), 'os' => '9000', 'name' => 'web-01' ) );
 
 		$this->assertSame( 200, $response->get_status() );
-		$this->assertSame( array( 'checkout' => wc_get_checkout_url() ), $response->get_data() );
+		$data = $response->get_data();
+		$this->assertSame( wc_get_checkout_url(), $data['checkout'] );
+		$this->assertSame( wc_get_checkout_url(), $data['pay']['url'], 'The step shows the checkout of the shop, not a hardcoded address.' );
+		$this->assertStringContainsString( 'bs_embed=1', $data['pay']['src'] );
+		$this->assertTrue( $data['pay']['framed'] );
 		$this->assertSame( 'no-store', $response->get_headers()['Cache-Control'] );
 		$this->assertCount( 1, $this->lines() );
 		$this->assertSame( 'web-01', $this->lines()[0]['picked']['name'] );

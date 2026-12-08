@@ -211,6 +211,7 @@ final class Plugin {
 		Account\V2\Shell::register();
 		Account\V2\Takeover::register();
 		Account\V2\Api::register();
+		Account\V2\PayStep::register();
 		Account\V2\OverviewView::register();
 		Account\V2\BootExtras::register();
 		Account\V2\Who::register();

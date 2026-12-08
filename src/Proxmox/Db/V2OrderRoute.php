@@ -9,6 +9,7 @@ namespace BeltoftServices\Proxmox\Db;
 
 use BeltoftServices\Account\PickerCart;
 use BeltoftServices\Account\V2\Lang;
+use BeltoftServices\Account\V2\PayStep;
 use BeltoftServices\Api\Routes;
 use BeltoftServices\Proxmox\Vm\ServerPicker;
 
@@ -72,7 +73,7 @@ final class V2OrderRoute {
 				return self::refusal( $result['errors'], 422, 'beltoft_services_order_invalid' );
 			}
 
-			return new \WP_REST_Response( array( 'checkout' => $result['redirect'] ), 200 );
+			return new \WP_REST_Response( array( 'checkout' => $result['redirect'], 'pay' => PayStep::describe( (string) $result['redirect'] ) ), 200 );
 		};
 
 		// The words and the checkout address are those of the language of the page.

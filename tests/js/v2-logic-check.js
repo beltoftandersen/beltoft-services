@@ -371,6 +371,26 @@ same( account.languageLinks( [ { code: 'da', label: 'Dansk', url: '/da/b/account
 same( [ account.switchValue( true ), account.switchValue( false ) ], [ '0', '1' ], 'the Claude switch asks for the opposite' );
 same( [ account.supportOffer( { tickets: 'https://x/t' } ), account.supportOffer( { tickets: '' } ), account.supportOffer( null ) ], [ { tickets: true }, { tickets: false }, { tickets: false } ], 'the ticket button is offered only with an address' );
 
+// -- the step Review and pay (pay-logic.js) -----------------------------------------------------------------------
+
+{
+	const pay = require( plugin + 'assets/v2/pay-logic.js' );
+	const win = {};
+	const other = {};
+	const o = 'https://a.test';
+	const msg = ( data, origin, source ) => pay.read( { origin: origin || o, source: source || win, data }, o, win );
+
+	same( [ pay.canFrame( { framed: true, src: o + '/en/checkout/?bs_embed=1', url: o + '/en/checkout/' }, o ), pay.canFrame( { framed: false, src: o + '/x', url: o + '/x' }, o ), pay.canFrame( { framed: true, src: 'https://evil.test/x', url: o + '/x' }, o ), pay.canFrame( { framed: true, src: 'javascript:alert(1)', url: o + '/x' }, o ), pay.canFrame( null, o ), pay.canFrame( { framed: true, src: '', url: o }, o ) ], [ true, false, false, false, false, false ], 'the frame is used only for an address of this site that the server cleared' );
+	same( msg( { bsEmbed: 1, endpoint: 'order-received', order: 41 } ), { endpoint: 'order-received', height: 0, order: 41 }, 'the order received message is read' );
+	same( msg( { bsEmbed: 1, endpoint: 'order-received', order: 41 }, 'https://evil.test' ), null, 'another origin is never heard' );
+	same( msg( { bsEmbed: 1, endpoint: 'order-received', order: 41 }, o, other ), null, 'another window is never heard' );
+	same( msg( { endpoint: 'order-received', order: 41 } ), null, 'a message without the mark is not ours' );
+	same( msg( { bsEmbed: 1, endpoint: 'checkout', height: 99999, order: -3 } ), { endpoint: 'checkout', height: 6000, order: 0 }, 'height bounded, a bad order is none' );
+	same( [ pay.outcome( msg( { bsEmbed: 1, endpoint: 'order-received', order: 41 } ) ), pay.outcome( msg( { bsEmbed: 1, endpoint: 'order-received', height: 300 } ) ), pay.outcome( msg( { bsEmbed: 1, endpoint: 'checkout', height: 300 } ) ), pay.outcome( msg( { bsEmbed: 1, endpoint: 'order-pay', height: 300 } ) ), pay.outcome( msg( { bsEmbed: 1, endpoint: 'orders' } ) ), pay.outcome( null ) ], [ 'placed', 'size', 'size', 'size', 'ignore', 'ignore' ], 'only the order received page with an order number ends the step; the 3-D Secure page keeps the frame' );
+	same( [ pay.failAfter( 0, 5000 ), pay.failAfter( 1000, 2000 ), pay.failAfter( 1000, 9000 ) ], [ 10000, 5000, 0 ], 'a silent frame waits at least 6 s after the order received page was reached' );
+	same( [ pay.target( { route: 'servers/web-01' }, 'servers' ), pay.target( { route: '' }, 'servers' ), pay.target( null, 'databases' ), pay.target( { route: 'https://evil.test/x' }, 'servers' ), pay.target( { route: '../x' }, 'servers' ), pay.target( { route: 'a/b/c/d' }, 'servers' ) ], [ 'servers/web-01', 'servers', 'databases', 'servers', 'servers', 'servers' ], 'a plain dashboard route, else the list of the area' );
+}
+
 // -- the frame of a classic page (embed-logic.js) ---------------------------------------------------------------
 {
 	const win = {};

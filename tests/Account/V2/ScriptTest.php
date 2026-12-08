@@ -7,7 +7,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		return (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app.js' );
 	}
 
-	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab', 'databases', 'db-tabs', 'domains', 'dom-tabs', 'email', 'mail-tabs', 'account', 'account-tabs', 'billing', 'bill-tabs', 'storage', 'storage-tabs', 'dedicated', 'ded-tabs', 'ssl', 'licences', 'apps', 'dom-claim', 'server-new', 'database-new', 'embed-logic' );
+	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab', 'databases', 'db-tabs', 'domains', 'dom-tabs', 'email', 'mail-tabs', 'account', 'account-tabs', 'billing', 'bill-tabs', 'storage', 'storage-tabs', 'dedicated', 'ded-tabs', 'ssl', 'licences', 'apps', 'dom-claim', 'server-new', 'database-new', 'embed-logic', 'pay', 'pay-logic' );
 
 	public function test_no_text_of_the_server_is_put_in_as_html(): void {
 		foreach ( self::FILES as $file ) {

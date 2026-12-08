@@ -1,0 +1,182 @@
+/* The step "Review and pay" of an order page (bsV2Pay): the shop's checkout in a frame, in the place of the order page's choices. The order page
+ * has put the line in the cart through its own route; the answer of that route holds `pay` (see PayStep::describe()). The shop's checkout is
+ * the page of the payment plugin and of the account credit: it is shown, not rewritten. The page tells its height and, on the order received
+ * page, which order was placed (after its own tracking ran); then the dashboard goes to the service the order made, or to the list of its
+ * area while the service is still being made. When the frame cannot be used (the cart holds other things) or does not load, the customer
+ * is sent to the normal checkout: never a dead end. Decisions are in pay-logic.js.
+ *
+ * Use it from another order page (hosting, domains), five lines:
+ *   var step = window.bsV2Pay.show( { pay: reply.data.pay, url: reply.data.checkout, wrap: wrap, area: 'hosting', ctx: ctx, holder: ctx.holder } );
+ *   if ( ! step ) { ui.leave( reply.data.checkout ); }   // true: the step is on screen (the choices are hidden, Back brings them back)
+ * `pay` is PayStep::describe( wc_get_checkout_url() ) added to the answer of the order route after the cart line was placed; `area` is the route
+ * of the area's list, where the customer lands when the service of the order does not exist yet.
+ */
+( function () {
+	'use strict';
+
+	var ui = window.bsV2UI;
+	var logic = window.bsV2PayLogic;
+	var h = ui.h;
+
+	/* o: { pay, url, wrap, area, ctx, holder }. Returns true when the step is shown in place of what wrap held, false when the page must leave. */
+	function show( o ) {
+		var origin = window.location.origin;
+		var pay = o.pay;
+		var t;
+		var kept = [];
+		var line;
+		var frame;
+		var step;
+		var timer = 0;
+		var reached = 0;
+		var ready = false;
+		var finished = false;
+
+		if ( ! logic || ! logic.canFrame( pay, origin ) || ! o.wrap ) {
+			return false;
+		}
+
+		t = pay.t || {};
+		line = h( 'p', { class: 'v2-muted v2-embed__loading', role: 'status' }, [ t.loading || '' ] );
+		frame = h( 'iframe', { class: 'v2-embed__frame', title: t.title || '', scrolling: 'no' } );
+		step = h( 'div', { class: 'v2-pay', 'data-v2-hold': '' } );
+
+		function stop() {
+			window.removeEventListener( 'message', heard );
+			window.clearTimeout( timer );
+		}
+
+		function back() {
+			stop();
+			if ( step.parentNode ) {
+				step.parentNode.removeChild( step );
+			}
+			kept.forEach( function ( el ) {
+				el.hidden = false;
+			} );
+		}
+
+		function failed() {
+			if ( finished ) {
+				return;
+			}
+			// The order received page was reached but never named the order: the order is placed, so go on to the list of the area.
+			if ( reached > 0 ) {
+				placed( 0 );
+
+				return;
+			}
+			if ( ready ) {
+				return;
+			}
+			stop();
+			line.hidden = false;
+			line.textContent = t.failed || '';
+			frame.hidden = true;
+			step.appendChild( ui.button( { label: t.open, tone: 'primary', href: pay.url } ) );
+		}
+
+		function arm() {
+			window.clearTimeout( timer );
+			timer = window.setTimeout( failed, logic.failAfter( reached, Date.now() ) );
+		}
+
+		/* The order is placed: go to its service, or to the list of the area while the service is not made yet. */
+		function placed( order ) {
+			var url = order > 0 ? pay.route : '';
+			var fallback = o.area || '';
+
+			finished = true;
+			stop();
+			step.appendChild( h( 'p', { class: 'v2-muted', role: 'status' }, [ t.done || '' ] ) );
+			frame.hidden = true;
+
+			function go( answer ) {
+				var to = logic.target( answer, fallback );
+
+				if ( o.ctx && o.ctx.navigate ) {
+					o.ctx.navigate( to, true );
+				} else {
+					ui.leave( window.location.pathname );
+				}
+			}
+
+			if ( ! url || ! window.beltoftApi ) {
+				go( null );
+
+				return;
+			}
+
+			window.beltoftApi
+				.call( url + ( url.indexOf( '?' ) === -1 ? '?' : '&' ) + 'order=' + encodeURIComponent( String( order ) ), {
+					holder: o.holder
+				} )
+				.then(
+					function ( reply ) {
+						go( reply && reply.ok ? reply.data : null );
+					},
+					function () {
+						go( null );
+					}
+				);
+		}
+
+		function heard( ev ) {
+			var msg;
+			var what;
+
+			if ( ! step.isConnected ) {
+				stop();
+
+				return;
+			}
+
+			msg = logic.read( ev, origin, frame.contentWindow );
+			what = logic.outcome( msg );
+
+			if ( 'ignore' === what || finished ) {
+				return;
+			}
+
+			if ( 'order-received' === msg.endpoint && ! reached ) {
+				reached = Date.now();
+				arm();
+			}
+
+			if ( 'placed' === what ) {
+				placed( msg.order );
+
+				return;
+			}
+
+			ready = ready || 'order-received' !== msg.endpoint;
+			line.hidden = true;
+			if ( msg.height ) {
+				frame.style.height = msg.height + 'px';
+			}
+			frame.classList.add( 'is-ready' );
+		}
+
+		Array.prototype.slice.call( o.wrap.children ).forEach( function ( el ) {
+			kept.push( el );
+			el.hidden = true;
+		} );
+
+		step.appendChild(
+			ui.section(
+				t.title,
+				h( 'div', {}, [ h( 'p', {}, [ ui.button( { label: t.back, small: true, onClick: back } ) ] ), line, frame ] )
+			)
+		);
+		o.wrap.appendChild( step );
+
+		window.addEventListener( 'message', heard );
+		frame.addEventListener( 'load', arm );
+		frame.setAttribute( 'src', String( pay.src ) );
+		step.scrollIntoView && step.scrollIntoView( { block: 'start' } );
+
+		return true;
+	}
+
+	window.bsV2Pay = { show: show };
+} )();

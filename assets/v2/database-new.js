@@ -192,6 +192,18 @@
 
 			window.beltoftApi.call( d.order, { method: 'POST', body: body, holder: ctx.holder } ).then(
 				function ( reply ) {
+					if (
+						reply.ok &&
+						reply.data &&
+						reply.data.checkout &&
+						window.bsV2Pay &&
+						window.bsV2Pay.show( { pay: reply.data.pay, wrap: wrap, area: 'databases', ctx: ctx, holder: ctx.holder } )
+					) {
+						// Review and pay is on screen in place of the choices (Back brings them back).
+						ui.busy( go, false );
+						return;
+					}
+
 					if ( reply.ok && reply.data && reply.data.checkout && ui.leave( reply.data.checkout ) ) {
 						// The page is left: the button stays busy until the checkout is on screen.
 						return;
