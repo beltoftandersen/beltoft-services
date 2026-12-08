@@ -124,11 +124,11 @@ final class TakeoverTest extends TestCase {
 		$this->assertNull( Shell::match( '/en/my-account-v2/servers' ), 'The old address is not the shell any more.' );
 	}
 
-	public function test_on_the_old_addresses_lead_to_the_same_route_at_the_new_base_with_a_301(): void {
+	public function test_on_the_old_addresses_lead_to_the_same_route_at_the_new_base_with_a_302(): void {
 		$this->on();
 
 		$e = $this->redirected( '/en/my-account-v2/servers/web-1/snapshots/' );
-		$this->assertSame( 301, $e->status );
+		$this->assertSame( 302, $e->status );
 		$this->assertSame( home_url( '/en/my-account/servers/web-1/snapshots/' ), $e->to );
 
 		$e = $this->redirected( '/da/min-konto-v2/' );
@@ -138,7 +138,7 @@ final class TakeoverTest extends TestCase {
 		$this->assertSame( home_url( '/en/my-account/servers/new/?plan=5' ), $e->to, 'A query is kept.' );
 
 		wp_set_current_user( 0 );
-		$this->assertSame( 301, $this->redirected( '/en/my-account-v2/billing/' )->status, 'Also for a visitor.' );
+		$this->assertSame( 302, $this->redirected( '/en/my-account-v2/billing/' )->status, 'Also for a visitor.' );
 	}
 
 	public function test_a_navigation_is_a_request_without_the_classic_header_and_for_a_document(): void {

@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * While the setting is off nothing here does anything: v2 stays on its own address and the classic My Account is untouched. While it is on:
  *
- * 1. /<lang>/<old v2 base>/... is redirected (301) to the same route at the account address.
+ * 1. /<lang>/<old v2 base>/... is redirected (302) to the same route at the account address.
  * 2. A logged-in navigation (GET or HEAD, no X-BS-Classic header, Sec-Fetch-Dest absent or document, only harmless query arguments) to a
  *    classic account endpoint is redirected (302) to the dashboard route the filter beltoft_services_v2_classic_route gives for the endpoint's
  *    KEY and value. An endpoint nobody answers for is left to WooCommerce.
@@ -214,11 +214,10 @@ final class Takeover {
 		if ( $split['old'] ) {
 			$target = Lang::base_url( $code ) . ( '' === $split['rest'] ? '' : trailingslashit( $split['rest'] ) );
 
-			if ( array() !== $args ) {
-				$target = add_query_arg( array_map( 'rawurlencode', array_filter( $args, 'is_scalar' ) ), $target );
-			}
+			$target .= self::query_string( $args );
 
-			wp_safe_redirect( $target, 301 );
+			// 302: a browser keeps a 301 for good, and switching the setting off must bring the old address back.
+			wp_safe_redirect( $target, 302 );
 			exit;
 		}
 
@@ -269,11 +268,20 @@ final class Takeover {
 			return;
 		}
 
-		if ( array() !== $args ) {
-			$target = add_query_arg( array_map( 'rawurlencode', array_filter( $args, 'is_scalar' ) ), $target );
-		}
+		$target .= self::query_string( $args );
 
 		wp_safe_redirect( $target, 302 );
 		exit;
+	}
+
+	/**
+	 * The query of a redirect: keys and values encoded (a key may hold "&" or "#"), only plain values.
+	 *
+	 * @param array<string,mixed> $args The request's query.
+	 */
+	private static function query_string( array $args ): string {
+		$args = array_filter( $args, 'is_scalar' );
+
+		return array() === $args ? '' : '?' . http_build_query( $args, '', '&', PHP_QUERY_RFC3986 );
 	}
 }
