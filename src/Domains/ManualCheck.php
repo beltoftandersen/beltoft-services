@@ -82,6 +82,29 @@ final class ManualCheck {
 	}
 
 	/**
+	 * Gives back the press claim() counted last, for a press that queued nothing (the job was refused or the lock was busy).
+	 *
+	 * @param Resource $r    Resource.
+	 * @param string   $meta Meta key.
+	 */
+	public static function release( Resource $r, string $meta ): void {
+		$r->locked(
+			static function () use ( $r, $meta ): bool {
+				$fresh = Resource::find( $r->id() );
+
+				if ( ! $fresh ) {
+					return false;
+				}
+
+				$times = array_values( array_map( 'intval', (array) $fresh->get( $meta ) ) );
+				array_pop( $times );
+
+				return $fresh->set( array( $meta => $times ) );
+			}
+		);
+	}
+
+	/**
 	 * The words on a limited button.
 	 *
 	 * @param int $next The moment the customer may press again.

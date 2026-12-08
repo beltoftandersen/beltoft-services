@@ -496,6 +496,21 @@ final class MailRoutesTest extends MailTestCase {
 		$this->assertSame( 202, $this->call( 'POST', $path, $user )->get_status() );
 	}
 
+	public function test_a_press_that_queued_nothing_is_given_back(): void {
+		add_filter( 'beltoft_services_rest_rate_limit', '__return_zero' );
+		list( $r, $user ) = $this->domain( 'busy-press.example' );
+		$path = $r->id() . '/mail/dns/check';
+
+		// Another change is queued and not run: the check is refused as busy, and the press does not count.
+		$this->assertSame( 202, $this->call( 'POST', $r->id() . '/mail/mailboxes', $user, array( 'local' => 'a' ) )->get_status() );
+		$busy = $this->call( 'POST', $path, $user );
+		$this->assertSame( 409, $busy->get_status() );
+		$this->assertSame( array(), array_filter( (array) Resource::find( $r->id() )->get( 'mail_dns_manual' ) ), 'A press that queued nothing is not counted.' );
+
+		$this->run_jobs();
+		$this->assertSame( 202, $this->call( 'POST', $path, $user )->get_status(), 'No gap to wait for.' );
+	}
+
 	public function test_the_gap_and_the_hourly_count_are_settings(): void {
 		add_filter( 'beltoft_services_rest_rate_limit', '__return_zero' );
 		$this->settings( array( 'dns_watch_check_gap' => 0, 'dns_watch_check_per_hour' => 2 ) );

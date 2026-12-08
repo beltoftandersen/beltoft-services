@@ -594,6 +594,9 @@ final class MailRoutes {
 		$queued = Jobs::start_action( $r, Mailboxes::DNS_CHECK, __( 'Checking the DNS records', 'beltoft-services' ) );
 
 		if ( is_wp_error( $queued ) ) {
+			// Nothing was queued (a busy lock, a refusal): the press is given back, so the customer does not wait the gap for nothing.
+			ManualCheck::release( $r, MailView::MANUAL_META );
+
 			return self::failure( $queued );
 		}
 
