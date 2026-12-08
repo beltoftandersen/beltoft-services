@@ -165,7 +165,7 @@ final class Api {
 
 				return array(
 					'build'  => Shell::build(),
-					'user'   => array( 'id' => (int) $user->ID, 'name' => $user->display_name ),
+					'user'   => array( 'id' => (int) $user->ID, 'name' => $user->display_name, 'email' => (string) $user->user_email ),
 					'nonce'  => wp_create_nonce( 'wp_rest' ),
 					'n'      => wp_create_nonce( self::NONCE ),
 					'rest'   => esc_url_raw( rest_url( Routes::NAMESPACE . '/v2/data/' ) ),

@@ -78,8 +78,8 @@ final class V2AccountView implements View {
 	/** @inheritDoc */
 	public function menu(): array {
 		return array(
-			array( 'label' => __( 'Support', 'beltoft-services' ), 'route' => self::SUPPORT, 'order' => 880 ),
-			array( 'label' => __( 'Account details', 'beltoft-services' ), 'route' => self::SEGMENT, 'order' => 900 ),
+			array( 'label' => __( 'Support', 'beltoft-services' ), 'route' => self::SUPPORT, 'order' => 880, 'icon' => 'M4 5h16v11H9l-5 4z' ),
+			array( 'label' => __( 'Account details', 'beltoft-services' ), 'route' => self::SEGMENT, 'order' => 900, 'place' => 'foot' ),
 		);
 	}
 

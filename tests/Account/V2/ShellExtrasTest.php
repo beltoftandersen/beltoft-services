@@ -145,8 +145,60 @@ class ShellExtrasTest extends TestCase {
 	public function test_the_menu_is_one_button_on_a_phone_that_names_the_list_it_opens_and_is_closed(): void {
 		$html = Shell::html( 'en' );
 
-		$this->assertMatchesRegularExpression( '#<button type="button" class="bs-v2__menu" id="bs-v2-menu" aria-expanded="false" aria-controls="bs-v2-rail"><span class="bs-v2__menu-word">Menu</span><span class="bs-v2__menu-here" id="bs-v2-menu-here"></span></button>#', $html );
-		$this->assertStringContainsString( '<nav class="bs-v2__rail" id="bs-v2-rail"', $html );
+		$this->assertMatchesRegularExpression( '#<button type="button" class="bs-v2__menu" id="bs-v2-menu" aria-expanded="false" aria-controls="bs-v2-rail" aria-label="Menu"><i></i></button>#', $html );
+		$this->assertStringContainsString( '<div class="bs-v2__rail" id="bs-v2-rail">', $html );
+		$this->assertStringContainsString( '<p class="bs-v2__here" id="bs-v2-menu-here"></p>', $html, 'The bar names the open area (app.js fills it in).' );
+	}
+
+	public function test_the_side_column_has_the_menu_with_a_picture_each_and_the_customers_own_lines_at_the_foot(): void {
+		$html = Shell::html( 'en' );
+		$nav  = substr( $html, (int) strpos( $html, '<nav class="bs-v2__nav"' ), (int) strpos( $html, '</nav>' ) - (int) strpos( $html, '<nav class="bs-v2__nav"' ) );
+		$foot = substr( $html, (int) strpos( $html, '<div class="bs-v2__me">' ), (int) strpos( $html, '</aside>' ) - (int) strpos( $html, '<div class="bs-v2__me">' ) );
+
+		$this->assertGreaterThan( 5, substr_count( $nav, 'data-route=' ) );
+		$this->assertSame( substr_count( $nav, '<a ' ), substr_count( $nav, 'style="--ico:url(' ), 'Every entry has a picture (a plain one when its view names none).' );
+		$this->assertStringContainsString( 'data-route="servers" style="--ico:url(&quot;data:image/svg+xml,', $nav );
+		$this->assertStringNotContainsString( 'data-route="account"', $nav, 'Account details stands with the customer\'s own lines.' );
+		$this->assertStringContainsString( 'data-route="account"', $foot );
+		$this->assertStringContainsString( 'id="bs-v2-who" hidden></div>', $foot, 'No name or address in the shared page.' );
+		$this->assertStringContainsString( 'id="bs-v2-rail-logout"', $foot );
+	}
+
+	public function test_a_picture_that_is_not_path_data_is_replaced_by_the_plain_one(): void {
+		$view = new class() implements \BeltoftServices\Account\V2\View {
+			public function route( array $segments ): ?array { return null; }
+			public function allowed( int $user_id, string $name, string $arg ): bool { return false; }
+			public function build( int $user_id, string $name, string $arg ): ?array { return null; }
+			public function live( int $user_id, string $name, string $arg, array $static ): array { return array(); }
+			public function menu(): array { return array( array( 'label' => 'Odd', 'route' => 'odd', 'order' => 5, 'icon' => "M1 1'/%3E%3Cscript" ) ); }
+		};
+		$add = static fn( $views ) => array_merge( (array) $views, array( $view ) );
+		add_filter( 'beltoft_services_v2_views', $add );
+		$html = Shell::html( 'en' );
+		remove_filter( 'beltoft_services_v2_views', $add );
+
+		$this->assertStringContainsString( 'data-route="odd"', $html );
+		$this->assertStringNotContainsString( 'script', substr( $html, (int) strpos( $html, 'data-route="odd"' ), 400 ) );
+		$this->assertStringContainsString( "d='M5 5h14v14H5z'", html_entity_decode( substr( $html, (int) strpos( $html, 'data-route="odd"' ), 400 ), ENT_QUOTES ) );
+	}
+
+	public function test_the_create_menu_lists_what_the_features_offer_by_order_and_is_left_out_when_empty(): void {
+		$two = static fn() => array( array( 'label' => 'Create a database', 'route' => 'databases/new', 'order' => 45 ), array( 'label' => 'Create a server', 'route' => '/servers/new/', 'order' => 25 ) );
+		add_filter( 'beltoft_services_v2_create', $two, 99 );
+		$this->assertSame( array( 'servers/new', 'databases/new' ), array_column( Shell::create_links(), 'route' ) );
+		$html = Shell::html( 'en' );
+		remove_filter( 'beltoft_services_v2_create', $two, 99 );
+		$this->assertStringContainsString( '<details class="bs-v2__create" id="bs-v2-create">', $html );
+		$this->assertMatchesRegularExpression( '#<a href="[^"]+/my-account-v2/servers/new/" data-v2>Create a server</a>#', $html );
+
+		$odd = static fn() => array( array( 'label' => 'No address' ), array( 'label' => 'Bad', 'route' => '../x' ), 'text', array( 'label' => 'Shop', 'url' => 'https://example.org/shop/', 'order' => 1 ) );
+		add_filter( 'beltoft_services_v2_create', $odd, 99 );
+		$this->assertSame( array( array( 'label' => 'Shop', 'route' => '', 'url' => 'https://example.org/shop/', 'order' => 1 ) ), Shell::create_links() );
+		remove_filter( 'beltoft_services_v2_create', $odd, 99 );
+
+		add_filter( 'beltoft_services_v2_create', '__return_empty_array', 99 );
+		$this->assertStringNotContainsString( 'bs-v2__create', Shell::html( 'en' ) );
+		remove_filter( 'beltoft_services_v2_create', '__return_empty_array', 99 );
 	}
 
 	public function test_log_out_stands_once_in_the_menu_and_not_in_the_bar(): void {

@@ -189,7 +189,14 @@ abstract class AreaView implements View {
 
 	/** @inheritDoc */
 	public function menu(): array {
-		return array( array( 'label' => $this->area()->label(), 'route' => $this->segment(), 'order' => $this->order() ) );
+		return array( array( 'label' => $this->area()->label(), 'route' => $this->segment(), 'order' => $this->order(), 'icon' => $this->icon() ) );
+	}
+
+	/**
+	 * The picture beside the menu entry: the path data of a 24 by 24 line drawing ('' for the plain one).
+	 */
+	protected function icon(): string {
+		return '';
 	}
 
 	/**

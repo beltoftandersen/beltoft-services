@@ -41,6 +41,7 @@ final class V2Views implements View {
 			10
 		);
 		add_filter( 'beltoft_services_v2_overview_blocks', array( __CLASS__, 'overview_blocks' ), 10, 3 );
+		add_filter( 'beltoft_services_v2_create', array( __CLASS__, 'create' ) );
 		add_filter( 'beltoft_services_v2_overview_live', array( __CLASS__, 'overview_live' ), 10, 2 );
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 10 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 10 );
@@ -146,9 +147,25 @@ final class V2Views implements View {
 		return 'servers' === $name || 'server_new' === $name || null !== $this->owned_server( $user_id, $arg );
 	}
 
+	/**
+	 * Listener of beltoft_services_v2_create: the area's order buttons as entries of the Create menu of the bar.
+	 *
+	 * @param mixed $entries Entries so far.
+	 * @return array<int, mixed>
+	 */
+	public static function create( $entries ): array {
+		$entries = is_array( $entries ) ? $entries : array();
+
+		foreach ( array_map( static fn( array $b ): array => $b + array( 'route' => ServerLinks::url_new() === (string) $b['url'] ? 'servers/new' : '' ), Servers::buttons() ) as $i => $button ) {
+			$entries[] = array( 'label' => (string) $button['label'], 'url' => (string) $button['url'], 'route' => (string) $button['route'], 'order' => 25 - $i );
+		}
+
+		return $entries;
+	}
+
 	/** @inheritDoc */
 	public function menu(): array {
-		return array( array( 'label' => __( 'Servers', 'beltoft-services' ), 'route' => 'servers', 'order' => 20 ) );
+		return array( array( 'label' => __( 'Servers', 'beltoft-services' ), 'route' => 'servers', 'order' => 20, 'icon' => 'M4 5h16v6H4zM4 13h16v6H4zM8 8h.01M8 16h.01' ) );
 	}
 
 	/**

@@ -387,6 +387,26 @@
 		} );
 	}
 
+	// The Create menu of the bar (a details element, so it opens without this script): it closes when an entry is chosen, on Escape (the
+	// focus goes back to its button) and on a click outside.
+	function createMenu() {
+		var box = doc.getElementById( 'bs-v2-create' );
+		if ( ! box ) {
+			return;
+		}
+		doc.addEventListener( 'click', function ( event ) {
+			if ( box.open && ( ! box.contains( event.target ) || ( event.target.closest && event.target.closest( 'a' ) ) ) ) {
+				box.open = false;
+			}
+		} );
+		doc.addEventListener( 'keydown', function ( event ) {
+			if ( 'Escape' === event.key && box.open ) {
+				box.open = false;
+				box.querySelector( 'summary' ).focus();
+			}
+		} );
+	}
+
 	// Is the customer in the middle of something (a field has the focus, a question or a form is open)? Then a refresh does not redraw the view.
 	function busyView() {
 		var el = doc.activeElement;
@@ -668,6 +688,7 @@
 	function start() {
 		var wait;
 		foldMenu();
+		createMenu();
 		markMenu( currentRoute() );
 		wait = ensure( currentRoute() );
 		if ( wait ) {
@@ -773,7 +794,10 @@
 
 				who.hidden = false;
 				clear( who );
-				who.appendChild( h( 'span', {}, [ boot.user.name ] ) );
+				who.appendChild( h( 'strong', {}, [ boot.user.name ] ) );
+				if ( boot.user.email ) {
+					who.appendChild( h( 'span', {}, [ boot.user.email ] ) );
+				}
 				// The rail's Log out has no address in the shared page (the link carries this customer's nonce): the boot answer gives it.
 				railLogout = doc.getElementById( 'bs-v2-rail-logout' );
 				if ( railLogout ) {

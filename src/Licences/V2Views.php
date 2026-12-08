@@ -46,6 +46,11 @@ final class V2Views extends AreaView {
 	}
 
 	/** @inheritDoc */
+	protected function icon(): string {
+		return 'M4 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 13l9-9M16 8l3 3';
+	}
+
+	/** @inheritDoc */
 	protected function owns( Resource $r ): bool {
 		return KeyDriver::ID === $r->get( 'driver' );
 	}

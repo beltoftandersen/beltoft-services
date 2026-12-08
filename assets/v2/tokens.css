@@ -58,6 +58,8 @@
 
 	/* 3. semantic: surfaces, three levels (ground, raised, raised and pointed at) */
 	--v2-page-bg: var(--v2-p-bg);
+	--v2-side-bg: var(--v2-p-card);
+	--v2-menu-current-bg: var(--v2-p-bar);
 	--v2-box-bg: var(--bs-list-bg);
 	--v2-box-bg-hover: var(--bs-list-hover-bg);
 	--v2-field-bg: var(--v2-p-bg);
@@ -116,12 +118,12 @@
 	--v2-fast: 120ms;
 	--v2-slow: 240ms;
 	--v2-ease: ease-out;
-	/* layout: page edge 160 / 28 / 20, the rail and the content column */
-	--v2-edge: clamp(var(--bs-space-6), 11vw, 160px);
-	--v2-menu-width: 200px;
+	/* layout: page edge 40 / 28 / 20, the side column and the content column */
+	--v2-edge: 40px;
+	--v2-menu-width: 248px;
 	--v2-content-width: 920px;
 	--v2-topbar-height: 56px;
-	--v2-logo-height: 24px;
+	--v2-logo-height: 34px;
 	--v2-bar-thickness: 6px;
 	--v2-dot-size: 8px;
 	--v2-toast-width: 420px;

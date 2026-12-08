@@ -190,6 +190,61 @@ final class Shell {
 	}
 
 	/**
+	 * The picture of a menu entry that names none: a plain square.
+	 */
+	private const ICON = 'M5 5h14v14H5z';
+
+	/**
+	 * One link of the menu. The entry's picture (`icon`: the path data of a 24 by 24 line drawing) is given to the style sheet as a mask;
+	 * path data that holds anything but path commands and numbers is left out.
+	 *
+	 * @param array<string, mixed> $item Menu entry of a view.
+	 * @param string               $base Address of the dashboard.
+	 */
+	private static function menu_link( array $item, string $base ): string {
+		$icon = (string) ( $item['icon'] ?? '' );
+		$icon = 1 === preg_match( '/^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]{1,400}$/D', $icon ) ? $icon : self::ICON;
+		$mask = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='" . $icon . "'/%3E%3C/svg%3E\")";
+		$when = ! empty( $item['when'] ) ? ' data-when="' . esc_attr( (string) $item['when'] ) . '" hidden' : '';
+		$url  = $base . ( '' === $item['route'] ? '' : trailingslashit( (string) $item['route'] ) );
+
+		return '<a href="' . esc_url( $url ) . '" data-v2 data-route="' . esc_attr( (string) $item['route'] ) . '"' . $when . ' style="' . esc_attr( '--ico:' . $mask ) . '">' . esc_html( (string) $item['label'] ) . '</a>';
+	}
+
+	/**
+	 * The entries of the Create menu of the bar, by order: what a customer can order from here. The core lists none; a feature adds its
+	 * own (a page of the dashboard as `route`, any other page as `url`). The same for every visitor: the page is shared.
+	 *
+	 * @return array<int, array{label: string, route: string, url: string, order: int}>
+	 */
+	public static function create_links(): array {
+		$out = array();
+
+		/**
+		 * Entries of the Create menu of the v2 dashboard.
+		 *
+		 * @param array<int, array<string, mixed>> $entries Each: label, order, and route (a path below the dashboard) or url.
+		 */
+		foreach ( (array) apply_filters( 'beltoft_services_v2_create', array() ) as $entry ) {
+			$label = is_array( $entry ) ? trim( (string) ( $entry['label'] ?? '' ) ) : '';
+			$route = is_array( $entry ) ? trim( (string) ( $entry['route'] ?? '' ), '/' ) : '';
+			$url   = is_array( $entry ) ? esc_url_raw( (string) ( $entry['url'] ?? '' ) ) : '';
+
+			if ( '' !== $route && 1 !== preg_match( '#^[a-z0-9-]{1,80}(?:/[a-z0-9-]{1,80}){0,2}$#D', $route ) ) {
+				$route = '';
+			}
+
+			if ( '' !== $label && ( '' !== $route || '' !== $url ) ) {
+				$out[] = array( 'label' => $label, 'route' => $route, 'url' => $url, 'order' => (int) ( $entry['order'] ?? 100 ) );
+			}
+		}
+
+		usort( $out, static fn( $a, $b ) => $a['order'] <=> $b['order'] );
+
+		return $out;
+	}
+
+	/**
 	 * The language and the route below the base for a request path, or null when the path is not the dashboard's.
 	 *
 	 * @param string $path Request path (no query).
@@ -443,6 +498,9 @@ final class Shell {
 		 */
 		$strings = $strings + array_map( 'strval', array_filter( (array) apply_filters( 'beltoft_services_v2_strings', array() ), 'is_string' ) );
 
+		$menu   = Router::menu();
+		$create = self::create_links();
+
 		ob_start();
 		?>
 <!doctype html>
@@ -463,22 +521,58 @@ final class Shell {
 </head>
 <body class="bs-v2 woocommerce-account">
 <a class="bs-v2__skip" href="#bs-v2-main"><?php esc_html_e( 'Skip to content', 'beltoft-services' ); ?></a>
-<header class="bs-v2__bar">
-	<a class="bs-v2__brand" href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>"><?php $logo = self::logo_url(); echo '' !== $logo ? '<img src="' . esc_url( $logo ) . '" alt="' . esc_attr( get_bloginfo( 'name' ) ) . '">' : esc_html( get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the expression. ?></a>
-	<span class="bs-v2__links"><?php foreach ( self::bar_links() as $bar_link ) : ?><a href="<?php echo esc_url( $bar_link['url'] ); ?>"><?php echo esc_html( $bar_link['label'] ); ?></a><?php endforeach; ?></span>
-	<span class="bs-v2__who" id="bs-v2-who" hidden></span>
-</header>
 <div class="bs-v2__layout">
-	<?php /* Below the breakpoint the menu is folded behind this button (the script keeps aria-expanded and the rail's data-open in step and fills in the area's name); on a wide screen the button is not shown. */ ?>
-	<button type="button" class="bs-v2__menu" id="bs-v2-menu" aria-expanded="false" aria-controls="bs-v2-rail"><span class="bs-v2__menu-word"><?php echo esc_html( $strings['menu'] ); ?></span><span class="bs-v2__menu-here" id="bs-v2-menu-here"></span></button>
-	<nav class="bs-v2__rail" id="bs-v2-rail" aria-label="<?php echo esc_attr( $title ); ?>">
-		<?php foreach ( Router::menu() as $item ) : ?>
-			<a href="<?php echo esc_url( $base . ( '' === $item['route'] ? '' : trailingslashit( $item['route'] ) ) ); ?>" data-v2 data-route="<?php echo esc_attr( $item['route'] ); ?>"<?php echo ! empty( $item['when'] ) ? ' data-when="' . esc_attr( (string) $item['when'] ) . '" hidden' : ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the expression. ?>><?php echo esc_html( $item['label'] ); ?></a>
-		<?php endforeach; ?>
-		<?php /* Log out carries a nonce of the customer: the shared page cannot hold it, so the link is empty here and the boot answer fills it in (app.js). */ ?>
-		<a class="bs-v2__rail-logout" id="bs-v2-rail-logout" data-logout hidden><?php echo esc_html( $strings['logout'] ); ?></a>
-		<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
-	</nav>
+	<?php /* The side column: the logo, the menu and the customer's own lines. Below the breakpoint it is a bar with the logo and one button, and the rest opens under it (the script keeps aria-expanded and the rail's data-open in step). */ ?>
+	<aside class="bs-v2__side">
+		<div class="bs-v2__side-top">
+			<a class="bs-v2__brand" href="<?php echo esc_url( $base ); ?>" data-v2><?php $logo = self::logo_url(); echo '' !== $logo ? '<img src="' . esc_url( $logo ) . '" alt="' . esc_attr( get_bloginfo( 'name' ) ) . '">' : esc_html( get_bloginfo( 'name' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in the expression. ?></a>
+			<button type="button" class="bs-v2__menu" id="bs-v2-menu" aria-expanded="false" aria-controls="bs-v2-rail" aria-label="<?php echo esc_attr( $strings['menu'] ); ?>"><i></i></button>
+		</div>
+		<div class="bs-v2__rail" id="bs-v2-rail">
+			<nav class="bs-v2__nav" aria-label="<?php echo esc_attr( $title ); ?>">
+				<?php foreach ( $menu as $item ) : ?>
+					<?php if ( 'foot' !== ( $item['place'] ?? '' ) ) : ?>
+						<?php echo self::menu_link( $item, $base ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in menu_link(). ?>
+					<?php endif; ?>
+				<?php endforeach; ?>
+			</nav>
+			<div class="bs-v2__me">
+				<?php /* The name and the address are the customer's: the shared page holds neither, the boot answer fills them in (app.js). */ ?>
+				<div class="bs-v2__who" id="bs-v2-who" hidden></div>
+				<div class="bs-v2__me-row">
+					<?php foreach ( $menu as $item ) : ?>
+						<?php if ( 'foot' === ( $item['place'] ?? '' ) ) : ?>
+							<?php echo self::menu_link( $item, $base ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in menu_link(). ?>
+						<?php endif; ?>
+					<?php endforeach; ?>
+					<?php /* Log out carries a nonce of the customer: the shared page cannot hold it, so the link is empty here and the boot answer fills it in (app.js). */ ?>
+					<a class="bs-v2__rail-logout" id="bs-v2-rail-logout" data-logout hidden><?php echo esc_html( $strings['logout'] ); ?></a>
+				</div>
+				<div class="bs-v2__me-row">
+					<?php foreach ( self::bar_links() as $bar_link ) : ?>
+						<a href="<?php echo esc_url( $bar_link['url'] ); ?>"><?php echo esc_html( $bar_link['label'] ); ?></a>
+					<?php endforeach; ?>
+				</div>
+				<a href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?> ›</a>
+				<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
+			</div>
+		</div>
+	</aside>
+	<div class="bs-v2__body">
+	<header class="bs-v2__bar">
+		<?php /* The name of the area that is open (app.js fills it in from the menu). */ ?>
+		<p class="bs-v2__here" id="bs-v2-menu-here"></p>
+		<?php if ( $create ) : ?>
+			<details class="bs-v2__create" id="bs-v2-create">
+				<summary><?php esc_html_e( 'Create', 'beltoft-services' ); ?></summary>
+				<div class="bs-v2__create-list">
+					<?php foreach ( $create as $entry ) : ?>
+						<a href="<?php echo esc_url( '' !== $entry['route'] ? $base . trailingslashit( $entry['route'] ) : $entry['url'] ); ?>"<?php echo '' !== $entry['route'] ? ' data-v2' : ''; ?>><?php echo esc_html( $entry['label'] ); ?></a>
+					<?php endforeach; ?>
+				</div>
+			</details>
+		<?php endif; ?>
+	</header>
 	<main class="bs-v2__main woocommerce-MyAccount-content" id="bs-v2-main" tabindex="-1" aria-live="polite" aria-busy="true">
 		<h1 class="bs-v2__title" id="bs-v2-title" tabindex="-1"></h1>
 		<div id="bs-v2-view">
@@ -486,6 +580,7 @@ final class Shell {
 		</div>
 		<noscript><p><?php esc_html_e( 'This page needs JavaScript.', 'beltoft-services' ); ?> <a href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a></p></noscript>
 	</main>
+	</div>
 </div>
 <script type="application/json" id="bs-v2-lazy"><?php echo wp_json_encode( (object) $lazy, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON in a script block. ?></script>
 <script type="application/json" id="bs-v2-strings"><?php echo wp_json_encode( $strings ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON in a script block. ?></script>

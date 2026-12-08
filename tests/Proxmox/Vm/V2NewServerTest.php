@@ -316,6 +316,11 @@ class V2NewServerTest extends BackupTestCase {
 		$this->assertSame( ServerLinks::url_new(), $list['buttons'][0]['url'], 'The classic address stays as the way out.' );
 		$this->assertSame( ServerLinks::url_new(), \BeltoftServices\Proxmox\Vm\Servers::buttons()[0]['url'] );
 		$this->assertArrayNotHasKey( 'route', \BeltoftServices\Proxmox\Vm\Servers::buttons()[0], 'The classic list is unchanged.' );
+
+		// The same button is an entry of the Create menu of the bar.
+		$create = array_values( array_filter( \BeltoftServices\Account\V2\Shell::create_links(), static fn( array $e ): bool => 'servers/new' === $e['route'] ) );
+		$this->assertCount( 1, $create );
+		$this->assertSame( 'Create a server', $create[0]['label'] );
 	}
 
 	public function test_the_words_are_the_classic_sentences_and_in_one_place(): void {

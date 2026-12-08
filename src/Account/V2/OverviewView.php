@@ -93,7 +93,7 @@ final class OverviewView implements View {
 
 	/** @inheritDoc */
 	public function menu(): array {
-		return array( array( 'label' => __( 'Overview', 'beltoft-services' ), 'route' => '', 'order' => 10 ) );
+		return array( array( 'label' => __( 'Overview', 'beltoft-services' ), 'route' => '', 'order' => 10, 'icon' => 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z' ) );
 	}
 
 	/**

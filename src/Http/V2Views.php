@@ -50,6 +50,11 @@ final class V2Views extends AreaView {
 	}
 
 	/** @inheritDoc */
+	protected function icon(): string {
+		return 'M4 5h16v14H4zM4 9h16M7 7h.01M10 7h.01';
+	}
+
+	/** @inheritDoc */
 	protected function overview_key(): string {
 		return 'apps';
 	}

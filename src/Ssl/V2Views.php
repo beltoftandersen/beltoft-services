@@ -48,6 +48,11 @@ final class V2Views extends AreaView {
 	}
 
 	/** @inheritDoc */
+	protected function icon(): string {
+		return 'M12 3l7 3v5c0 4.6-3 8.2-7 10-4-1.8-7-5.4-7-10V6zM9 12l2 2 4-4';
+	}
+
+	/** @inheritDoc */
 	protected function owns( Resource $r ): bool {
 		return SslDriver::ID === $r->get( 'driver' );
 	}

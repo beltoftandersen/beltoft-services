@@ -57,8 +57,10 @@ interface View {
 	/**
 	 * Menu entries: array of label, route (path below the base, '' for the overview), order, and optionally `when`: a flag name. An entry
 	 * with `when` is hidden in the shell and shown to the customers whose boot answer lists the flag (filter beltoft_services_v2_menu_flags).
+	 * `icon` is the path data of the entry's picture (a 24 by 24 line drawing); `place` => 'foot' puts the entry with the customer's own
+	 * lines under the menu instead of in it.
 	 *
-	 * @return array<int, array{label: string, route: string, order: int, when?: string}>
+	 * @return array<int, array{label: string, route: string, order: int, when?: string, icon?: string, place?: string}>
 	 */
 	public function menu(): array;
 }
