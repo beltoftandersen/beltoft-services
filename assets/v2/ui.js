@@ -1087,10 +1087,28 @@
 		var box = h( 'div', { class: 'v2-embed' }, [ line, frame ] );
 		var timer = 0;
 		var shown = false;
+		var lastMsgAt = 0;
+		var prevLoadAt = 0;
+		var base = logic ? logic.base( o.src ) : '';
+		var quiet = 0;
 
 		function stop() {
 			window.removeEventListener( 'message', heard );
 			window.clearTimeout( timer );
+			window.clearTimeout( quiet );
+		}
+
+		/* The frame is no form of the dashboard any more (it shows a page that is not an account page, or one that says nothing): it is taken
+		 * away as for a finished form, and the view is read again. */
+		function finish( notices ) {
+			stop();
+			box.hidden = true;
+			if ( box.parentNode ) {
+				box.parentNode.removeChild( box );
+			}
+			if ( o.onDone ) {
+				o.onDone( notices || [] );
+			}
 		}
 
 		function heard( ev ) {
@@ -1112,15 +1130,10 @@
 				return;
 			}
 
+			lastMsgAt = Date.now();
+
 			if ( logic.left( msg, o.stay ) ) {
-				stop();
-				box.hidden = true;
-				if ( box.parentNode ) {
-					box.parentNode.removeChild( box );
-				}
-				if ( o.onDone ) {
-					o.onDone( msg.notices );
-				}
+				finish( msg.notices );
 
 				return;
 			}
@@ -1140,6 +1153,31 @@
 
 		window.addEventListener( 'message', heard );
 		frame.addEventListener( 'load', function () {
+			var path = null;
+			var before = prevLoadAt;
+
+			try {
+				path = frame.contentWindow.location.href === 'about:blank' ? 'about:blank' : frame.contentWindow.location.pathname;
+			} catch ( e ) {
+				path = null;
+			}
+
+			prevLoadAt = Date.now();
+
+			if ( logic.strayed( path, base ) ) {
+				finish( [] );
+
+				return;
+			}
+
+			// An account page of ours says so within moments (account-embed.js); a page that does not is not one.
+			window.clearTimeout( quiet );
+			quiet = window.setTimeout( function () {
+				if ( 'about:blank' !== path && logic.silent( lastMsgAt, before ) ) {
+					finish( [] );
+				}
+			}, 2500 );
+
 			// A page that never says it is there (the login page after the session ended, an error page) is not shown as if it were the form.
 			timer = window.setTimeout( function () {
 				if ( ! shown ) {

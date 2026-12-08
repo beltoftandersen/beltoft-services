@@ -48,7 +48,36 @@
 		return !! msg && '' !== msg.endpoint && msg.endpoint !== stay;
 	}
 
-	var api = { read: read, left: left };
+	/* The account base of a frame's address: its path without the last segment ('/en/my-account/security/' gives '/en/my-account/'). */
+	function base( src ) {
+		var path = String( src || '' ).split( '#' )[ 0 ].split( '?' )[ 0 ];
+		var parts = path.replace( /^[a-z]+:\/\/[^/]+/i, '' ).split( '/' ).filter( function ( s ) { return '' !== s; } );
+
+		parts.pop();
+
+		return parts.length ? '/' + parts.join( '/' ) + '/' : '';
+	}
+
+	/* Whether the frame shows a page that is not under the account base (the wizard or the shop sent it somewhere else): then it is no form of
+	 * the dashboard any more. An unreadable location (another origin) counts as strayed; about:blank is not a page yet. */
+	function strayed( path, accountBase ) {
+		if ( null === path || undefined === path ) {
+			return true;
+		}
+
+		if ( 'about:blank' === path || '' === accountBase ) {
+			return false;
+		}
+
+		return 0 !== String( path ).indexOf( accountBase );
+	}
+
+	/* Whether a page of the frame never told its parent it is there: no message arrived since the previous load of the frame. */
+	function silent( lastMsgAt, prevLoadAt ) {
+		return ! ( lastMsgAt > prevLoadAt );
+	}
+
+	var api = { read: read, left: left, base: base, strayed: strayed, silent: silent };
 
 	if ( 'undefined' !== typeof module && module.exports ) {
 		module.exports = api;
