@@ -37,13 +37,20 @@ final class Invalidation {
 			add_action( $hook, array( __CLASS__, 'on_subscription' ), 10, 1 );
 		}
 
-		add_action( 'woocommerce_order_status_changed', array( __CLASS__, 'on_order_id' ), 10, 1 );
+		// A note to the customer, a deleted or trashed order and a refund change what the order pages and lists show, as a status change does.
+		foreach ( array( 'woocommerce_order_status_changed', 'woocommerce_delete_order', 'woocommerce_trash_order', 'woocommerce_order_refunded' ) as $hook ) {
+			add_action( $hook, array( __CLASS__, 'on_order_id' ), 10, 1 );
+		}
+
+		add_action( 'woocommerce_new_customer_note', array( __CLASS__, 'on_customer_note' ), 10, 1 );
 		add_action( 'update_option_beltoft_services_settings', array( Cache::class, 'bump_global' ) );
 		add_action( 'add_option_beltoft_services_settings', array( Cache::class, 'bump_global' ) );
 		add_action( 'save_post_product', array( Cache::class, 'bump_global' ) );
 		add_action( 'profile_update', array( __CLASS__, 'on_user' ), 10, 1 );
 		add_action( 'user_register', array( __CLASS__, 'on_user' ), 10, 1 );
 		add_action( 'updated_user_meta', array( __CLASS__, 'on_user_meta' ), 10, 3 );
+		add_action( 'added_user_meta', array( __CLASS__, 'on_user_meta' ), 10, 3 );
+		add_action( 'deleted_user_meta', array( __CLASS__, 'on_user_meta' ), 10, 3 );
 		add_action( 'delete_user', array( __CLASS__, 'on_user' ), 10, 1 );
 	}
 
@@ -106,6 +113,19 @@ final class Invalidation {
 	}
 
 	/**
+	 * A note was added to an order for the customer (woocommerce_new_customer_note gets an array with the order id).
+	 *
+	 * @param mixed $data Array with order_id and customer_note.
+	 */
+	public static function on_customer_note( $data ): void {
+		$id = is_array( $data ) ? (int) ( $data['order_id'] ?? 0 ) : 0;
+
+		if ( $id > 0 ) {
+			self::on_order_id( $id );
+		}
+	}
+
+	/**
 	 * A user was created, edited or deleted (the e-mail address decides which licences are theirs).
 	 *
 	 * @param mixed $user_id User id.
@@ -115,14 +135,17 @@ final class Invalidation {
 	}
 
 	/**
-	 * The e-mail verification marker of beltoft-licenses changed.
+	 * The e-mail verification marker of beltoft-licenses changed, or a billing detail (country, company, address, VAT number): the price
+	 * and VAT wording the cached pages carry follow the billing country.
 	 *
 	 * @param mixed $meta_id  Meta id.
 	 * @param mixed $user_id  User id.
 	 * @param mixed $meta_key Key.
 	 */
 	public static function on_user_meta( $meta_id, $user_id, $meta_key ): void {
-		if ( 'beltoft_licenses_unverified_email' === $meta_key ) {
+		$key = (string) $meta_key;
+
+		if ( 'beltoft_licenses_unverified_email' === $key || 0 === strpos( $key, 'billing_' ) || 0 === strpos( $key, 'shipping_' ) || 'is_vat_exempt' === $key ) {
 			Cache::bump( (int) $user_id );
 		}
 	}

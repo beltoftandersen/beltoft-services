@@ -105,4 +105,44 @@ class InvalidationTest extends MonitoringTestCase {
 
 		$this->assertNotSame( $a, Cache::version( $user ) );
 	}
+
+	public function test_a_billing_detail_bumps_the_user_and_an_unrelated_meta_does_not(): void {
+		$user = self::factory()->user->create();
+		$a    = Cache::version( $user );
+
+		update_user_meta( $user, 'nickname_extra', 'x' );
+		$this->assertSame( $a, Cache::version( $user ) );
+
+		update_user_meta( $user, 'billing_country', 'DK' );
+		$b = Cache::version( $user );
+		$this->assertNotSame( $a, $b );
+
+		update_user_meta( $user, 'billing_vat_number', 'DK123' );
+		$this->assertNotSame( $b, Cache::version( $user ), 'A meta added for the first time bumps as well.' );
+	}
+
+	public function test_an_order_note_for_the_customer_a_trash_and_a_refund_bump_the_order_customer(): void {
+		$user  = self::factory()->user->create();
+		$order = wc_create_order( array( 'customer_id' => $user ) );
+
+		foreach ( array(
+			static fn() => do_action( 'woocommerce_new_customer_note', array( 'order_id' => $order->get_id(), 'customer_note' => 'Hello' ) ),
+			static fn() => do_action( 'woocommerce_trash_order', $order->get_id() ),
+			static fn() => do_action( 'woocommerce_order_refunded', $order->get_id(), 0 ),
+			static fn() => do_action( 'woocommerce_delete_order', $order->get_id() ),
+		) as $fire ) {
+			$a = Cache::version( $user );
+			$fire();
+			$this->assertNotSame( $a, Cache::version( $user ) );
+		}
+	}
+
+	public function test_the_currency_is_part_of_the_cache_key(): void {
+		$a = Cache::key( 5, 'server_new', '', 'en' );
+		add_filter( 'woocommerce_currency', static fn() => 'DKK' );
+		$b = Cache::key( 5, 'server_new', '', 'en' );
+		remove_all_filters( 'woocommerce_currency' );
+
+		$this->assertNotSame( $a, $b );
+	}
 }

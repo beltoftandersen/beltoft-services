@@ -40,7 +40,6 @@ final class OverviewView implements View {
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 5 );
 	}
 
-	/** @inheritDoc */
 	/**
 	 * The overview's script and its words (the same for every visitor).
 	 *
@@ -74,7 +73,6 @@ final class OverviewView implements View {
 			'activityMore'    => __( 'Show more', 'beltoft-services' ),
 			'activityAll'     => __( 'All services', 'beltoft-services' ),
 			'activityFor'     => __( 'Show activity for', 'beltoft-services' ),
-			'activityLoading' => __( 'Loading', 'beltoft-services' ),
 			'activityFailed'  => __( 'Could not load the activity. Please try again.', 'beltoft-services' ),
 			'activityEmpty'   => __( 'Nothing to show for this service yet.', 'beltoft-services' ),
 			'activityTime'    => __( 'Time', 'beltoft-services' ),

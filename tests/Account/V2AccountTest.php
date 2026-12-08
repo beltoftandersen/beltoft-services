@@ -409,4 +409,14 @@ final class V2AccountTest extends TestCase {
 			$this->assertStringNotContainsString( '·', $text, 'No middle dot in customer text.' );
 		}
 	}
+
+	public function test_an_address_deeper_than_a_tab_or_naming_no_tab_is_no_route(): void {
+		$view = new V2AccountView();
+
+		$this->assertNotNull( $view->route( array( 'account' ) ) );
+		$this->assertNotNull( $view->route( array( 'account', 'api-tokens' ) ) );
+		$this->assertNull( $view->route( array( 'account', 'x', 'y', 'z' ) ) );
+		$this->assertNull( $view->route( array( 'account', 'details', 'y' ) ) );
+		$this->assertNull( $view->route( array( 'account', 'nothing' ) ) );
+	}
 }

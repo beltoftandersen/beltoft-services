@@ -26,6 +26,11 @@ final class V2AccountView implements View {
 	public const SUPPORT = 'support';
 
 	/**
+	 * The tabs an address of the area can name (V2AccountPanes::tabs decides which of them a customer has).
+	 */
+	private const TABS = array( 'details', 'security', 'api-tokens', 'claude', 'licenses', 'downloads' );
+
+	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
@@ -105,7 +110,12 @@ final class V2AccountView implements View {
 			return array( 'name' => 'account_support', 'arg' => '' );
 		}
 
-		return self::SEGMENT === $segments[0] ? array( 'name' => 'account', 'arg' => '' ) : null;
+		// The area's address is account or account/<tab> and nothing deeper; the tab is one of the area's own (which of them the customer has is decided when it is drawn).
+		if ( self::SEGMENT !== $segments[0] || count( $segments ) > 2 || ( 2 === count( $segments ) && ! in_array( $segments[1], self::TABS, true ) ) ) {
+			return null;
+		}
+
+		return array( 'name' => 'account', 'arg' => '' );
 	}
 
 	/**

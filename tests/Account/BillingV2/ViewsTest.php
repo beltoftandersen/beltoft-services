@@ -87,9 +87,10 @@ final class ViewsTest extends UsageTestCase {
 			$this->assertStringNotContainsString( '&amp;', $action['url'], $action['key'] );
 		}
 
+		// The page past the last is the last page (one order here), not an empty list.
 		$page = $this->answer( 'billing/orders/p2' )['body']['data']['pane'];
-		$this->assertSame( 2, $page['page'] );
-		$this->assertSame( array(), $page['rows'] );
+		$this->assertSame( 1, $page['page'] );
+		$this->assertCount( 1, $page['rows'] );
 	}
 
 	public function test_the_price_display_of_an_order_is_set_only_while_it_is_formatted(): void {
@@ -371,5 +372,20 @@ final class ViewsTest extends UsageTestCase {
 		$this->assertTrue( $page['data']['payg'] );
 		$this->assertSame( array(), $page['data']['lines'], 'Nothing to total: the amount is the usage.' );
 		$this->assertSame( 'billing/subscriptions/' . $account->get_id(), $page['live']['usage']['route'] ?? 'billing/subscriptions/' . $account->get_id() );
+	}
+
+	public function test_a_page_past_the_last_is_the_last_page(): void {
+		$this->order( $this->user );
+		$this->order( $this->user );
+		$this->order( $this->user );
+		add_filter( 'woocommerce_my_account_my_orders_query', static fn( $q ) => array_merge( (array) $q, array( 'limit' => 2 ) ) );
+
+		$list = Orders::listing( $this->user, 9 );
+
+		remove_all_filters( 'woocommerce_my_account_my_orders_query' );
+
+		$this->assertSame( 2, $list['pages'] );
+		$this->assertSame( 2, $list['page'] );
+		$this->assertNotEmpty( $list['rows'], 'The last page, not an empty list without a pager.' );
 	}
 }

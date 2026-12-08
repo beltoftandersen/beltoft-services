@@ -109,6 +109,8 @@ final class Cache {
 			array(
 				Shell::build(),
 				sanitize_key( $lang ),
+				// The currency the request prices in (a customer may have one fixed that is not the language's): price texts carry it.
+				'c' . sanitize_key( function_exists( 'get_woocommerce_currency' ) ? (string) get_woocommerce_currency() : '' ),
 				sanitize_key( $view ),
 				md5( $arg ),
 				'u' . $user_id,

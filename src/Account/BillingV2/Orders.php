@@ -103,6 +103,16 @@ final class Orders {
 
 		$pages = is_object( $found ) && isset( $found->max_num_pages ) ? max( 1, (int) $found->max_num_pages ) : 1;
 
+		// A page past the last (an old link, orders deleted since) is the last page, not an empty list without a pager. WooCommerce counts no
+		// pages for such a page, so the first page tells how many there are.
+		if ( $page > 1 && array() === $rows ) {
+			$first = self::listing( $user_id, 1 );
+
+			if ( $page > $first['pages'] ) {
+				return 1 === $first['pages'] ? $first : self::listing( $user_id, $first['pages'] );
+			}
+		}
+
 		return array(
 			'rows'  => array_slice( $rows, 0, self::LIMIT ),
 			'page'  => max( 1, $page ),
