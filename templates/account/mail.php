@@ -371,7 +371,7 @@ $beltoft_services_row    = static function ( string $label, string $value ): voi
 			<?php if ( '' === $beltoft_services_connect['host'] ) : ?>
 				<p><?php esc_html_e( 'The settings appear here when email is set up.', 'beltoft-services' ); ?></p>
 			<?php else : ?>
-				<p class="description"><?php esc_html_e( 'The user name is the whole address, for example info@your-domain, and the password is the one you showed when you made the mailbox. Use an encrypted connection.', 'beltoft-services' ); ?></p>
+				<p class="description"><?php esc_html_e( 'User name: the whole address, for example info@your-domain. Password: the password of the mailbox. Use an encrypted connection.', 'beltoft-services' ); ?></p>
 				<table class="beltoft-services-vm__backup-list beltoft-services-mail__table beltoft-services-mail__connect">
 					<thead>
 						<tr><th scope="col"><?php esc_html_e( 'Use', 'beltoft-services' ); ?></th><th scope="col"><?php esc_html_e( 'Server', 'beltoft-services' ); ?></th><th scope="col"><?php esc_html_e( 'Port', 'beltoft-services' ); ?></th><th scope="col"><?php esc_html_e( 'Security', 'beltoft-services' ); ?></th></tr>

@@ -186,7 +186,7 @@ final class MailSettings {
 			'min'     => 0,
 			'max'     => 365,
 			'label'   => __( 'Days a customer may press Try again after the domain proof was not found', 'beltoft-services' ),
-			'desc'    => __( 'The name stays reserved for that customer for this time. After it the name is free for a new order. 0 turns Try again off.', 'beltoft-services' ),
+			'desc'    => __( 'The name is not held for that customer: until the proof is found, another customer may order it, and then Try again fails. 0 turns Try again off.', 'beltoft-services' ),
 		);
 
 		$fields['mail_rl_minute'] = $limits + array(

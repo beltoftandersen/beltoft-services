@@ -32,7 +32,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 <?php endif; ?>
 </p>
 <?php if ( $mail_records ) : ?>
-<p><?php esc_html_e( 'Add these DNS records where the DNS of your domain is hosted. Email works once they are in place, and we check for them every ten minutes.', 'beltoft-services' ); ?></p>
+<p><?php echo esc_html( sprintf( /* translators: %d: minutes between two looks at the DNS. */ __( 'Add these DNS records where the DNS of your domain is hosted. Email works once they are in place, and we check for them every %d minutes.', 'beltoft-services' ), (int) round( \BeltoftServices\Domains\DnsWatchSettings::look_seconds( \BeltoftServices\Mail\MailDnsWatch::ID ) / MINUTE_IN_SECONDS ) ) ); ?></p>
 <table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px" border="1">
 	<tr>
 		<th scope="col" style="text-align:left"><?php esc_html_e( 'Type', 'beltoft-services' ); ?></th>

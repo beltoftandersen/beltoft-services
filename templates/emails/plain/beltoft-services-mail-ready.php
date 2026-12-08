@@ -34,7 +34,7 @@ echo wp_strip_all_tags( sprintf( __( 'Your email domain %s is set up.', 'beltoft
 echo $mail_records ? "\n\n" : ' ' . __( 'The DNS records are in place.', 'beltoft-services' ) . "\n\n";
 
 if ( $mail_records ) {
-	echo __( 'Add these DNS records where the DNS of your domain is hosted. Email works once they are in place, and we check for them every ten minutes.', 'beltoft-services' ) . "\n\n";
+	echo wp_strip_all_tags( sprintf( /* translators: %d: minutes between two looks at the DNS. */ __( 'Add these DNS records where the DNS of your domain is hosted. Email works once they are in place, and we check for them every %d minutes.', 'beltoft-services' ), (int) round( \BeltoftServices\Domains\DnsWatchSettings::look_seconds( \BeltoftServices\Mail\MailDnsWatch::ID ) / MINUTE_IN_SECONDS ) ) ) . "\n\n";
 	foreach ( $mail_records as $beltoft_services_row ) {
 		echo wp_strip_all_tags( $beltoft_services_row['type'] . ' ' . $beltoft_services_row['name'] . ' ' . ( ! empty( $beltoft_services_row['priority'] ) ? $beltoft_services_row['priority'] . ' ' : '' ) . $beltoft_services_row['value'] ) . "\n";
 	}

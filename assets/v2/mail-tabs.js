@@ -380,8 +380,8 @@
 				h( 'p', { class: 'v2-muted' }, [ t.mailConnectText ] ),
 				use( t.mailImap, p.host, p.imap, t.mailSsl, t ),
 				use( t.mailPop, p.host, p.pop, t.mailSsl, t ),
-				use( t.mailSmtp, p.host, p.smtp[ 0 ], t.mailSsl, t ),
-				use( t.mailSmtp, p.host, p.smtp[ 1 ], t.mailStarttls, t )
+				use( fill( t.mailSmtpPort, p.smtp[ 0 ] ), p.host, p.smtp[ 0 ], t.mailSsl, t ),
+				use( fill( t.mailSmtpPort, p.smtp[ 1 ] ), p.host, p.smtp[ 1 ], t.mailStarttls, t )
 			);
 		}
 		if ( p.dav ) {
