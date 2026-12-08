@@ -16,7 +16,13 @@
 	function attention( items ) {
 		return items.map( function ( item ) {
 			var text = [ ui.status( item.tone, item.state ), ' ', h( 'strong', {}, [ item.name ] ), ( item.sep || '' ) + ' ' + item.text ];
-			return ui.notice( 'info', text, [ ui.button( { label: item.label, href: item.link, small: true, tone: 'secondary' } ) ] );
+			var buttons = [ ui.button( { label: item.label, href: item.link, small: true, tone: 'secondary' } ) ];
+
+			// A second way on (a failed payment: pay the invoice, or update the card).
+			if ( item.link2 && item.label2 ) {
+				buttons.push( ui.button( { label: item.label2, href: item.link2, small: true, tone: 'secondary' } ) );
+			}
+			return ui.notice( 'info', text, buttons );
 		} );
 	}
 
@@ -177,7 +183,7 @@
 					next = reply.data.next || 0;
 					draw();
 					if ( first && ! days.length ) {
-						say( words.activityEmpty );
+						say( service ? words.activityEmpty : words.activityNone );
 					}
 					if ( first && ! filter && reply.data.services && reply.data.services.length > 1 ) {
 						filter = ui.control( {
