@@ -122,6 +122,16 @@
 		return true !== submitting;
 	}
 
+	/* What the browser's Back does while the step has its own history entry: 'ignore' when the step is not open, 'stay' while a payment is
+	   being submitted (the entry is put back), else 'close' (the choices come back, as the step's own Back button does). */
+	function popAction( open, submitting ) {
+		if ( true !== open ) {
+			return 'ignore';
+		}
+
+		return backAllowed( submitting ) ? 'close' : 'stay';
+	}
+
 	/* How the step is closed: 'hide' when a payment was submitted at any time (the frame stays and listens for LATE_MS), else 'remove'. */
 	function closeMode( submitted ) {
 		return true === submitted ? 'hide' : 'remove';
@@ -137,6 +147,7 @@
 	var api = {
 		backAllowed: backAllowed,
 		closeMode: closeMode,
+		popAction: popAction,
 		billingComplete: billingComplete,
 		billingLine: billingLine,
 		canFrame: canFrame,

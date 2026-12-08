@@ -35,6 +35,7 @@
 		var submitted = false;
 		var backButton;
 		var busyLine;
+		var pushed = false;
 
 		if ( ! logic || ! logic.canFrame( pay, origin ) || ! o.wrap ) {
 			return false;
@@ -147,7 +148,27 @@
 
 		function stop() {
 			window.removeEventListener( 'message', heard );
+			window.removeEventListener( 'popstate', popped, true );
 			window.clearTimeout( timer );
+		}
+
+		/* The step has one history entry of its own, so the browser's Back returns to the choices (as the Back button does) and does not leave
+		   the page; while a payment is submitted the entry is put back and the step stays. Capture phase: the dashboard's own router never sees
+		   this move. */
+		function popped( ev ) {
+			var action = logic.popAction( step.isConnected && ! step.hidden, submitting );
+
+			if ( 'ignore' === action ) {
+				return;
+			}
+			ev.stopImmediatePropagation();
+			if ( 'stay' === action ) {
+				window.history.pushState( window.history.state, '', window.location.href );
+
+				return;
+			}
+			pushed = false;
+			close();
 		}
 
 		/* A payment is being submitted: Back is off and the step says so. */
@@ -164,12 +185,23 @@
 			if ( ! logic.backAllowed( submitting ) ) {
 				return;
 			}
+			if ( pushed ) {
+				// Takes the step's own entry off the history; the move is heard by popped(), which closes the step.
+				window.history.back();
+
+				return;
+			}
+			close();
+		}
+
+		function close() {
 			if ( 'hide' === logic.closeMode( submitted ) && ! finished ) {
 				// A payment was submitted: the frame stays (hidden) and the step keeps listening, so a late order received message still
 				// takes the customer to the service.
 				step.hidden = true;
 				step.style.display = 'none';
 				window.clearTimeout( timer );
+				window.removeEventListener( 'popstate', popped, true );
 				window.setTimeout( function () {
 					stop();
 					if ( step.parentNode ) {
@@ -313,6 +345,9 @@
 			ui.section( t.title, h( 'div', {}, [ h( 'p', {}, [ backButton ] ), busyLine, shownLine, billingBox, line, frame ] ) )
 		);
 		o.wrap.appendChild( step );
+		window.history.pushState( window.history.state, '', window.location.href );
+		pushed = true;
+		window.addEventListener( 'popstate', popped, true );
 
 		if ( logic.billingComplete( pay ) ) {
 			openFrame();
