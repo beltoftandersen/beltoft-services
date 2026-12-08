@@ -61,6 +61,29 @@ final class PayStep {
 				),
 			)
 		);
+		register_rest_route(
+			Routes::NAMESPACE,
+			'/v2/pay/billing',
+			array(
+				'methods'             => \WP_REST_Server::READABLE,
+				'callback'            => array( __CLASS__, 'billing_answer' ),
+				'permission_callback' => 'is_user_logged_in',
+			)
+		);
+	}
+
+	/**
+	 * GET v2/pay/billing: the billing data in use now (read again after the customer saved the address in the step).
+	 */
+	public static function billing_answer(): \WP_REST_Response {
+		if ( function_exists( 'wc_load_cart' ) && function_exists( 'WC' ) && ! WC()->cart ) {
+			wc_load_cart();
+		}
+
+		$response = new \WP_REST_Response( self::billing( get_current_user_id() ), 200 );
+		$response->header( 'Cache-Control', 'private, no-store' );
+
+		return $response;
 	}
 
 	/**
@@ -76,6 +99,9 @@ final class PayStep {
 			'failed'  => __( 'The payment step did not load.', 'beltoft-services' ),
 			'open'    => __( 'Open the checkout', 'beltoft-services' ),
 			'done'    => __( 'Payment received. Opening your service.', 'beltoft-services' ),
+			'billingTitle' => __( 'Billing address', 'beltoft-services' ),
+			'billingLine'  => __( 'Add your billing address to continue.', 'beltoft-services' ),
+			'change'       => __( 'Change', 'beltoft-services' ),
 		);
 	}
 
@@ -91,7 +117,78 @@ final class PayStep {
 			'src'    => add_query_arg( 'bs_embed', '1', $checkout ),
 			'route'  => esc_url_raw( rest_url( Routes::NAMESPACE . '/v2/pay/route' ) ),
 			'framed' => '' !== $checkout && self::cart_is_services_only(),
+			'billing' => self::billing( get_current_user_id() ),
+			'billingRoute' => (string) rest_url( Routes::NAMESPACE . '/v2/pay/billing' ),
 			't'      => self::words(),
+		);
+	}
+
+	/**
+	 * Are the customer's saved billing details complete for the checkout: every field the checkout requires of this customer (its own list for
+	 * the customer's country, as WC_Checkout builds it) has a value. Never cached: it is read for the customer on every call. A feature adds
+	 * its own rules (a business needs a company and a VAT number) through the filter beltoft_services_v2_billing_missing.
+	 *
+	 * @param int $user Customer.
+	 * @return array{complete: bool, missing: array<int, string>, lines: array<int, string>, route: string}
+	 */
+	public static function billing( int $user ): array {
+		$missing = array();
+		$lines   = array();
+
+		if ( $user > 0 && function_exists( 'WC' ) && WC()->customer && WC()->countries ) {
+			$saved = new \WC_Customer( $user );
+
+			// The list the checkout builds for this customer's country (WC_Checkout::init_fields: the country's address fields, then the site's
+			// own filter), not the one the checkout object cached for an earlier country.
+			$country_of = (string) $saved->get_billing_country();
+			$fields     = (array) apply_filters( 'woocommerce_checkout_fields', array( 'billing' => WC()->countries->get_address_fields( $country_of, 'billing_' ), 'shipping' => array(), 'account' => array(), 'order' => array() ) );
+
+			foreach ( (array) ( $fields['billing'] ?? array() ) as $key => $field ) {
+				$key   = (string) $key;
+				$value = is_callable( array( $saved, 'get_' . $key ) ) ? $saved->{'get_' . $key}() : get_user_meta( $user, $key, true );
+
+				// The email falls back to the account's, as the checkout does; a field with a default (private or business) has its default.
+				if ( '' === trim( (string) $value ) && 'billing_email' === $key ) {
+					$value = (string) get_userdata( $user )->user_email;
+				}
+				if ( '' === trim( (string) $value ) && isset( $field['default'] ) ) {
+					$value = (string) $field['default'];
+				}
+
+				if ( ! empty( $field['required'] ) && '' === trim( (string) $value ) ) {
+					$missing[] = $key;
+				}
+			}
+
+			/**
+			 * More missing billing fields (names of checkout fields), from rules the checkout validates itself.
+			 *
+			 * @param array<int, string> $missing Missing fields so far.
+			 * @param int                $user    Customer.
+			 */
+			$missing = array_values( array_unique( array_map( 'strval', (array) apply_filters( 'beltoft_services_v2_billing_missing', $missing, $user ) ) ) );
+
+			$customer = $saved;
+			$country  = (string) $customer->get_billing_country();
+			$names    = function_exists( 'WC' ) && WC()->countries ? WC()->countries->get_countries() : array();
+			$parts    = array(
+				trim( $customer->get_billing_first_name() . ' ' . $customer->get_billing_last_name() ),
+				(string) $customer->get_billing_company(),
+				(string) $customer->get_billing_address_1(),
+				(string) $customer->get_billing_address_2(),
+				trim( $customer->get_billing_postcode() . ' ' . $customer->get_billing_city() ),
+				(string) ( $names[ $country ] ?? $country ),
+			);
+			$lines    = array_values( array_filter( array_map( 'trim', $parts ), 'strlen' ) );
+		} else {
+			$missing[] = 'billing_first_name';
+		}
+
+		return array(
+			'complete' => array() === $missing,
+			'missing'  => $missing,
+			'lines'    => $lines,
+			'route'    => 'billing/addresses',
 		);
 	}
 

@@ -50,7 +50,16 @@
 		return {
 			endpoint: 'string' === typeof d.endpoint ? d.endpoint.slice( 0, 80 ) : '',
 			height: height > 0 ? Math.min( Math.max( height, MIN_HEIGHT ), MAX_HEIGHT ) : 0,
-			order: Math.max( 0, Math.round( Number( d.order ) ) || 0 )
+			order: Math.max( 0, Math.round( Number( d.order ) ) || 0 ),
+			step: 'string' === typeof d.step ? d.step.slice( 0, 40 ) : '',
+			notices: Array.isArray( d.notices )
+				? d.notices
+						.map( function ( n ) {
+							return n && 'string' === typeof n.text ? n.text.slice( 0, 300 ) : 'string' === typeof n ? n.slice( 0, 300 ) : '';
+						} )
+						.filter( Boolean )
+						.slice( 0, 3 )
+				: []
 		};
 	}
 
@@ -65,6 +74,11 @@
 			return 'placed';
 		}
 
+		// The checkout went back to its billing step (data missing or refused): the frame never shows it.
+		if ( 'checkout' === msg.endpoint && 'billing' === msg.step ) {
+			return 'billing';
+		}
+
 		return /^(checkout|order-pay|order-received)$/.test( msg.endpoint ) ? 'size' : 'ignore';
 	}
 
@@ -74,6 +88,22 @@
 		return reached > 0 ? Math.max( 0, reached + SETTLE_MS - now ) : 10000;
 	}
 
+	/* Are the saved billing details complete? pay.billing is PayStep::billing(); anything else is taken as not complete. */
+	function billingComplete( pay ) {
+		return !! ( pay && pay.billing && true === pay.billing.complete );
+	}
+
+	/* The one line of the billing name and address in use: the lines of the server joined, or ''. */
+	function billingLine( pay ) {
+		var lines = pay && pay.billing && Array.isArray( pay.billing.lines ) ? pay.billing.lines : [];
+
+		return lines
+			.filter( function ( l ) {
+				return 'string' === typeof l && '' !== l;
+			} )
+			.join( ', ' );
+	}
+
 	/* The route to go to: the one the server named for the order when it is a plain dashboard route, else the list of the area. */
 	function target( answer, fallback ) {
 		var route = answer && 'string' === typeof answer.route ? answer.route : '';
@@ -81,7 +111,7 @@
 		return ROUTE.test( route ) ? route : fallback;
 	}
 
-	var api = { canFrame: canFrame, read: read, outcome: outcome, failAfter: failAfter, target: target, SETTLE_MS: SETTLE_MS };
+	var api = { billingComplete: billingComplete, billingLine: billingLine, canFrame: canFrame, read: read, outcome: outcome, failAfter: failAfter, target: target, SETTLE_MS: SETTLE_MS };
 
 	if ( 'undefined' !== typeof module && module.exports ) {
 		module.exports = api;

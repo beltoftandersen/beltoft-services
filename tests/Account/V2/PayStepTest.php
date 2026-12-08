@@ -119,6 +119,69 @@ final class PayStepTest extends TestCase {
 		WC()->cart->empty_cart();
 	}
 
+	private function with_customer( array $meta ): int {
+		$user = self::factory()->user->create( array( 'role' => 'customer', 'user_email' => 'christian.beltoft+paytest@gmail.com' ) );
+
+		foreach ( $meta as $key => $value ) {
+			update_user_meta( $user, $key, $value );
+		}
+		wp_set_current_user( $user );
+		WC()->customer = new \WC_Customer( $user, true );
+
+		foreach ( $meta as $key => $value ) {
+			if ( 0 === strpos( $key, 'billing_' ) && is_callable( array( WC()->customer, 'set_' . $key ) ) ) {
+				WC()->customer->{'set_' . $key}( $value );
+			}
+		}
+
+		return $user;
+	}
+
+	public function test_billing_is_incomplete_for_a_customer_without_a_name_and_an_address(): void {
+		$user = $this->with_customer( array() );
+		$bill = PayStep::billing( $user );
+
+		$this->assertFalse( $bill['complete'] );
+		$this->assertContains( 'billing_first_name', $bill['missing'] );
+		$this->assertContains( 'billing_address_1', $bill['missing'] );
+		$this->assertSame( 'billing/addresses', $bill['route'] );
+		$this->assertFalse( PayStep::describe( home_url( '/checkout/' ) )['billing']['complete'], 'describe() carries the same answer, read per customer' );
+	}
+
+	public function test_billing_is_complete_when_every_field_the_checkout_requires_has_a_value(): void {
+		$user = $this->with_customer(
+			array(
+				'billing_first_name' => 'Pay',
+				'billing_last_name'  => 'Test',
+				'billing_address_1'  => 'Testvej 1',
+				'billing_postcode'   => '8000',
+				'billing_city'       => 'Aarhus',
+				'billing_country'    => 'DK',
+				'billing_phone'      => '12345678',
+			)
+		);
+		$bill = PayStep::billing( $user );
+
+		$this->assertSame( array(), array_diff( $bill['missing'], array( 'billing_phone' ) ), 'Only what the checkout of this site requires is asked for.' );
+		$this->assertContains( 'Testvej 1', $bill['lines'] );
+		$this->assertContains( '8000 Aarhus', $bill['lines'] );
+	}
+
+	public function test_a_feature_can_add_a_rule_the_checkout_validates_itself(): void {
+		$user   = $this->with_customer( array( 'billing_first_name' => 'Pay' ) );
+		$before = PayStep::billing( $user )['missing'];
+		$add    = static function ( $missing ) {
+			$missing[] = 'billing_eu_vat_number';
+
+			return $missing;
+		};
+		add_filter( 'beltoft_services_v2_billing_missing', $add );
+		$after = PayStep::billing( $user )['missing'];
+		remove_filter( 'beltoft_services_v2_billing_missing', $add );
+
+		$this->assertSame( array_merge( $before, array( 'billing_eu_vat_number' ) ), $after );
+	}
+
 	public function test_the_words_have_no_em_dash_or_middle_dot(): void {
 		foreach ( PayStep::words() as $word ) {
 			$this->assertStringNotContainsString( "\u{2014}", $word );

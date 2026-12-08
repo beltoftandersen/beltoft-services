@@ -303,6 +303,10 @@
 			},
 			reload: function () {
 				return reload( currentRoute() );
+			},
+			// The answer of another view (its data and live part), read without drawing it: a step of one page that holds a form of another.
+			read: function ( to ) {
+				return fetchView( dataRoute( to ) );
 			}
 		};
 	}

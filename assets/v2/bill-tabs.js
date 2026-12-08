@@ -144,9 +144,8 @@
 		};
 	}
 
-	/* The form of one address in a dialog. */
-	function addressDialog( card, d, live, ctx, opener ) {
-		var t = d.t;
+	/* The fields of one address form, drawn for the country chosen: { body, read() }. Shared by the dialog and the step Review and pay. */
+	function addressBuild( card, d ) {
 		var values = {};
 		var fields = {};
 		var order = logic.shown( card.fields );
@@ -191,48 +190,110 @@
 			} );
 		}
 
-		ui.modal( {
-			title: card.title,
+		return {
 			body: body,
-			submit: t.bSaveAddress,
-			cancel: t.cancel,
-			returnFocus: opener,
-			onSubmit: function ( close ) {
+			fields: fields,
+			read: function () {
 				var now = {};
-				var toast;
 
 				card.fields.forEach( function ( f ) {
 					now[ f.key ] = fields[ f.key ] ? fields[ f.key ].read() : values[ f.key ];
 				} );
-				Object.keys( fields ).forEach( function ( key ) {
-					fields[ key ].error( '' );
+
+				return now;
+			}
+		};
+	}
+
+	/* Posts the form as the classic form is posted. after( answer ) runs when it was saved; returns the promise of the post. */
+	function addressSend( card, d, live, built, toast, after ) {
+		var t = d.t;
+
+		Object.keys( built.fields ).forEach( function ( key ) {
+			built.fields[ key ].error( '' );
+		} );
+
+		return B.send( live.posts[ card.type ], logic.addressBody( card.fields, built.read(), live.nonce ) ).then(
+			function ( answer ) {
+				var named = logic.fieldOfError( answer.errors, Object.keys( built.fields ) );
+
+				if ( logic.saved( answer, live.posts[ card.type ] ) ) {
+					after( answer );
+
+					return;
+				}
+				named.forEach( function ( key ) {
+					built.fields[ key ].error( answer.errors[ key ] );
 				} );
-				toast = ui.toast( t.working, 'busy', t.ok );
+				toast.fail( named.length ? answer.text : answer.text || t.failed );
+			},
+			function () {
+				toast.fail( t.failed );
+			}
+		);
+	}
 
-				return B.send( live.posts[ card.type ], logic.addressBody( card.fields, now, live.nonce ) ).then(
-					function ( answer ) {
-						var named = logic.fieldOfError( answer.errors, Object.keys( fields ) );
+	/* The form of one address in a dialog. */
+	function addressDialog( card, d, live, ctx, opener ) {
+		var t = d.t;
+		var built = addressBuild( card, d );
 
-						if ( logic.saved( answer, live.posts[ card.type ] ) ) {
-							// The dialog holds the busy toast and leaves with it: the result is a toast of the page.
-							toast.close();
-							close();
-							ui.toast( answer.text || t.bAddressSaved, 'ok', t.ok );
-							ctx.reload().catch( function () {} );
+		ui.modal( {
+			title: card.title,
+			body: built.body,
+			submit: t.bSaveAddress,
+			cancel: t.cancel,
+			returnFocus: opener,
+			onSubmit: function ( close ) {
+				var toast = ui.toast( t.working, 'busy', t.ok );
 
-							return;
-						}
-						named.forEach( function ( key ) {
-							fields[ key ].error( answer.errors[ key ] );
-						} );
-						toast.fail( named.length ? answer.text : answer.text || t.failed );
-					},
-					function () {
-						toast.fail( t.failed );
-					}
-				);
+				return addressSend( card, d, live, built, toast, function ( answer ) {
+					// The dialog holds the busy toast and leaves with it: the result is a toast of the page.
+					toast.close();
+					close();
+					ui.toast( answer.text || t.bAddressSaved, 'ok', t.ok );
+					ctx.reload().catch( function () {} );
+				} );
 			}
 		} );
+	}
+
+	/* The billing address form on a page of its own (the step Review and pay): the same fields, words and post as the dialog, with its own
+	   save button. d, live: the answer of the route billing/addresses; saved() runs after the address was saved. Returns a node, or null
+	   when the customer cannot save an address here. */
+	function billingForm( d, live, saved ) {
+		var t = d.t;
+		var card = ( d.pane.cards || [] ).filter( function ( c ) {
+			return 'billing' === c.type;
+		} )[ 0 ];
+		var built;
+		var wrap;
+
+		if ( ! card || ! live || ! live.posts || ! live.posts.billing ) {
+			return null;
+		}
+		built = addressBuild( card, d );
+		wrap = h( 'div' );
+		wrap.appendChild( built.body );
+		wrap.appendChild(
+			h( 'p', {}, [
+				ui.button( {
+					label: t.bSaveAddress,
+					tone: 'primary',
+					onClick: function () {
+						var toast = ui.toast( t.working, 'busy', t.ok );
+
+						return addressSend( card, d, live, built, toast, function ( answer ) {
+							toast.close();
+							ui.toast( answer.text || t.bAddressSaved, 'ok', t.ok );
+							saved();
+						} );
+					}
+				} )
+			] )
+		);
+
+		return wrap;
 	}
 
 	panes.addresses = function ( d, live, ctx ) {
@@ -427,4 +488,5 @@
 
 		return wrap;
 	};
+	B.billingForm = billingForm;
 } )();

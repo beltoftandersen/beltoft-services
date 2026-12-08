@@ -41,6 +41,93 @@
 		frame = h( 'iframe', { class: 'v2-embed__frame', title: t.title || '', scrolling: 'no' } );
 		step = h( 'div', { class: 'v2-pay', 'data-v2-hold': '' } );
 
+		var shownLine = h( 'p', { class: 'v2-muted v2-pay__address' } );
+		var billingBox = h( 'div', { class: 'v2-pay__form' } );
+		var opened = false;
+
+		/* The billing name and address in use, with the way to change it. */
+		function drawAddress() {
+			var text = logic.billingLine( pay );
+
+			shownLine.textContent = '';
+			shownLine.hidden = '' === text;
+			if ( '' !== text ) {
+				shownLine.appendChild( document.createTextNode( ( t.billingTitle || '' ) + ': ' + text + ' ' ) );
+				shownLine.appendChild( ui.button( { label: t.change, small: true, tone: 'secondary', href: o.ctx && o.ctx.routeUrl ? o.ctx.routeUrl( pay.billing.route ) : pay.billing.route } ) );
+			}
+		}
+
+		/* The billing form of the dashboard (the addresses tab of Billing), in the place of the frame, with the line above it. notes: what the
+		   checkout said, when it sent the customer back to this step. */
+		function askBilling( notes ) {
+			billingBox.textContent = '';
+			frame.hidden = true;
+			line.hidden = true;
+			if ( notes && notes.length ) {
+				billingBox.appendChild( ui.notice( 'error', notes.join( ' ' ), [] ) );
+			}
+			billingBox.appendChild( h( 'p', {}, [ t.billingLine || '' ] ) );
+			billingBox.hidden = false;
+
+			if ( ! o.ctx || ! o.ctx.read || ! window.bsV2Bill || ! window.bsV2Bill.billingForm ) {
+				billingBox.appendChild( ui.button( { label: t.change, tone: 'primary', href: o.ctx && o.ctx.routeUrl ? o.ctx.routeUrl( pay.billing.route ) : pay.billing.route } ) );
+
+				return;
+			}
+			o.ctx.read( pay.billing.route ).then(
+				function ( body ) {
+					var form = body && body.data && window.bsV2Bill.billingForm( body.data, body.live || {}, billingSaved );
+
+					if ( form ) {
+						billingBox.appendChild( form );
+					} else {
+						billingBox.appendChild( ui.button( { label: t.change, tone: 'primary', href: o.ctx.routeUrl( pay.billing.route ) } ) );
+					}
+				},
+				function () {
+					billingBox.appendChild( ui.button( { label: t.change, tone: 'primary', href: o.ctx.routeUrl( pay.billing.route ) } ) );
+				}
+			);
+		}
+
+		/* The address was saved: read what the checkout will use, and go on to the frame when it is complete. */
+		function billingSaved() {
+			window.beltoftApi.call( pay.billingRoute, { holder: o.holder } ).then(
+				function ( reply ) {
+					if ( reply && reply.ok && reply.data ) {
+						pay.billing = reply.data;
+					}
+					drawAddress();
+					if ( logic.billingComplete( pay ) ) {
+						billingBox.hidden = true;
+						openFrame();
+					} else {
+						askBilling( [] );
+					}
+				},
+				function () {
+					askBilling( [] );
+				}
+			);
+		}
+
+		function openFrame() {
+			ready = false;
+			reached = 0;
+			line.hidden = false;
+			line.textContent = t.loading || '';
+			frame.hidden = false;
+			frame.classList.remove( 'is-ready' );
+			if ( opened ) {
+				frame.setAttribute( 'src', String( pay.src ) );
+			} else {
+				opened = true;
+				window.addEventListener( 'message', heard );
+				frame.addEventListener( 'load', arm );
+				frame.setAttribute( 'src', String( pay.src ) );
+			}
+		}
+
 		function stop() {
 			window.removeEventListener( 'message', heard );
 			window.clearTimeout( timer );
@@ -149,6 +236,14 @@
 				return;
 			}
 
+			if ( 'billing' === what ) {
+				window.clearTimeout( timer );
+				ready = true;
+				askBilling( msg.notices );
+
+				return;
+			}
+
 			ready = ready || 'order-received' !== msg.endpoint;
 			line.hidden = true;
 			if ( msg.height ) {
@@ -162,17 +257,21 @@
 			el.hidden = true;
 		} );
 
+		drawAddress();
+		billingBox.hidden = true;
 		step.appendChild(
 			ui.section(
 				t.title,
-				h( 'div', {}, [ h( 'p', {}, [ ui.button( { label: t.back, small: true, onClick: back } ) ] ), line, frame ] )
+				h( 'div', {}, [ h( 'p', {}, [ ui.button( { label: t.back, small: true, onClick: back } ) ] ), shownLine, billingBox, line, frame ] )
 			)
 		);
 		o.wrap.appendChild( step );
 
-		window.addEventListener( 'message', heard );
-		frame.addEventListener( 'load', arm );
-		frame.setAttribute( 'src', String( pay.src ) );
+		if ( logic.billingComplete( pay ) ) {
+			openFrame();
+		} else {
+			askBilling( [] );
+		}
 		step.scrollIntoView && step.scrollIntoView( { block: 'start' } );
 
 		return true;
