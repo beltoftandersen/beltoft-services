@@ -146,7 +146,7 @@ final class Words {
 			'billing'        => __( 'Billing', 'beltoft-services' ),
 			'billing_subs'   => __( 'Subscriptions', 'beltoft-services' ),
 			'billing_orders' => __( 'Orders and invoices', 'beltoft-services' ),
-			'billing_methods' => __( 'Payment methods', 'woocommerce' ),
+			'billing_methods' => __( 'Payment methods', 'woocommerce' ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- WooCommerce's own tab name.
 		);
 	}
 }
