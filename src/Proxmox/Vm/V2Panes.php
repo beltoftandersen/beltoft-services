@@ -246,34 +246,9 @@ final class V2Panes {
 			return null;
 		}
 
-		$options = array();
-
-		// The family of each system (such as ubuntu-24.04): an app lists the families it runs on.
-		$families = '' === (string) $state['os_cluster'] ? array() : (array) ( \BeltoftServices\Proxmox\Pve\Clusters::get( (string) $state['os_cluster'] )['template_families'] ?? array() );
-
-		foreach ( (array) $state['os_options'] as $id => $label ) {
-			$options[] = array( 'id' => (int) $id, 'label' => (string) $label, 'family' => (string) ( $families[ (int) $id ] ?? '' ) );
-		}
-
-		// One tile per system with its versions inside, as the classic form groups them (Tiles::os_items()).
-		$groups = array();
-
-		foreach ( Tiles::os_items( (string) $state['os_cluster'], (array) $state['os_options'], (int) $state['os_current'] ) as $item ) {
-			$versions = json_decode( (string) ( $item['attrs']['data-versions'] ?? '' ), true );
-			$list     = array();
-
-			foreach ( is_array( $versions ) ? $versions : array() as $v ) {
-				$list[] = array( 'value' => (int) $v['value'], 'label' => (string) $v['short'] );
-			}
-
-			$label    = (string) ( $state['os_options'][ (int) $item['value'] ] ?? $item['name'] );
-			$groups[] = array(
-				'value'    => (int) $item['value'],
-				'name'     => $list ? (string) $item['name'] : $label,
-				'logo'     => Tiles::os_logo_file( (int) $item['value'], $label, (string) ( $families[ (int) $item['value'] ] ?? '' ) ),
-				'versions' => $list,
-			);
-		}
+		$system  = self::system_choices( (string) $state['os_cluster'], (array) $state['os_options'], (int) $state['os_current'] );
+		$options = $system['options'];
+		$groups  = $system['groups'];
 
 		/**
 		 * Extra fields of the Reinstall tab of the v2 dashboard (the app choice), as plain data.
@@ -296,6 +271,48 @@ final class V2Panes {
 			'extra'      => $extra,
 			'phrase'     => Text::phrase( 'REINSTALL' ),
 		);
+	}
+
+	/**
+	 * The systems of a cluster as plain data, from the builder of the classic tiles (Tiles::os_items()): every system with its family,
+	 * and one tile per family with the versions of that family inside. The Reinstall tab and the New server page draw these.
+	 *
+	 * @param string             $cluster Cluster id, '' for none.
+	 * @param array<int, string> $options VMID => label.
+	 * @param int                $current VMID chosen first.
+	 * @return array{options: array<int, array{id: int, label: string, family: string}>, groups: array<int, array<string, mixed>>}
+	 */
+	public static function system_choices( string $cluster, array $options, int $current ): array {
+		$list = array();
+
+		// The family of each system (such as ubuntu-24.04): an app lists the families it runs on.
+		$families = '' === $cluster ? array() : (array) ( \BeltoftServices\Proxmox\Pve\Clusters::get( $cluster )['template_families'] ?? array() );
+
+		foreach ( $options as $id => $label ) {
+			$list[] = array( 'id' => (int) $id, 'label' => (string) $label, 'family' => (string) ( $families[ (int) $id ] ?? '' ) );
+		}
+
+		// One tile per system with its versions inside, as the classic form groups them (Tiles::os_items()).
+		$groups = array();
+
+		foreach ( Tiles::os_items( $cluster, $options, $current ) as $item ) {
+			$versions = json_decode( (string) ( $item['attrs']['data-versions'] ?? '' ), true );
+			$short    = array();
+
+			foreach ( is_array( $versions ) ? $versions : array() as $v ) {
+				$short[] = array( 'value' => (int) $v['value'], 'label' => (string) $v['short'] );
+			}
+
+			$label    = (string) ( $options[ (int) $item['value'] ] ?? $item['name'] );
+			$groups[] = array(
+				'value'    => (int) $item['value'],
+				'name'     => $short ? (string) $item['name'] : $label,
+				'logo'     => Tiles::os_logo_file( (int) $item['value'], $label, (string) ( $families[ (int) $item['value'] ] ?? '' ) ),
+				'versions' => $short,
+			);
+		}
+
+		return array( 'options' => $list, 'groups' => $groups );
 	}
 
 	/**

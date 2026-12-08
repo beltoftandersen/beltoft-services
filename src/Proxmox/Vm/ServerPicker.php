@@ -75,14 +75,12 @@ final class ServerPicker {
 	}
 
 	/**
-	 * The address of the page with choices filled in, for a link given to a customer (an app that cannot finish the order itself).
-	 * Nothing is ordered by opening it: the customer sees the page with these choices and continues to checkout.
+	 * The names the choices have in an address (see prefill_url()), by choice.
 	 *
-	 * @param int                   $plan    Variation id of the plan.
-	 * @param array<string, string> $choices Keys backups ('1' or ''), os, app, version, name, ssh_key; empty ones are left out.
+	 * @return array<string, string>
 	 */
-	public static function prefill_url( int $plan, array $choices ): string {
-		$map  = array(
+	public static function prefill_fields(): array {
+		return array(
 			'backups' => self::BACKUP,
 			'os'      => OsField::POST_KEY,
 			'app'     => AppField::POST_APP,
@@ -90,6 +88,17 @@ final class ServerPicker {
 			'name'    => ServerName::POST_KEY,
 			'ssh_key' => SshKeyField::POST_KEY,
 		);
+	}
+
+	/**
+	 * The address of the page with choices filled in, for a link given to a customer (an app that cannot finish the order itself).
+	 * Nothing is ordered by opening it: the customer sees the page with these choices and continues to checkout.
+	 *
+	 * @param int                   $plan    Variation id of the plan.
+	 * @param array<string, string> $choices Keys backups ('1' or ''), os, app, version, name, ssh_key; empty ones are left out.
+	 */
+	public static function prefill_url( int $plan, array $choices ): string {
+		$map  = self::prefill_fields();
 		$args = array();
 
 		foreach ( $map as $key => $field ) {
@@ -170,11 +179,25 @@ final class ServerPicker {
 			return $fail( 'form', $refused );
 		}
 
+		$placed = self::place( $values, $user );
+
+		self::$state['errors'] = $placed['errors'];
+
+		return $placed;
+	}
+
+	/**
+	 * Checks the values and, when they hold, puts the server in the cart: what a post does after its nonce and rate limit, and what the
+	 * order route of the dashboard does. One implementation for both.
+	 *
+	 * @param array<string, string> $values Values (see values()).
+	 * @param int                   $user   Customer.
+	 * @return array{redirect: string, errors: array<string, string>}
+	 */
+	public static function place( array $values, int $user ): array {
 		$checked = self::check( $values, $user );
 
 		if ( array() !== $checked['errors'] ) {
-			self::$state['errors'] = $checked['errors'];
-
 			return array(
 				'redirect' => '',
 				'errors'   => $checked['errors'],
@@ -184,7 +207,10 @@ final class ServerPicker {
 		$added = self::add_to_cart( $checked );
 
 		if ( null !== $added ) {
-			return $fail( 'form', $added );
+			return array(
+				'redirect' => '',
+				'errors'   => array( 'form' => $added ),
+			);
 		}
 
 		return array(
@@ -199,7 +225,7 @@ final class ServerPicker {
 	 * @param array<string, mixed> $post Raw post.
 	 * @return array<string, string>
 	 */
-	private static function values( array $post ): array {
+	public static function values( array $post ): array {
 		$get = static function ( string $key ) use ( $post ): string {
 			return isset( $post[ $key ] ) && is_scalar( $post[ $key ] ) ? trim( (string) $post[ $key ] ) : '';
 		};
@@ -647,14 +673,9 @@ final class ServerPicker {
 		}
 
 		echo '<span class="beltoft-services-plan__specs">';
-		/* translators: %d: number of virtual CPU cores */
-		echo '<span>' . esc_html( sprintf( _n( '%d vCPU', '%d vCPU', (int) $plan['cores'], 'beltoft-services' ), (int) $plan['cores'] ) ) . '</span>';
-		echo '<span>' . esc_html( self::memory( (int) $plan['memory_mb'] ) ) . '</span>';
-		/* translators: %d: disk size in gigabytes */
-		echo '<span>' . esc_html( sprintf( __( '%d GB disk', 'beltoft-services' ), (int) $plan['disk_gb'] ) ) . '</span>';
-		if ( (float) ( $plan['net_mbit'] ?? 0 ) > 0 ) {
-			/* translators: %s: network speed of the plan, for example 500 Mbit/s or 1 Gbit/s. */
-			echo '<span>' . esc_html( sprintf( __( '%s port', 'beltoft-services' ), Panels::speed_label( (float) $plan['net_mbit'] ) ) ) . '</span>';
+
+		foreach ( self::specs( $plan ) as $spec ) {
+			echo '<span>' . esc_html( $spec ) . '</span>';
 		}
 
 		echo '</span>';
@@ -664,6 +685,26 @@ final class ServerPicker {
 		}
 
 		echo '</span></label>';
+	}
+
+	/**
+	 * The numbers of a plan as the lines of its card: "2 vCPU", "4 GB RAM", "50 GB disk" and, when the plan has one, the network port.
+	 *
+	 * @param array<string, mixed> $plan Plan (Offers).
+	 * @return array<int, string>
+	 */
+	public static function specs( array $plan ): array {
+		/* translators: %d: number of virtual CPU cores */
+		$specs = array( sprintf( _n( '%d vCPU', '%d vCPU', (int) $plan['cores'], 'beltoft-services' ), (int) $plan['cores'] ), self::memory( (int) $plan['memory_mb'] ) );
+		/* translators: %d: disk size in gigabytes */
+		$specs[] = sprintf( __( '%d GB disk', 'beltoft-services' ), (int) $plan['disk_gb'] );
+
+		if ( (float) ( $plan['net_mbit'] ?? 0 ) > 0 ) {
+			/* translators: %s: network speed of the plan, for example 500 Mbit/s or 1 Gbit/s. */
+			$specs[] = sprintf( __( '%s port', 'beltoft-services' ), Panels::speed_label( (float) $plan['net_mbit'] ) );
+		}
+
+		return $specs;
 	}
 
 	/**
@@ -709,15 +750,77 @@ final class ServerPicker {
 	public static function payg_spans( float $cap, float $hourly, ?\WC_Product $tax, string $context ): string {
 		$html = TaxNote::html(
 			static function ( string $display = '' ) use ( $cap, $hourly, $tax ): string {
-				// Pay as you go is taxed on the invoice whatever the product's status: the words follow the display.
-				$words = null !== $tax && 'incl' === TaxNote::display() ? __( 'max per month, incl. VAT', 'beltoft-services' ) : __( 'max per month, excl. VAT', 'beltoft-services' );
+				$lines = self::payg_lines( $cap, $hourly, $tax );
 
-				return '<span class="beltoft-services-plan__price"><b>' . esc_html( Rates::cap_money( $cap, $tax ) ) . '</b> <span>' . esc_html( $words ) . '</span></span><span class="beltoft-services-plan__hourly">' . esc_html( Rates::per_hour( $hourly, $tax ) ) . '</span>';
+				return '<span class="beltoft-services-plan__price"><b>' . esc_html( $lines['cap'] ) . '</b> <span>' . esc_html( $lines['words'] ) . '</span></span><span class="beltoft-services-plan__hourly">' . esc_html( $lines['hourly'] ) . '</span>';
 			},
 			$context
 		);
 
 		return wp_kses_post( $html );
+	}
+
+	/**
+	 * The texts of a pay as you go plan card as plain text: the monthly maximum, the words that follow it and the hourly rate.
+	 *
+	 * @param float            $cap    Monthly cap excluding tax.
+	 * @param float            $hourly Hourly rate excluding tax.
+	 * @param \WC_Product|null $tax    Product for the tax display.
+	 * @return array{cap: string, words: string, hourly: string}
+	 */
+	public static function payg_lines( float $cap, float $hourly, ?\WC_Product $tax ): array {
+		return array(
+			'cap'    => Rates::cap_money( $cap, $tax ),
+			// Pay as you go is taxed on the invoice whatever the product's status: the words follow the display.
+			'words'  => null !== $tax && 'incl' === TaxNote::display() ? __( 'max per month, incl. VAT', 'beltoft-services' ) : __( 'max per month, excl. VAT', 'beltoft-services' ),
+			'hourly' => Rates::per_hour( $hourly, $tax ),
+		);
+	}
+
+	/**
+	 * What a plan card says, as plain text, for a page that draws the card itself (the dashboard): the same builders as card() and the
+	 * summary line use, for the plan without and with backups.
+	 *
+	 * price and hourly are the lines of the card (hourly only for pay as you go); the *_backups ones are the card's lines while the
+	 * backups box is ticked (the same as the plain ones except for pay as you go).
+	 *
+	 * @param array<string, mixed> $plan Plan (Offers).
+	 * @return array{price: string, hourly: string, price_backups: string, hourly_backups: string, summary: string, summary_backups: string, backups_label: string}
+	 */
+	public static function card_texts( array $plan ): array {
+		$tax = self::tax_of( $plan );
+		$has = ! empty( $plan['backups'] );
+
+		if ( $plan['usage'] ) {
+			$base  = self::usage_rates( $plan, false );
+			$with  = self::usage_rates( $plan, true );
+			$lines = self::payg_lines( $base['cap'], $base['hourly'], $tax );
+			$extra = self::payg_lines( $with['cap'], $with['hourly'], $tax );
+			$price = $lines['cap'] . ' ' . $lines['words'];
+			$more  = $has ? $extra['cap'] . ' ' . $extra['words'] : $price;
+
+			return array(
+				'price'           => $price,
+				'hourly'          => $lines['hourly'],
+				'price_backups'   => $more,
+				'hourly_backups'  => $has ? $extra['hourly'] : $lines['hourly'],
+				'summary'         => self::summary( $plan, false ),
+				'summary_backups' => $has ? self::summary( $plan, true ) : '',
+				'backups_label'   => $has ? self::backups_label( $plan ) : '',
+			);
+		}
+
+		$price = self::price_text( (float) $plan['price'], (string) $plan['period'], $tax );
+
+		return array(
+			'price'           => $price,
+			'hourly'          => '',
+			'price_backups'   => $price,
+			'hourly_backups'  => '',
+			'summary'         => self::summary( $plan, false ),
+			'summary_backups' => $has ? self::summary( $plan, true ) : '',
+			'backups_label'   => $has ? self::backups_label( $plan ) : '',
+		);
 	}
 
 	/**

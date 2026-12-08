@@ -67,7 +67,7 @@ final class V2Views implements View {
 	 * @return array<int, string>
 	 */
 	public static function scripts( $files ): array {
-		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/server-logic.js', 'assets/v2/servers.js', 'assets/v2/server-tabs.js' ) );
+		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/server-logic.js', 'assets/v2/servers.js', 'assets/v2/server-tabs.js', 'assets/v2/order-logic.js', 'assets/v2/server-new.js' ) );
 	}
 
 	/**
@@ -95,6 +95,7 @@ final class V2Views implements View {
 			'state'   => __( 'State', 'beltoft-services' ),
 			'usage'   => __( 'Usage', 'beltoft-services' ),
 			'renews'  => __( 'Renews', 'beltoft-services' ),
+			'new_server' => __( 'New server', 'beltoft-services' ),
 		);
 	}
 
@@ -121,6 +122,11 @@ final class V2Views implements View {
 			return array( 'name' => 'servers', 'arg' => '' );
 		}
 
+		// servers/new is the page that orders a server (the classic New server page); a server's own slug is never "new".
+		if ( 'new' === $segments[1] && 2 === count( $segments ) ) {
+			return array( 'name' => 'server_new', 'arg' => '' );
+		}
+
 		// servers/<slug>/<tab> is the same server view: all tabs are in one answer, so a tab switch is made in the browser.
 		return array( 'name' => 'server', 'arg' => (string) $segments[1] );
 	}
@@ -136,7 +142,8 @@ final class V2Views implements View {
 			return false;
 		}
 
-		return 'servers' === $name || null !== $this->owned_server( $user_id, $arg );
+		// The New server page holds only what the shop offers and the customer's own kept licences and domains.
+		return 'servers' === $name || 'server_new' === $name || null !== $this->owned_server( $user_id, $arg );
 	}
 
 	/** @inheritDoc */
@@ -172,6 +179,10 @@ final class V2Views implements View {
 			return $this->build_list( $user_id );
 		}
 
+		if ( 'server_new' === $name ) {
+			return V2NewServer::data( $user_id );
+		}
+
 		$resource = $this->owned_server( $user_id, $arg );
 
 		return $resource ? $this->build_server( $resource ) : null;
@@ -196,9 +207,12 @@ final class V2Views implements View {
 			}
 		}
 
+		// The button that opens the New server page carries the dashboard's own route; the classic page keeps its own address.
+		$new = ServerLinks::url_new();
+
 		return array(
 			'rows'    => self::static_rows( Servers::rows( array_values( $views ) ) ),
-			'buttons' => Servers::buttons(),
+			'buttons' => array_map( static fn( array $b ): array => $b + array( 'route' => $new === (string) $b['url'] ? 'servers/new' : '' ), Servers::buttons() ),
 		);
 	}
 
@@ -400,6 +414,10 @@ final class V2Views implements View {
 
 	/** @inheritDoc */
 	public function live( int $user_id, string $name, string $arg, array $static ): array {
+		if ( 'server_new' === $name ) {
+			return array();
+		}
+
 		if ( 'servers' === $name ) {
 			$rows = array();
 

@@ -789,12 +789,14 @@
 	/* A group of radio choices (the system to install, the network to attach): o: { legend, list, options: [{ value, label, note, why, logo,
 	 * versions, disabled }], value }. note is a line or lines; why is the reason a choice is off; logo is { url, mono }; versions
 	 * ([{ value, label }]) puts a select in the tile and the tile's value is the version chosen; list draws a plain list for longer words.
-	 * Returns { node, value(), set( value ) }. A real radio group: arrow keys, one tab stop, a legend for the group. */
+	 * Returns { node, value(), set( value ), error( text ) }: error puts the refusal of the group under it (an empty text takes it away). A real
+	 * radio group: arrow keys, one tab stop, a legend for the group. */
 	function choices( o ) {
 		var set = h( 'fieldset', { class: 'v2-choices' + ( o.list ? ' is-list' : '' ) }, [
 			h( 'legend', { class: 'v2-label' }, [ o.legend ] )
 		] );
 		var name = uid( 'v2-ch' );
+		var gid = uid( 'v2-g' );
 		var rows = [];
 		o.options.forEach( function ( opt ) {
 			var id = uid( 'v2-opt' );
@@ -872,6 +874,9 @@
 					}
 					row.input.checked = String( row.input.value ) === String( value ) && ! row.input.disabled;
 				} );
+			},
+			error: function ( text ) {
+				return fieldError( set, set, gid, text );
 			}
 		};
 	}

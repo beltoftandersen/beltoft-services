@@ -1,5 +1,5 @@
 /**
- * Node check of the v2 dashboard's decisions (no browser): assets/fw-match.js, assets/v2/server-logic.js and assets/v2/app-logic.js.
+ * Node check of the v2 dashboard's decisions (no browser): assets/fw-match.js, assets/v2/server-logic.js, assets/v2/app-logic.js and the other *-logic.js files.
  * Run by tests/Account/V2/LogicScriptTest.php:
  *   node v2-logic-check.js <plugin dir>
  * Prints "V2 LOGIC OK" when every check passed, else lines that start with FAIL.
@@ -19,6 +19,7 @@ const ded = require( plugin + 'assets/v2/ded-logic.js' );
 const ssl = require( plugin + 'assets/v2/ssl-logic.js' );
 const lic = require( plugin + 'assets/v2/licences-logic.js' );
 const apps = require( plugin + 'assets/v2/apps-logic.js' );
+const order = require( plugin + 'assets/v2/order-logic.js' );
 const lines = [];
 
 function same( got, want, message ) {
@@ -475,6 +476,57 @@ same( ovl.mergeDays( [ { day: 'a', label: 'Today', lines: [ 1 ] } ], [ { day: 'a
 	[ { day: 'a', label: 'Today', lines: [ 1, 2 ] }, { day: 'b', label: 'Yesterday', lines: [ 3 ] } ], 'the next page continues the last day shown' );
 same( [ ovl.pageUrl( 'https://x/activity', 8, 0, 0 ), ovl.pageUrl( 'https://x/activity', 20, 5, 99 ) ], [ 'https://x/activity?limit=8&service=0', 'https://x/activity?limit=20&service=5&before=99' ], 'the address of a page of the log' );
 same( ovl.menuCounts( { servers: 2, domains: 0, email: 1 } ), { servers: 2, email: 1 }, 'a menu entry with no services has no number' );
+
+// -- the New server page ---------------------------------------------------------------------------------------
+const newPlans = [
+	{ id: 10, product: 1, name: 'Small', note: '', stock: true, cores: 1, memory_mb: 2048, disk_gb: 20, payg: false, backups: true, specs: [ '1 vCPU', '2 GB RAM' ],
+		texts: { price: 'P10', hourly: '', price_backups: 'P10', hourly_backups: '', summary: 'S10', summary_backups: 'S10b', backups_label: 'B10' } },
+	{ id: 11, product: 1, name: 'Big', note: 'Fast', stock: false, cores: 4, memory_mb: 8192, disk_gb: 80, payg: true, backups: true, specs: [ '4 vCPU' ],
+		texts: { price: 'C11', hourly: 'H11', price_backups: 'C11b', hourly_backups: 'H11b', summary: 'S11', summary_backups: 'S11b', backups_label: 'B11' } },
+	{ id: 12, product: 1, name: 'Bigger', note: '', stock: true, cores: 8, memory_mb: 16384, disk_gb: 160, payg: false, backups: false, specs: [],
+		texts: { price: 'P12', hourly: '', price_backups: 'P12', hourly_backups: '', summary: 'S12', summary_backups: '', backups_label: '' } }
+];
+const nd = { plans: newPlans, first: 10, query: { plan: 'plan', backups: 'bk', os: 'os', app: 'app', version: 'ver', name: 'nm', ssh_key: 'key' } };
+same( order.startPlan( nd, '12' ), 12, 'the plan the address names is the start' );
+same( order.startPlan( nd, '11' ), 10, 'a plan out of stock is not a start' );
+same( order.startPlan( nd, '99' ), 10, 'an unknown plan is not a start' );
+same( order.startPlan( nd, '' ), 10, 'no plan asked: the first that can be bought' );
+same( order.startPlan( { plans: [], first: 0 }, '10' ), 0, 'nothing to buy' );
+same( order.prefill( nd, '?plan=12&bk=1&os=9001&app=wordpress&ver=6&nm=web-01&key=ssh-ed25519+AAA' ),
+	{ plan: 12, backups: true, os: '9001', app: 'wordpress', version: '6', name: 'web-01', ssh_key: 'ssh-ed25519 AAA' }, 'what an address pre-fills' );
+same( order.prefill( nd, '' ), { plan: 10, backups: false, os: '', app: '', version: '', name: '', ssh_key: '' }, 'an address with nothing' );
+same( order.prefill( nd, '?bk=&nm=%E0%A4%A' ).backups, false, 'an empty backups value is off and a broken escape is left out' );
+same( order.fits( { cores: 2, memory_mb: 4096, disk_gb: 40 }, newPlans[ 0 ] ), false, 'a plan below the minimum' );
+same( order.fits( { cores: 1, memory_mb: 2048, disk_gb: 20 }, newPlans[ 0 ] ), true, 'a plan at the minimum' );
+same( order.fits( {}, newPlans[ 0 ] ), true, 'no minimum' );
+const apps1 = { items: [
+	{ none: true, app: '', value: '', min: {}, why: '' },
+	{ none: false, app: 'odoo', value: 'v1', min: { cores: 2 }, why: 'needs Medium', versions: [ { value: 'v1' }, { value: 'v2' } ] },
+	{ none: false, app: 'docker', value: 'd1', min: {}, why: '', versions: [ { value: 'd1' } ] }
+] };
+same( order.appView( apps1, newPlans[ 0 ], 'odoo' ).items.map( ( i ) => [ i.disabled, i.checked, i.why ] ), [ [ false, true, '' ], [ true, false, 'needs Medium' ], [ false, false, '' ] ], 'an app the plan is too small for is off and "No app" is chosen' );
+same( order.appView( apps1, newPlans[ 2 ], 'odoo', 'v2' ).items.map( ( i ) => [ i.disabled, i.checked, i.value ] ), [ [ false, false, '' ], [ false, true, 'v2' ], [ false, false, 'd1' ] ], 'a plan that fits keeps the app and takes the version asked for' );
+same( order.appView( apps1, newPlans[ 2 ], 'odoo', 'nope' ).items[ 1 ].value, 'v1', 'a version the app does not list is not taken' );
+same( [ order.signature( apps1, newPlans[ 0 ] ), order.signature( apps1, newPlans[ 2 ] ), order.signature( null, newPlans[ 2 ] ) ], [ '010', '000', '' ], 'which tiles are off, as one string' );
+const sys = { default: 9000, options: [ { id: 9000, family: 'debian-12' }, { id: 9001, family: 'ubuntu-24.04' } ] };
+same( [ order.osFor( sys, '9001' ), order.osFor( sys, '9999' ), order.osFor( sys, '' ), order.osFor( null, '9001' ) ], [ 9001, 9000, 9000, 0 ], 'the system a plan offers for a wanted one' );
+same( [ order.texts( newPlans[ 1 ], false ), order.texts( newPlans[ 1 ], true ), order.texts( newPlans[ 2 ], true ) ],
+	[ { price: 'C11', hourly: 'H11', summary: 'S11' }, { price: 'C11b', hourly: 'H11b', summary: 'S11b' }, { price: 'P12', hourly: '', summary: 'S12' } ], 'the texts follow the plan and the backups box; a plan without backups ignores it' );
+same( order.cardLines( newPlans[ 1 ], false ), [ 'Fast', '4 vCPU', 'C11', 'H11' ], 'the lines of a plan card' );
+same( order.appBody( '', null ), { app: '', version: '', tier: '', domain: '', zone: '', sub: '', own: '' }, 'no app, nothing else is sent' );
+same( order.appBody( 'odoo', { app_version: 'v2', app_tier: 'pro', app_domain_mode: 'change', app_zone: 'example.com', app_sub: 'shop' } ),
+	{ app: 'odoo', version: 'v2', tier: 'pro', domain: '1', zone: 'example.com', sub: 'shop', own: '' }, 'a domain on our name servers' );
+same( order.appBody( 'odoo', { app_version: 'v2', app_domain_mode: 'own', app_own: 'shop.example.org', app_zone: 'x' } ),
+	{ app: 'odoo', version: 'v2', tier: '', domain: 'own', zone: '', sub: '', own: 'shop.example.org' }, 'the own domain' );
+same( order.appBody( 'odoo', { app_version: 'none', app_domain_mode: 'none', app_zone: 'x' } ).version, '', 'no version is sent as none' );
+same( order.orderBody( { plan: 12, backups: false, os: 9001, name: 'web', ssh_key: '' }, order.appBody( '', null ) ),
+	{ plan: '12', backups: false, os: '9001', name: 'web', ssh_key: '', app: '', version: '', tier: '', domain: '', zone: '', sub: '', own: '' }, 'what the order route is sent' );
+same( [ order.firstError( { ssh_key: 'x', name: 'y' } ), order.firstError( { form: 'z', os: 'a' } ), order.firstError( {} ) ], [ 'name', 'os', '' ], 'the first refusal in page order' );
+const refuse = { expired: 'EXP', tooMany: 'MANY', refused: 'REF', failed: 'FAIL' };
+same( order.refusals( { status: 422, data: { errors: { name: 'Bad name', plan: 'Choose a plan.' } } }, refuse ), { name: 'Bad name', plan: 'Choose a plan.' }, 'a 422 gives the fields' );
+same( order.refusals( { status: 429, data: { errors: { form: 'Wait' } } }, refuse ), { form: 'Wait' }, 'a 429 gives its own words' );
+same( order.refusals( { status: 422, data: { errors: { mystery: 'Odd' } } }, refuse ), { form: 'Odd' }, 'a field the page does not know goes to the form' );
+same( [ order.refusals( { status: 401, data: {} }, refuse ).form, order.refusals( { status: 403, data: {}, expired: true }, refuse ).form, order.refusals( { status: 403, data: {} }, refuse ).form, order.refusals( { status: 429, data: {} }, refuse ).form, order.refusals( { status: 500, data: {} }, refuse ).form ], [ 'EXP', 'EXP', 'REF', 'MANY', 'FAIL' ], 'a refusal without fields says why' );
 
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );

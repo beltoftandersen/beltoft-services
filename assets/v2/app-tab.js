@@ -68,6 +68,11 @@
 			return a.items[ parseInt( radios.value() || '0', 10 ) ] || picked;
 		}
 
+		// Is the server of this choice billed pay as you go? Only the New server page says (env.usage); a reinstall has the same server.
+		function usageOn() {
+			return !! ( env && env.usage && env.usage() );
+		}
+
 		function draw() {
 			var it = item();
 			var grp = it.app && a.tiers[ it.app ];
@@ -95,12 +100,15 @@
 				tierSel = ui.choices( {
 					legend: grp.title,
 					options: grp.options.map( function ( o ) {
-						return { value: o.value, label: o.label, note: o.price };
+						// The New server page prices a licence for the chosen plan: pay as you go says it is charged in advance.
+						return { value: o.value, label: o.label, note: usageOn() && o.price_usage ? o.price_usage : o.price };
 					} ),
 					value: grp.options[ 0 ].value
 				} );
 				dyn.appendChild( tierSel.node );
-				dyn.appendChild( lines( a.paid_note ) );
+				if ( ! env || ! env.usage || env.usage() ) {
+					dyn.appendChild( lines( a.paid_note ) );
+				}
 			}
 			if ( dom ) {
 				if ( dom.current ) {
@@ -195,6 +203,11 @@
 				return it.none ? [] : it.families || [];
 			},
 			redraw: draw,
+			// The app chosen ('' for none): the New server page sends it with the choices.
+			id: function () {
+				var it = item();
+				return it.none ? '' : it.app || '';
+			},
 			onChange: function ( fn ) {
 				listeners.push( fn );
 			},

@@ -214,6 +214,7 @@ final class Plugin {
 		Account\V2\BootExtras::register();
 		Account\V2\Who::register();
 		Proxmox\Vm\V2Views::register();
+		Proxmox\Vm\V2OrderRoute::register();
 		Proxmox\Vm\V2Panes::register();
 		Proxmox\Db\V2Views::register();
 		Domains\V2Views::register();

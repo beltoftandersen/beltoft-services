@@ -33,6 +33,16 @@ final class PickerCart {
 			return __( 'Your session has expired. Reload the page and try again.', 'beltoft-services' );
 		}
 
+		return self::limited( $user );
+	}
+
+	/**
+	 * The rate limit of a picker post (the REST route of the dashboard has no nonce field: the REST nonce is checked by WordPress).
+	 *
+	 * @param int $user Customer.
+	 * @return string|null The refusal text, or null when the customer may go on.
+	 */
+	public static function limited( int $user ): ?string {
 		/**
 		 * Most posts of the picker a customer can make in an hour (0 turns the limit off).
 		 *

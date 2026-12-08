@@ -233,7 +233,7 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-disclosure summary:hover, .v2-disclosure summary:focus-visible { color: var(--v2-text); }
 .v2-disclosure pre { margin: var(--v2-space-2) 0 0; padding: var(--v2-space-3); overflow-x: auto; white-space: pre-wrap; border-radius: var(--v2-radius); background: var(--v2-field-bg); font: var(--v2-text-size-small) var(--v2-font-code); }
 .v2-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: var(--v2-space-2); margin: 0 0 var(--v2-space-4); padding: 0; border: 0; }
-.v2-choices > legend { grid-column: 1 / -1; padding: 0; }
+.v2-choices > legend, .v2-choices > .v2-field__error { grid-column: 1 / -1; padding: 0; }
 .v2-choice { position: relative; }
 .v2-choice input { position: absolute; opacity: 0; }
 .v2-choice label { display: flex; flex-direction: column; padding: var(--v2-space-3) var(--v2-space-4); border: 1px solid var(--v2-divider); border-radius: var(--v2-radius); cursor: pointer; transition: border-color var(--v2-fast) var(--v2-ease), background var(--v2-fast) var(--v2-ease); }

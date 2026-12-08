@@ -56,7 +56,7 @@ final class SshKeyField {
 	 */
 	public const EXTENSION = 'beltoft-services';
 
-	private const MAX_BYTES = 8192;
+	public const MAX_BYTES = 8192;
 	private const MIN_RSA   = 3072;
 
 	private const ECDSA = array(

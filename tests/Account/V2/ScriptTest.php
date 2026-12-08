@@ -7,7 +7,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		return (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/app.js' );
 	}
 
-	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab', 'databases', 'db-tabs', 'domains', 'dom-tabs', 'email', 'mail-tabs', 'account', 'account-tabs', 'billing', 'bill-tabs', 'storage', 'storage-tabs', 'dedicated', 'ded-tabs', 'ssl', 'licences', 'apps', 'dom-claim' );
+	private const FILES = array( 'app', 'ui', 'overview', 'servers', 'server-tabs', 'network-tabs', 'console-tab', 'app-tab', 'databases', 'db-tabs', 'domains', 'dom-tabs', 'email', 'mail-tabs', 'account', 'account-tabs', 'billing', 'bill-tabs', 'storage', 'storage-tabs', 'dedicated', 'ded-tabs', 'ssl', 'licences', 'apps', 'dom-claim', 'server-new' );
 
 	public function test_no_text_of_the_server_is_put_in_as_html(): void {
 		foreach ( self::FILES as $file ) {
@@ -78,6 +78,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		'ssl'          => array( \BeltoftServices\Ssl\V2Words::class, 'words' ),
 		'licences'     => array( \BeltoftServices\Licences\V2Words::class, 'words' ),
 		'apps'         => array( \BeltoftServices\Http\V2Words::class, 'words' ),
+		'server-new'   => array( \BeltoftServices\Proxmox\Vm\V2NewWords::class, 'words' ),
 	);
 
 	public function test_every_word_a_script_uses_is_sent_by_the_server_and_a_feature_owns_its_words(): void {
@@ -274,6 +275,9 @@ class ScriptTest extends \WP_UnitTestCase {
 			array( 'v2/servers.js', 'v2/apps.js' ),
 			array( 'v2/server-tabs.js', 'v2/apps.js' ),
 			array( 'v2/apps-logic.js', 'v2/apps.js' ),
+			array( 'v2/servers.js', 'v2/server-new.js' ),
+			array( 'v2/server-tabs.js', 'v2/server-new.js' ),
+			array( 'v2/order-logic.js', 'v2/server-new.js' ),
 		) as $pair ) {
 			$this->assertContains( 'assets/' . $pair[0], $files );
 			$this->assertContains( 'assets/' . $pair[1], $files );
@@ -319,11 +323,13 @@ class ScriptTest extends \WP_UnitTestCase {
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/licences-logic.js' ), $lx );
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/apps-logic.js' ), $ax );
 		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/overview-logic.js' ), $ol );
+		preg_match( '/var api = \{(.*?)\};/s', $read( 'v2/order-logic.js' ), $ordl );
 		$logic = array(
 			'v2/ssl.js'         => $members( (string) $sx[1] ),
 			'v2/licences.js'    => $members( (string) $lx[1] ),
 			'v2/apps.js'        => $members( (string) $ax[1] ),
 			'v2/overview.js'    => $members( (string) $ol[1] ),
+			'v2/server-new.js'  => $members( (string) $ordl[1] ),
 			'v2/domains.js'     => $members( (string) $ml[1] ),
 			'v2/dom-tabs.js'    => $members( (string) $ml[1] ),
 			'v2/dom-claim.js'   => $members( (string) $ml[1] ),
@@ -349,7 +355,7 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertContains( 'lines', $shared );
 		$this->assertContains( 'outcome', $logic['v2/servers.js'] );
 
-		foreach ( array( 'v2/overview.js', 'v2/servers.js', 'v2/server-tabs.js', 'v2/network-tabs.js', 'v2/console-tab.js', 'v2/app-tab.js', 'v2/databases.js', 'v2/db-tabs.js', 'v2/domains.js', 'v2/dom-tabs.js', 'v2/email.js', 'v2/mail-tabs.js', 'v2/account.js', 'v2/account-tabs.js', 'v2/billing.js', 'v2/bill-tabs.js', 'v2/storage.js', 'v2/storage-tabs.js', 'v2/dedicated.js', 'v2/ded-tabs.js', 'v2/ssl.js', 'v2/licences.js', 'v2/apps.js', 'v2/dom-claim.js' ) as $file ) {
+		foreach ( array( 'v2/overview.js', 'v2/servers.js', 'v2/server-tabs.js', 'v2/network-tabs.js', 'v2/console-tab.js', 'v2/app-tab.js', 'v2/databases.js', 'v2/db-tabs.js', 'v2/domains.js', 'v2/dom-tabs.js', 'v2/email.js', 'v2/mail-tabs.js', 'v2/account.js', 'v2/account-tabs.js', 'v2/billing.js', 'v2/bill-tabs.js', 'v2/storage.js', 'v2/storage-tabs.js', 'v2/dedicated.js', 'v2/ded-tabs.js', 'v2/ssl.js', 'v2/licences.js', 'v2/apps.js', 'v2/dom-claim.js', 'v2/server-new.js' ) as $file ) {
 			// Comments name files ("the components of ui.js"): only the code is read.
 			$js = (string) preg_replace( '#/\*.*?\*/|//[^\n]*#s', '', $read( $file ) );
 			preg_match_all( '/\bui\.([A-Za-z0-9_]+)/', $js, $u );

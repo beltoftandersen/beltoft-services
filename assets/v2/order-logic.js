@@ -1,0 +1,243 @@
+/* The decisions of the New server page of the v2 dashboard that need no page: which plan the page starts on, what an address pre-fills,
+ * which apps a plan is too small for, which text a plan card and the summary show, and what the order sends. server-new.js draws; this file
+ * decides. No DOM, no network, no money arithmetic (every price is text the server sent): the node check tests/js/v2-logic-check.js runs it
+ * as it is.
+ */
+( function ( root ) {
+	'use strict';
+
+	/* The plan the page starts on: the one the address names when it is one that can be bought, else the first that can be; 0 for none. */
+	function startPlan( data, asked ) {
+		var found = null;
+		var id = parseInt( asked, 10 ) || 0;
+
+		( data.plans || [] ).forEach( function ( plan ) {
+			if ( plan.id === id && plan.stock ) {
+				found = plan;
+			}
+		} );
+
+		return found ? found.id : data.first || 0;
+	}
+
+	/* What the address pre-fills: the choices it names (data.query: choice => the name in the address). Only text is taken; the server decides
+	 * what is valid when the order is sent. search: the query string ("?plan=12&..."). */
+	function prefill( data, search ) {
+		var params = {};
+		var out = { plan: 0, backups: false, os: '', app: '', version: '', name: '', ssh_key: '' };
+		var query = data.query || {};
+
+		String( search || '' )
+			.replace( /^\?/, '' )
+			.split( '&' )
+			.forEach( function ( pair ) {
+				var at = pair.indexOf( '=' );
+				var key;
+				var value;
+
+				if ( at < 1 ) {
+					return;
+				}
+
+				try {
+					key = decodeURIComponent( pair.slice( 0, at ).replace( /\+/g, ' ' ) );
+					value = decodeURIComponent( pair.slice( at + 1 ).replace( /\+/g, ' ' ) );
+				} catch ( e ) {
+					return;
+				}
+
+				params[ key ] = value;
+			} );
+
+		Object.keys( out ).forEach( function ( choice ) {
+			var value = params[ query[ choice ] ];
+
+			if ( undefined === value ) {
+				return;
+			}
+
+			out[ choice ] = 'backups' === choice ? '' !== value.trim() : 'plan' === choice ? parseInt( value, 10 ) || 0 : value.trim();
+		} );
+
+		out.plan = startPlan( data, out.plan );
+
+		return out;
+	}
+
+	/* Does a plan have what an app needs (the picker's rule: cores, memory and disk, each at least the app's minimum)? */
+	function fits( min, plan ) {
+		return plan.cores >= ( min.cores || 0 ) && plan.memory_mb >= ( min.memory_mb || 0 ) && plan.disk_gb >= ( min.disk_gb || 0 );
+	}
+
+	/* The app tiles for a plan: one the plan is too small for is off and says why; the app the customer had chosen stays chosen when it fits,
+	 * else "No app" is. chosen: the app id (or ''); version: the version an address asked for (it is taken when the app lists it).
+	 * Returns a copy of the choice with items marked. */
+	function appView( apps, plan, chosen, version ) {
+		var items = apps.items.map( function ( item ) {
+			var off = ! item.none && ! fits( item.min || {}, plan );
+			var asked =
+				item.app === chosen &&
+				version &&
+				( item.versions || [] ).some( function ( v ) {
+					return v.value === version;
+				} );
+
+			return Object.assign( {}, item, { disabled: off, why: off ? item.why : '', checked: false }, asked ? { value: version } : {} );
+		} );
+		var on = items.filter( function ( item ) {
+			return ! item.none && ! item.disabled && item.app === chosen && '' !== chosen;
+		} )[ 0 ];
+
+		(
+			on ||
+			items.filter( function ( item ) {
+				return item.none;
+			} )[ 0 ]
+		).checked = true;
+
+		return Object.assign( {}, apps, { items: items } );
+	}
+
+	/* Which tiles are off for a plan, as one string: the app choice is drawn anew only when this changes. */
+	function signature( apps, plan ) {
+		return ( apps ? apps.items : [] )
+			.map( function ( item ) {
+				return ! item.none && ! fits( item.min || {}, plan ) ? '1' : '0';
+			} )
+			.join( '' );
+	}
+
+	/* The system a set offers for a wanted one: the wanted when the set lists it, else the set's default (0 for none). */
+	function osFor( system, wanted ) {
+		var listed = ( system && system.options ? system.options : [] ).some( function ( option ) {
+			return String( option.id ) === String( wanted );
+		} );
+
+		return system ? ( listed ? parseInt( wanted, 10 ) : system.default ) : 0;
+	}
+
+	/* The texts a plan card and the summary show: the plan's own, for the plan without or with backups (pay as you go changes its lines). */
+	function texts( plan, backups ) {
+		var on = !! backups && plan.backups;
+		var t = plan.texts;
+
+		return {
+			price: on ? t.price_backups : t.price,
+			hourly: on ? t.hourly_backups : t.hourly,
+			summary: on ? t.summary_backups : t.summary
+		};
+	}
+
+	/* The lines under a plan's name on its card: the site's note, the numbers, the price and, for pay as you go, the hourly rate. */
+	function cardLines( plan, backups ) {
+		var show = texts( plan, backups );
+
+		return [ plan.note, plan.specs.join( ', ' ), show.price, show.hourly ].filter( Boolean );
+	}
+
+	/* The app part of the order from the app choice's own answer (id: the app, args: what the choice returns). The domain mode is the classic
+	 * form's value: '' none, '1' a domain on our name servers, 'own' the customer's own. */
+	function appBody( id, args ) {
+		var mode = args && args.app_domain_mode ? args.app_domain_mode : 'none';
+		var out = { app: '', version: '', tier: '', domain: '', zone: '', sub: '', own: '' };
+
+		if ( ! id ) {
+			return out;
+		}
+
+		out.app = id;
+		out.version = args.app_version && 'none' !== args.app_version ? args.app_version : '';
+		out.tier = args.app_tier || '';
+
+		if ( 'change' === mode ) {
+			out.domain = '1';
+			out.zone = args.app_zone || '';
+			out.sub = args.app_sub || '';
+		} else if ( 'own' === mode ) {
+			out.domain = 'own';
+			out.own = args.app_own || '';
+		}
+
+		return out;
+	}
+
+	/* What the order route is sent. s: { plan, backups, os, name, ssh_key }, app: appBody(). */
+	function orderBody( s, app ) {
+		return Object.assign(
+			{
+				plan: String( s.plan || '' ),
+				backups: !! s.backups,
+				os: s.os ? String( s.os ) : '',
+				name: s.name || '',
+				ssh_key: s.ssh_key || ''
+			},
+			app
+		);
+	}
+
+	/* The fields of a refusal in the order they stand on the page; the first has the focus. */
+	var ORDER = [ 'plan', 'backups', 'os', 'app', 'name', 'ssh_key', 'form' ];
+
+	function firstError( errors ) {
+		var found = '';
+
+		ORDER.forEach( function ( field ) {
+			if ( ! found && errors && errors[ field ] ) {
+				found = field;
+			}
+		} );
+
+		return found;
+	}
+
+	/* The refusals of a reply by field: the order route's own for a 422 (and a 429, which says so in "form"), else one for the form whose words
+	 * the status decides. words: { expired, tooMany, refused, failed }. */
+	function refusals( reply, words ) {
+		var errors = reply.data && reply.data.errors && 'object' === typeof reply.data.errors ? reply.data.errors : null;
+		var out = {};
+
+		if ( errors && ( 422 === reply.status || 429 === reply.status ) ) {
+			Object.keys( errors ).forEach( function ( field ) {
+				if ( 'string' === typeof errors[ field ] && errors[ field ] ) {
+					out[ ORDER.indexOf( field ) >= 0 ? field : 'form' ] = errors[ field ];
+				}
+			} );
+
+			if ( Object.keys( out ).length ) {
+				return out;
+			}
+		}
+
+		out.form =
+			reply.expired || 401 === reply.status
+				? words.expired
+				: 429 === reply.status
+				? words.tooMany
+				: 403 === reply.status
+				? words.refused
+				: words.failed;
+
+		return out;
+	}
+
+	var api = {
+		startPlan: startPlan,
+		prefill: prefill,
+		fits: fits,
+		appView: appView,
+		signature: signature,
+		osFor: osFor,
+		texts: texts,
+		cardLines: cardLines,
+		appBody: appBody,
+		orderBody: orderBody,
+		firstError: firstError,
+		refusals: refusals
+	};
+
+	if ( 'undefined' !== typeof module && module.exports ) {
+		module.exports = api;
+	}
+
+	root.bsV2OrderLogic = api;
+} )( 'undefined' !== typeof window ? window : globalThis );

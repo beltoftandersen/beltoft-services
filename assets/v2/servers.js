@@ -168,7 +168,14 @@
 			ui.pageHeader( {
 				title: shell.servers,
 				actions: ( body.data.buttons || [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'primary', href: b.url } );
+					var btn = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+
+					// The New server page is inside the dashboard.
+					if ( b.route ) {
+						btn.setAttribute( 'data-v2', 'true' );
+					}
+
+					return btn;
 				} )
 			} )
 		);
@@ -1100,6 +1107,10 @@
 	/* A pane the customer is in the middle of (an open console, a firewall list that is not sent yet, a password on screen) is left as it is
 	 * when the server is read again: only the head (name, state, power buttons, progress) is drawn anew. */
 	function partial( body, ctx, view ) {
+		// The New server form is never drawn anew under the customer (the page is read again behind it): what is chosen stays chosen.
+		if ( 'server_new' === body.name && view.querySelector( '[data-v2-new]' ) ) {
+			return true;
+		}
 		var held = 'server' === body.name ? view.querySelector( '[data-v2-hold], [data-console-screen]:not([hidden])' ) : null;
 		var head = held ? view.querySelector( '.v2-server-head' ) : null;
 		if ( ! head ) {
@@ -1116,6 +1127,9 @@
 		var d = known( 'server' );
 		// Opened from the list: the row that was clicked already says the server's name.
 		var row = logic.rowOf( on, parts.slice( 0, 2 ).join( '/' ) );
+		if ( 'new' === parts[ 1 ] && 2 === parts.length ) {
+			return ui.parts[ 'servers.new.frame' ]( route, ctx );
+		}
 		function cell( size ) {
 			return function () {
 				return ui.bar( size );
@@ -1163,13 +1177,18 @@
 
 	ui.view( {
 		segment: 'servers',
-		names: [ 'servers', 'server' ],
+		names: [ 'servers', 'server', 'server_new' ],
+		// The New server page is drawn by its own script (server-new.js) and is never kept in the browser: it holds the customer's choices.
+		noStore: [ 'server_new' ],
 		// servers/<slug>/<tab> reads servers/<slug>: every tab is in that answer, so a tab switch is made from memory.
 		dataRoute: logic.dataRoute,
 		title: function ( body, words ) {
-			return 'server' === body.name ? body.data.name : words.servers;
+			return 'server' === body.name ? body.data.name : 'server_new' === body.name ? words.new_server : words.servers;
 		},
 		render: function ( body, ctx, route ) {
+			if ( 'server_new' === body.name ) {
+				return ui.parts[ 'servers.new' ]( body, ctx );
+			}
 			return 'server' === body.name ? renderServer( body, ctx, tabOf( route ) ) : renderList( body, ctx );
 		},
 		partial: partial,
