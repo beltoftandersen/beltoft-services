@@ -335,7 +335,7 @@ final class Shell {
 		'button-main-bg', 'button-main-bg-hover', 'button-main-text',
 		'button-second-border', 'button-second-border-hover', 'button-second-text',
 		'button-danger',
-		'box-bg', 'box-bg-hover', 'box-border', 'divider',
+		'box-bg', 'box-bg-hover', 'box-border', 'divider', 'side-bg', 'menu-current-bg',
 		'page-bg', 'text', 'text-soft', 'text-muted', 'accent', 'accent-hover',
 		'field-bg', 'field-border', 'selected-bg',
 		'status-ok', 'status-working', 'status-off', 'status-failed',

@@ -27,6 +27,10 @@
 
 /* page header with status */
 .v2-header { margin: 0 0 var(--v2-space-4); }
+/* The list of an area: the bar over the page names it (app.js marks the header), so only the buttons are left here. */
+.v2-header.is-in-bar .v2-header__id { display: none; }
+.v2-header.is-in-bar .v2-header__row { justify-content: flex-end; }
+.v2-header.is-in-bar:not(:has(.v2-header__actions)) { display: none; }
 .v2-header__back { margin: 0 0 var(--v2-space-2); font-size: var(--v2-text-size-small); }
 .v2-header__back a { color: var(--v2-text-muted); text-decoration: none; }
 .v2-header__back a:hover, .v2-header__back a:focus-visible { color: var(--v2-text); text-decoration: underline; }

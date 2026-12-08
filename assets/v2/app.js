@@ -340,6 +340,19 @@
 		}
 	}
 
+	// A page whose heading says what the bar already says (the list of an area) does not say it twice: the heading of the page stays for
+	// screen readers (the h1), its line in the view is taken out. A page with a way back (a service, an order page) has its own name.
+	function namedByBar() {
+		var head = view.querySelector( '.v2-header' );
+		var name = head ? head.querySelector( '.v2-header__title' ) : null;
+		if ( head ) {
+			head.classList.toggle(
+				'is-in-bar',
+				!! name && ! head.querySelector( '.v2-header__back' ) && !! menuHere && '' !== menuHere.textContent && name.textContent === menuHere.textContent
+			);
+		}
+	}
+
 	// The folded menu: below the breakpoint the rail is a list behind one button (the style hides it until data-open). It closes when a
 	// link is chosen, on Escape (the focus goes back to the button) and on a click outside; opening puts the focus on the current entry.
 	function menuOpen( open, focus ) {
@@ -446,6 +459,7 @@
 		main.setAttribute( 'aria-busy', 'false' );
 		doc.title = ( title.textContent ? title.textContent + ' | ' : '' ) + baseTitle;
 		markMenu( route );
+		namedByBar();
 		current = route;
 		timings.navigations.push( { route: route, source: source, ms: Math.round( now() - started ) } );
 
