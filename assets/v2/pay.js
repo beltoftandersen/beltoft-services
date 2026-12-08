@@ -31,6 +31,10 @@
 		var reached = 0;
 		var ready = false;
 		var finished = false;
+		var submitting = false;
+		var submitted = false;
+		var backButton;
+		var busyLine;
 
 		if ( ! logic || ! logic.canFrame( pay, origin ) || ! o.wrap ) {
 			return false;
@@ -40,6 +44,9 @@
 		line = h( 'p', { class: 'v2-muted v2-embed__loading', role: 'status' }, [ t.loading || '' ] );
 		frame = h( 'iframe', { class: 'v2-embed__frame', title: t.title || '', scrolling: 'no' } );
 		step = h( 'div', { class: 'v2-pay', 'data-v2-hold': '' } );
+		backButton = ui.button( { label: t.back, small: true, onClick: back } );
+		busyLine = h( 'p', { class: 'v2-muted', role: 'status' }, [ t.busy || '' ] );
+		busyLine.hidden = true;
 
 		var shownLine = h( 'p', { class: 'v2-muted v2-pay__address' } );
 		var billingBox = h( 'div', { class: 'v2-pay__form' } );
@@ -143,10 +150,37 @@
 			window.clearTimeout( timer );
 		}
 
+		/* A payment is being submitted: Back is off and the step says so. */
+		function busy( on ) {
+			submitting = on;
+			submitted = submitted || on;
+			if ( backButton ) {
+				backButton.setAttribute( 'aria-disabled', on ? 'true' : 'false' );
+			}
+			busyLine.hidden = ! on;
+		}
+
 		function back() {
-			stop();
-			if ( step.parentNode ) {
-				step.parentNode.removeChild( step );
+			if ( ! logic.backAllowed( submitting ) ) {
+				return;
+			}
+			if ( 'hide' === logic.closeMode( submitted ) && ! finished ) {
+				// A payment was submitted: the frame stays (hidden) and the step keeps listening, so a late order received message still
+				// takes the customer to the service.
+				step.hidden = true;
+				step.style.display = 'none';
+				window.clearTimeout( timer );
+				window.setTimeout( function () {
+					stop();
+					if ( step.parentNode ) {
+						step.parentNode.removeChild( step );
+					}
+				}, logic.LATE_MS );
+			} else {
+				stop();
+				if ( step.parentNode ) {
+					step.parentNode.removeChild( step );
+				}
 			}
 			kept.forEach( function ( el ) {
 				el.hidden = false;
@@ -246,6 +280,12 @@
 				return;
 			}
 
+			if ( 'state' === what ) {
+				busy( 'submitting' === msg.state );
+
+				return;
+			}
+
 			if ( 'billing' === what ) {
 				window.clearTimeout( timer );
 				ready = true;
@@ -270,16 +310,7 @@
 		drawAddress();
 		billingBox.hidden = true;
 		step.appendChild(
-			ui.section(
-				t.title,
-				h( 'div', {}, [
-					h( 'p', {}, [ ui.button( { label: t.back, small: true, onClick: back } ) ] ),
-					shownLine,
-					billingBox,
-					line,
-					frame
-				] )
-			)
+			ui.section( t.title, h( 'div', {}, [ h( 'p', {}, [ backButton ] ), busyLine, shownLine, billingBox, line, frame ] ) )
 		);
 		o.wrap.appendChild( step );
 

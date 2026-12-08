@@ -10,6 +10,9 @@
 	/* The framed order received page tells the parent after its tracking ran (2.5 s at most); the frame is never taken away earlier than this
 	   after the page was reached, even when it says nothing: a frame that goes away cancels what the page still sends. */
 	var SETTLE_MS = 6000;
+	/* After the step was closed with a payment submitted, the frame stays hidden and the dashboard keeps listening this long: a late
+	   order received message still takes the customer to the service. */
+	var LATE_MS = 90000;
 	var ROUTE = /^[a-z0-9-]{1,80}(\/[a-z0-9-]{1,80}){0,2}$/;
 
 	/* Is the answer of the order route one the frame may be used for? pay: { src, url, framed }; origin: the dashboard's own. */
@@ -52,6 +55,7 @@
 			height: height > 0 ? Math.min( Math.max( height, MIN_HEIGHT ), MAX_HEIGHT ) : 0,
 			order: Math.max( 0, Math.round( Number( d.order ) ) || 0 ),
 			step: 'string' === typeof d.step ? d.step.slice( 0, 40 ) : '',
+			state: 'submitting' === d.state || 'idle' === d.state ? d.state : '',
 			notices: Array.isArray( d.notices )
 				? d.notices
 						.map( function ( n ) {
@@ -76,6 +80,11 @@
 
 		if ( 'order-received' === msg.endpoint && msg.order > 0 ) {
 			return 'placed';
+		}
+
+		// The checkout form was submitted (a charge may be running, a bank check open) or is idle again.
+		if ( 'checkout' === msg.endpoint && '' !== msg.state ) {
+			return 'state';
 		}
 
 		// The checkout went back to its billing step (data missing or refused): the frame never shows it.
@@ -108,6 +117,16 @@
 			.join( ', ' );
 	}
 
+	/* May Back close the step now? Not while a payment is being submitted. */
+	function backAllowed( submitting ) {
+		return true !== submitting;
+	}
+
+	/* How the step is closed: 'hide' when a payment was submitted at any time (the frame stays and listens for LATE_MS), else 'remove'. */
+	function closeMode( submitted ) {
+		return true === submitted ? 'hide' : 'remove';
+	}
+
 	/* The route to go to: the one the server named for the order when it is a plain dashboard route, else the list of the area. */
 	function target( answer, fallback ) {
 		var route = answer && 'string' === typeof answer.route ? answer.route : '';
@@ -116,6 +135,8 @@
 	}
 
 	var api = {
+		backAllowed: backAllowed,
+		closeMode: closeMode,
 		billingComplete: billingComplete,
 		billingLine: billingLine,
 		canFrame: canFrame,
@@ -123,7 +144,8 @@
 		outcome: outcome,
 		failAfter: failAfter,
 		target: target,
-		SETTLE_MS: SETTLE_MS
+		SETTLE_MS: SETTLE_MS,
+		LATE_MS: LATE_MS
 	};
 
 	if ( 'undefined' !== typeof module && module.exports ) {
