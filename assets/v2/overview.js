@@ -259,7 +259,9 @@
 		if ( data.activity && window.beltoftApi ) {
 			wrap.appendChild( activity( data.activity, words, ctx ) );
 		}
-		wrap.appendChild( h( 'p', { class: 'bs-v2__more' }, [ words.more + ' ', link( ctx.classic, words.classic ) ] ) );
+		if ( words.classic ) {
+			wrap.appendChild( h( 'p', { class: 'bs-v2__more' }, [ words.more + ' ', link( ctx.classic, words.classic ) ] ) );
+		}
 		return wrap;
 	}
 

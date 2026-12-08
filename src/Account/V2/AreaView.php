@@ -141,6 +141,8 @@ abstract class AreaView implements View {
 			$this->priority()
 		);
 
+		add_filter( 'beltoft_services_v2_classic_route', array( $this, 'classic_route' ), 10, 4 );
+
 		if ( '' !== $this->overview_key() ) {
 			add_filter( 'beltoft_services_v2_overview_blocks', array( $this, 'overview_blocks' ), 25, 3 );
 			add_filter( 'beltoft_services_v2_overview_live', array( $this, 'overview_live' ), 25, 2 );
@@ -158,6 +160,22 @@ abstract class AreaView implements View {
 		$plain    = $resource ? Slugs::plain( $resource ) : '';
 
 		return '' !== $plain && Slugs::resolve_plain( $plain, $this->area()->key_name() ) === (int) $license['id'] ? $plain : (string) (int) ( $license['id'] ?? 0 );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_classic_route for the area's own endpoint: `<endpoint>/<slug>[/<tab>]` is the page of the same service here.
+	 *
+	 * @param mixed $route Route so far.
+	 * @param mixed $key   Endpoint key.
+	 * @param mixed $value Value after the endpoint.
+	 * @param mixed $user  Customer.
+	 */
+	public function classic_route( $route, $key = '', $value = '', $user = 0 ): string {
+		if ( '' !== (string) $route || $this->area()->slug() !== (string) $key ) {
+			return (string) $route;
+		}
+
+		return ClassicRoute::service( (string) $value, $this->area()->key_name(), $this->segment(), fn( array $license ): string => $this->segment_of( $license ), (int) $user );
 	}
 
 	/** @inheritDoc */

@@ -133,7 +133,10 @@ final class Api {
 	 */
 	public static function boot_guest(): void {
 		nocache_headers();
-		wp_send_json( array( 'code' => 'beltoft_services_v2_login', 'login' => wp_login_url( Lang::base_url( Lang::code( $_GET['lang'] ?? '' ) ) ) ), 401 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only, only a value from a fixed list is used.
+		$lang = Lang::code( $_GET['lang'] ?? '' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only a value from a fixed list is used.
+
+		// On the account address the dashboard's own address IS the login page for a visitor (the script adds redirect_to), so the login address is it, without a second redirect_to.
+		wp_send_json( array( 'code' => 'beltoft_services_v2_login', 'login' => Takeover::on() ? Lang::base_url( $lang ) : wp_login_url( Lang::base_url( $lang ) ) ), 401 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read only, only a value from a fixed list is used.
 	}
 
 	/**

@@ -47,6 +47,7 @@ final class V2Views implements View {
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 55 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 25 );
 		add_filter( 'beltoft_services_v2_service_routes', array( __CLASS__, 'service_routes' ), 25 );
+		add_filter( 'beltoft_services_v2_classic_route', array( __CLASS__, 'classic_route' ), 10, 4 );
 	}
 
 	/**
@@ -97,6 +98,22 @@ final class V2Views implements View {
 		$plain    = $resource ? Slugs::plain( $resource ) : '';
 
 		return '' !== $plain && Slugs::resolve_plain( $plain, 'email' ) === (int) $license['id'] ? $plain : (string) (int) ( $license['id'] ?? 0 );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_classic_route for the email endpoint: the classic address `<endpoint>/<slug>[/<tab>]` is the page of the same service here.
+	 *
+	 * @param mixed $route Route so far.
+	 * @param mixed $key   Endpoint key.
+	 * @param mixed $value Value after the endpoint.
+	 * @param mixed $user  Customer.
+	 */
+	public static function classic_route( $route, $key = '', $value = '', $user = 0 ): string {
+		if ( '' !== (string) $route || self::area()->slug() !== (string) $key ) {
+			return (string) $route;
+		}
+
+		return \BeltoftServices\Account\V2\ClassicRoute::service( (string) $value, self::area()->key_name(), self::SEGMENT, array( __CLASS__, 'segment_of' ), (int) $user, array() );
 	}
 
 	/** @inheritDoc */

@@ -348,7 +348,11 @@
 		if ( head ) {
 			head.classList.toggle(
 				'is-in-bar',
-				!! name && ! head.querySelector( '.v2-header__back' ) && !! menuHere && '' !== menuHere.textContent && name.textContent === menuHere.textContent
+				!! name &&
+					! head.querySelector( '.v2-header__back' ) &&
+					!! menuHere &&
+					'' !== menuHere.textContent &&
+					name.textContent === menuHere.textContent
 			);
 		}
 	}
@@ -503,8 +507,8 @@
 				h( 'p', {}, [ strings.failed ] ),
 				h( 'p', {}, [
 					h( 'button', { type: 'button', class: 'button bs-btn', 'data-retry': true }, [ strings.retry ] ),
-					' ',
-					h( 'a', { href: classic }, [ strings.classic ] )
+					strings.classic ? ' ' : null,
+					strings.classic ? h( 'a', { href: classic }, [ strings.classic ] ) : null
 				] )
 			] )
 		);

@@ -20,7 +20,12 @@
 	/* A form posted to the classic page: the answer is read for what the page printed. Resolves to { errors, messages, flash, secret, command }. */
 	function post( url, fields ) {
 		return window
-			.fetch( url, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams( fields ) } )
+			.fetch( url, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'X-BS-Classic': '1' },
+				body: new URLSearchParams( fields )
+			} )
 			.then( function ( reply ) {
 				return reply.text().then( function ( html ) {
 					var doc = new window.DOMParser().parseFromString( html, 'text/html' );
@@ -104,7 +109,9 @@
 		} else {
 			pane.appendChild(
 				ui.notice( 'info', d.t.acctOther, [
-					ui.button( { label: ctx.shell.other_tab, href: current ? current.classic : ctx.classic, tone: 'secondary' } )
+					ctx.shell.other_tab
+						? ui.button( { label: ctx.shell.other_tab, href: current ? current.classic : ctx.classic, tone: 'secondary' } )
+						: null
 				] )
 			);
 		}

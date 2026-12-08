@@ -22,7 +22,12 @@
 	 * { url, text, error }: the address the answer came from (a restore ends on the pay page), the notice and whether it was an error. */
 	function post( url, fields ) {
 		return window
-			.fetch( url, { method: 'POST', credentials: 'same-origin', body: new URLSearchParams( fields ) } )
+			.fetch( url, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'X-BS-Classic': '1' },
+				body: new URLSearchParams( fields )
+			} )
 			.then( function ( reply ) {
 				return reply.text().then( function ( html ) {
 					var doc = new window.DOMParser().parseFromString( html, 'text/html' );
@@ -189,7 +194,9 @@
 		} else {
 			pane.appendChild(
 				ui.notice( 'info', d.t.noPane, [
-					ui.button( { label: ctx.shell.other_tab, href: current ? current.classic : d.classic, tone: 'secondary' } )
+					ctx.shell.other_tab
+						? ui.button( { label: ctx.shell.other_tab, href: current ? current.classic : d.classic, tone: 'secondary' } )
+						: null
 				] )
 			);
 		}

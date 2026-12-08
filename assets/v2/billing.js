@@ -49,7 +49,7 @@
 		}
 
 		return window
-			.fetch( url, { method: 'GET', credentials: 'same-origin' } )
+			.fetch( url, { method: 'GET', credentials: 'same-origin', headers: { 'X-BS-Classic': '1' } } )
 			.then( function ( res ) {
 				return res.text();
 			} )
@@ -68,7 +68,7 @@
 	/* Sends a request the classic page takes (a link of the shop, a form post, an admin-ajax call) and follows the answer. Resolves to
 	 * { url, text, error, errors, ok, json }. fields makes it a form post. */
 	function send( url, fields ) {
-		var init = { method: fields ? 'POST' : 'GET', credentials: 'same-origin' };
+		var init = { method: fields ? 'POST' : 'GET', credentials: 'same-origin', headers: { 'X-BS-Classic': '1' } };
 
 		if ( fields ) {
 			init.body = new URLSearchParams( fields );
@@ -681,7 +681,9 @@
 		} else {
 			pane.appendChild(
 				ui.notice( 'info', t.bNoPane, [
-					ui.button( { label: t.bOpenClassic, href: current ? current.classic : ctx.classic, tone: 'secondary' } )
+					t.bOpenClassic
+						? ui.button( { label: t.bOpenClassic, href: current ? current.classic : ctx.classic, tone: 'secondary' } )
+						: null
 				] )
 			);
 		}

@@ -439,7 +439,9 @@
 		} else {
 			pane.appendChild(
 				ui.notice( 'info', d.t.noPane, [
-					ui.button( { label: ctx.shell.other_tab, href: current ? current.classic : d.classic, tone: 'secondary' } )
+					ctx.shell.other_tab
+						? ui.button( { label: ctx.shell.other_tab, href: current ? current.classic : d.classic, tone: 'secondary' } )
+						: null
 				] )
 			);
 		}
@@ -629,7 +631,7 @@
 	function link( ctx, d, url ) {
 		var toast = ui.toast( d.t.working, 'busy', d.t.ok );
 		return window
-			.fetch( url, { credentials: 'same-origin' } )
+			.fetch( url, { credentials: 'same-origin', headers: { 'X-BS-Classic': '1' } } )
 			.then( function ( reply ) {
 				if ( ! reply.ok ) {
 					throw new Error( 'refused' );

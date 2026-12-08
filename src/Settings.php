@@ -69,6 +69,14 @@ final class Settings {
 				'label'   => __( 'Delete a service suspended for breach after this many days', 'beltoft-services' ),
 				'desc'    => __( 'Counted from the day the hold was set, and only when deletion above is On. Otherwise you get an alert when the days are over.', 'beltoft-services' ),
 			),
+			'v2_takeover'   => array(
+				'tab'     => 'general',
+				'section' => 'general',
+				'type'    => 'checkbox',
+				'default' => 0,
+				'label'   => __( 'New dashboard on the My Account address', 'beltoft-services' ),
+				'desc'    => __( 'On: a logged-in customer who opens My Account gets the new dashboard on that address, the classic account addresses lead to its pages, and the new dashboard no longer links to the classic one. Off: the new dashboard stays on its own address and the classic My Account is untouched. This is the switch to turn back if something is wrong.', 'beltoft-services' ),
+			),
 			'admin_email'   => array(
 				'tab'     => 'general',
 				'section' => 'general',

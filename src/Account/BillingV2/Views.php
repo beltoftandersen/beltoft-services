@@ -58,6 +58,7 @@ final class Views implements View {
 		// The order list is built again when an order is made or saved (a new order starts as pending: no status change is heard).
 		add_action( 'woocommerce_new_order', array( __CLASS__, 'order_saved' ), 10, 1 );
 		add_action( 'woocommerce_update_order', array( __CLASS__, 'order_saved' ), 10, 1 );
+		add_filter( 'beltoft_services_v2_classic_route', array( __CLASS__, 'classic_route' ), 10, 4 );
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 65 );
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 35 );
 	}
@@ -115,6 +116,50 @@ final class Views implements View {
 	 */
 	public static function words( $words ): array {
 		return ( is_array( $words ) ? $words : array() ) + Words::shell();
+	}
+
+	/**
+	 * Answers beltoft_services_v2_classic_route for the shop's account endpoints of billing: orders, one order, subscriptions, one
+	 * subscription, payment methods, addresses, credit and the gift card page. Endpoints that do something (add, delete or default card, pay
+	 * for an order, change a subscription's payment method) are not answered: WooCommerce keeps them.
+	 *
+	 * @param mixed $route Route so far.
+	 * @param mixed $key   Endpoint key.
+	 * @param mixed $value Value after the endpoint.
+	 * @param mixed $user  Customer.
+	 */
+	public static function classic_route( $route, $key = '', $value = '', $user = 0 ): string {
+		if ( '' !== (string) $route ) {
+			return (string) $route;
+		}
+
+		$value = trim( (string) $value, '/' );
+		$user  = (int) $user;
+		$base  = self::SEGMENT . '/';
+
+		switch ( (string) $key ) {
+			case 'subscriptions':
+				return '' === $value ? $base . 'subscriptions' : '';
+			case 'view-subscription':
+				return ctype_digit( $value ) && null !== Subs::owned( $user, $value ) ? $base . 'subscriptions/' . $value : '';
+			case 'orders':
+				if ( '' === $value || '1' === $value ) {
+					return $base . 'orders';
+				}
+
+				return 1 === preg_match( '/^(?:[2-9]|[1-9][0-9]{1,3})$/D', $value ) ? $base . 'orders/p' . $value : '';
+			case 'view-order':
+				return ctype_digit( $value ) && null !== Orders::owned( $user, $value ) ? $base . 'orders/' . $value : '';
+			case 'payment-methods':
+				return '' === $value ? $base . 'payment-methods' : '';
+			case 'edit-address':
+				return in_array( $value, array( '', 'billing', 'shipping' ), true ) ? $base . 'addresses' : '';
+			case 'credit':
+			case 'gift-cards':
+				return '' === $value && Credit::active() ? $base . 'credit' : '';
+		}
+
+		return '';
 	}
 
 	/** @inheritDoc */

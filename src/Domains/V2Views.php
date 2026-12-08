@@ -48,6 +48,7 @@ final class V2Views implements View {
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 30 );
 		add_filter( 'beltoft_services_v2_long_cached', array( __CLASS__, 'long_cached' ), 30 );
 		add_filter( 'beltoft_services_v2_service_routes', array( __CLASS__, 'service_routes' ), 30 );
+		add_filter( 'beltoft_services_v2_classic_route', array( __CLASS__, 'classic_route' ), 10, 4 );
 	}
 
 	/**
@@ -100,6 +101,22 @@ final class V2Views implements View {
 		$routes[] = 'domains';
 
 		return $routes;
+	}
+
+	/**
+	 * Answers beltoft_services_v2_classic_route for the domains endpoint: the classic address `<endpoint>/<slug>[/<tab>]` is the page of the same service here.
+	 *
+	 * @param mixed $route Route so far.
+	 * @param mixed $key   Endpoint key.
+	 * @param mixed $value Value after the endpoint.
+	 * @param mixed $user  Customer.
+	 */
+	public static function classic_route( $route, $key = '', $value = '', $user = 0 ): string {
+		if ( '' !== (string) $route || self::area()->slug() !== (string) $key ) {
+			return (string) $route;
+		}
+
+		return \BeltoftServices\Account\V2\ClassicRoute::service( (string) $value, self::area()->key_name(), 'domains', static fn( array $license ): string => (string) (int) $license['id'], (int) $user, array( 'add' => 'add' ) );
 	}
 
 	/** @inheritDoc */

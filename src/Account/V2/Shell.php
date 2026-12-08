@@ -252,7 +252,7 @@ final class Shell {
 	 */
 	public static function match( string $path ): ?array {
 		foreach ( Lang::ALL as $code => $info ) {
-			if ( preg_match( '#^/' . $code . '/' . preg_quote( $info['base'], '#' ) . '(?:/(.*))?$#', $path, $m ) ) {
+			if ( preg_match( '#^/' . $code . '/' . preg_quote( Lang::base( $code ), '#' ) . '(?:/(.*))?$#', $path, $m ) ) {
 				$route = trim( (string) ( $m[1] ?? '' ), '/' );
 
 				// Plain lower-case segments only, at most three: an address anyone can type must not make endless cache entries or reach other code.
@@ -285,7 +285,7 @@ final class Shell {
 				$files .= $source['url'] . $source['version'] . $source['segment'];
 			}
 
-			$build = substr( md5( BELTOFT_SERVICES_VERSION . $files . self::palette() . self::design() ), 0, 10 );
+			$build = substr( md5( BELTOFT_SERVICES_VERSION . $files . self::palette() . self::design() . ( Takeover::on() ? 'switch' : '' ) ), 0, 10 );
 		}
 
 		return $build;
@@ -380,6 +380,13 @@ final class Shell {
 			return;
 		}
 
+		// On the account address (Takeover) the shell is for a logged-in navigation to a route a view owns; anything else is WooCommerce's.
+		$takeover = Takeover::on();
+
+		if ( $takeover && ! Takeover::serves( $match ) ) {
+			return;
+		}
+
 		// WordPress may already have decided "not found" for this path: take its headers back.
 		status_header( 200 );
 		header_remove( 'Cache-Control' );
@@ -392,7 +399,11 @@ final class Shell {
 		// The addresses the menu leads to are kept by the page cache like any public page (12 hours). A deeper address (a server's
 		// own page) holds the same bytes but is made of a customer's own slug: the page cache keeps it for a minute only, so typed
 		// addresses cannot fill it.
-		if ( '' !== $match['route'] && ! in_array( $match['route'], self::long_cached(), true ) ) {
+		if ( $takeover ) {
+			// The account address is not page-cached: every answer is made for this request and kept by nobody (the page holds nothing about the visitor all the same).
+			header( 'Cache-Control: private, no-store, max-age=0' );
+			header( 'Vary: Cookie' );
+		} elseif ( '' !== $match['route'] && ! in_array( $match['route'], self::long_cached(), true ) ) {
 			header( 'X-Accel-Expires: 60' );
 		}
 
@@ -483,10 +494,11 @@ final class Shell {
 			'loading'  => __( 'Loading', 'beltoft-services' ),
 			'failed'   => __( 'This page could not be loaded.', 'beltoft-services' ),
 			'retry'    => __( 'Try again', 'beltoft-services' ),
-			'classic'  => __( 'Open the current My Account', 'beltoft-services' ),
+			// The way into the classic page is offered only while the dashboard has its own address; on the account address there is none ('' = no link).
+			'classic'  => Takeover::on() ? '' : __( 'Open the current My Account', 'beltoft-services' ),
 			'logout'   => __( 'Log out', 'beltoft-services' ),
 			'menu'     => __( 'Menu', 'beltoft-services' ),
-			'other_tab' => __( 'Open this tab in the current My Account', 'beltoft-services' ),
+			'other_tab' => Takeover::on() ? '' : __( 'Open this tab in the current My Account', 'beltoft-services' ),
 			'ok'       => __( 'OK', 'beltoft-services' ),
 		);
 
@@ -554,7 +566,9 @@ final class Shell {
 					<?php endforeach; ?>
 				</div>
 				<a href="<?php echo esc_url( home_url( '/' . $code . '/' ) ); ?>"><?php echo esc_html( get_bloginfo( 'name' ) ); ?> ›</a>
-				<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
+				<?php if ( '' !== $strings['classic'] ) : ?>
+					<a class="bs-v2__rail-other" href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a>
+				<?php endif; ?>
 			</div>
 		</div>
 	</aside>
@@ -578,7 +592,7 @@ final class Shell {
 		<div id="bs-v2-view">
 			<?php echo self::frame_html( '' === $route ? 0 : count( explode( '/', $route ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed markup, no value. ?>
 		</div>
-		<noscript><p><?php esc_html_e( 'This page needs JavaScript.', 'beltoft-services' ); ?> <a href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a></p></noscript>
+		<noscript><p><?php esc_html_e( 'This page needs JavaScript.', 'beltoft-services' ); ?><?php if ( '' !== $strings['classic'] ) : ?> <a href="<?php echo esc_url( $classic ); ?>"><?php echo esc_html( $strings['classic'] ); ?></a><?php endif; ?></p></noscript>
 	</main>
 	</div>
 </div>

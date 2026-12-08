@@ -49,6 +49,8 @@ final class V2Views implements View {
 		add_filter( 'beltoft_services_v2_strings', array( __CLASS__, 'words' ), 20 );
 		add_filter( 'beltoft_services_v2_long_cached', array( __CLASS__, 'long_cached' ), 20 );
 		add_filter( 'beltoft_services_v2_service_routes', array( __CLASS__, 'service_routes' ), 20 );
+		add_filter( 'beltoft_services_v2_classic_route', array( __CLASS__, 'classic_route' ), 10, 4 );
+		add_filter( 'beltoft_services_v2_classic_query_keys', array( __CLASS__, 'classic_query_keys' ) );
 	}
 
 	/**
@@ -101,6 +103,32 @@ final class V2Views implements View {
 		$routes[] = 'databases';
 
 		return $routes;
+	}
+
+	/**
+	 * Answers beltoft_services_v2_classic_query_keys: the arguments the database order page reads (a link with them is still a page, not an action).
+	 *
+	 * @param mixed $keys Names so far.
+	 * @return array<int, string>
+	 */
+	public static function classic_query_keys( $keys ): array {
+		return array_merge( is_array( $keys ) ? $keys : array(), array( 'plan', 'engine' ) );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_classic_route for the databases endpoint: the classic address `<endpoint>/<slug>[/<tab>]` is the page of the same service here.
+	 *
+	 * @param mixed $route Route so far.
+	 * @param mixed $key   Endpoint key.
+	 * @param mixed $value Value after the endpoint.
+	 * @param mixed $user  Customer.
+	 */
+	public static function classic_route( $route, $key = '', $value = '', $user = 0 ): string {
+		if ( '' !== (string) $route || self::area()->slug() !== (string) $key ) {
+			return (string) $route;
+		}
+
+		return \BeltoftServices\Account\V2\ClassicRoute::service( (string) $value, self::area()->key_name(), 'databases', static fn( array $license ): string => Slugs::value( $license ), (int) $user, array( 'new' => 'new' ) );
 	}
 
 	/** @inheritDoc */

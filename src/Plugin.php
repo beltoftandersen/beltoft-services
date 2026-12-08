@@ -209,6 +209,7 @@ final class Plugin {
 		// The v2 dashboard (prototype): hidden address, cached shell, JSON per view, per-customer cache. Plan: .internal/plans/2026-11-27-dashboard-v2-shell.md.
 		Account\V2\Invalidation::register();
 		Account\V2\Shell::register();
+		Account\V2\Takeover::register();
 		Account\V2\Api::register();
 		Account\V2\OverviewView::register();
 		Account\V2\BootExtras::register();

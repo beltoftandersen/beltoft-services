@@ -230,7 +230,9 @@
 		} else {
 			pane.appendChild(
 				ui.notice( 'info', d.t.noPane, [
-					ui.button( { label: ctx.shell.other_tab, href: current ? current.classic : d.classic, tone: 'secondary' } )
+					ctx.shell.other_tab
+						? ui.button( { label: ctx.shell.other_tab, href: current ? current.classic : d.classic, tone: 'secondary' } )
+						: null
 				] )
 			);
 		}

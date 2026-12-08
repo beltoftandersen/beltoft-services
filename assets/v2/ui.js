@@ -443,9 +443,11 @@
 
 	/* tone: info, warn, error, ok. Errors are announced (role alert), the rest politely (status). */
 	function notice( tone, text, actions ) {
+		var buttons = ( actions || [] ).filter( Boolean );
+
 		return h( 'div', { class: 'v2-notice is-' + tone, role: 'error' === tone ? 'alert' : 'status' }, [
 			h( 'p', {}, [ text ] ),
-			actions && actions.length ? h( 'div', { class: 'v2-notice__actions' }, actions ) : null
+			buttons.length ? h( 'div', { class: 'v2-notice__actions' }, buttons ) : null
 		] );
 	}
 

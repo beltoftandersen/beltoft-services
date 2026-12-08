@@ -37,7 +37,8 @@ final class Words {
 		return array(
 			'bSections'        => __( 'Billing sections', 'beltoft-services' ),
 			'bNoPane'          => __( 'This page is in the current My Account.', 'beltoft-services' ),
-			'bOpenClassic'     => __( 'Open the current page', 'beltoft-services' ),
+			// No way into the classic page on the account address ('' = no button, the script leaves it out).
+			'bOpenClassic'     => \BeltoftServices\Account\V2\Takeover::on() ? '' : __( 'Open the current page', 'beltoft-services' ),
 			'bOrder'           => __( 'Order', 'woocommerce' ),
 			'bDate'            => __( 'Date', 'woocommerce' ),
 			'bStatus'          => __( 'Status', 'woocommerce' ),

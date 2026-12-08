@@ -43,6 +43,18 @@ final class Lang {
 	}
 
 	/**
+	 * The path part of the dashboard's address for a language: the classic My Account's own while the switch is on (Takeover), else the
+	 * dashboard's own. The two bases are constants, not read from the account page: the page's slug is the same two words in both languages.
+	 *
+	 * @param string $code Language code.
+	 */
+	public static function base( string $code ): string {
+		$info = self::ALL[ self::code( $code ) ];
+
+		return Takeover::on() ? $info['classic'] : $info['base'];
+	}
+
+	/**
 	 * The address of the v2 dashboard, with a trailing slash.
 	 *
 	 * @param string $code Language code.
@@ -50,7 +62,7 @@ final class Lang {
 	public static function base_url( string $code ): string {
 		$code = self::code( $code );
 
-		return home_url( '/' . $code . '/' . self::ALL[ $code ]['base'] . '/' );
+		return home_url( '/' . $code . '/' . self::base( $code ) . '/' );
 	}
 
 	/**

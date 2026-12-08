@@ -39,6 +39,7 @@ final class V2AccountView implements View {
 			},
 			90
 		);
+		add_filter( 'beltoft_services_v2_classic_route', array( __CLASS__, 'classic_route' ), 10, 4 );
 		add_filter( 'beltoft_services_v2_scripts', array( __CLASS__, 'scripts' ), 65 );
 		add_filter( 'beltoft_services_v2_strings', array( V2AccountWords::class, 'shell' ), 65 );
 	}
@@ -51,6 +52,46 @@ final class V2AccountView implements View {
 	 */
 	public static function scripts( $files ): array {
 		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/account-logic.js', 'assets/v2/account.js', 'assets/v2/account-tabs.js' ) );
+	}
+
+	/**
+	 * Answers beltoft_services_v2_classic_route for the account endpoints: edit-account, the Security page, the plugin keys page and the
+	 * downloads page. The tickets page is not answered (the support plugin keeps it).
+	 *
+	 * @param mixed $route Route so far.
+	 * @param mixed $key   Endpoint key.
+	 * @param mixed $value Value after the endpoint.
+	 * @param mixed $user  Customer.
+	 */
+	public static function classic_route( $route, $key = '', $value = '', $user = 0 ): string {
+		if ( '' !== (string) $route || '' !== trim( (string) $value, '/' ) ) {
+			return (string) $route;
+		}
+
+		$key  = (string) $key;
+		$tab  = '';
+		$tabs = null;
+
+		if ( 'edit-account' === $key ) {
+			return self::SEGMENT;
+		}
+
+		if ( 'security' === $key ) {
+			$tab = 'security';
+		} elseif ( 'downloads' === $key ) {
+			$tab = 'downloads';
+		} elseif ( class_exists( '\BeltoftLicenses\Account\Endpoint' ) && \BeltoftLicenses\Account\Endpoint::slug() === $key ) {
+			$tab = 'licenses';
+		}
+
+		if ( '' === $tab ) {
+			return '';
+		}
+
+		// Only a tab the customer has (Security needs two-factor login, Licenses and Downloads need something on them).
+		$tabs = array_column( V2AccountPanes::tabs( (int) $user ), 'slug' );
+
+		return in_array( $tab, $tabs, true ) ? self::SEGMENT . '/' . $tab : '';
 	}
 
 	/** @inheritDoc */
