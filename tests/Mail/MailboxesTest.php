@@ -338,6 +338,25 @@ final class MailboxesTest extends MailTestCase {
 		$this->assertTrue( Mailboxes::delete( Resource::find( $r->id() ), 'a@del.example' ), 'Gone already is fine.' );
 	}
 
+	public function test_a_delete_cancels_a_create_that_has_not_run_yet_and_the_job_makes_nothing(): void {
+		$r = $this->ready_mail( 'race2.example' );
+		$this->assertTrue( Mailboxes::reserve( $r, 'a@race2.example' ) );
+
+		$this->assertTrue( Mailboxes::delete( Resource::find( $r->id() ), 'a@race2.example' ) );
+		$this->assertArrayNotHasKey( 'a@race2.example', (array) Resource::find( $r->id() )->get( MailAccess::META ), 'The kept password is gone.' );
+
+		\BeltoftServices\Jobs::act( $r->id(), Mailboxes::CREATE, array( 'email' => 'a@race2.example', 'name' => 'a', 'quota' => 100 ) );
+		$this->assertNull( $this->mailcow->mailbox( 'a@race2.example' ), 'The job found nothing to make.' );
+	}
+
+	public function test_a_delete_after_the_create_ran_deletes_the_mailbox(): void {
+		$r = $this->ready_mail( 'race3.example' );
+		$this->create_box( $r, 'a' );
+
+		$this->assertTrue( Mailboxes::delete( Resource::find( $r->id() ), 'a@race3.example' ) );
+		$this->assertNull( $this->mailcow->mailbox( 'a@race3.example' ) );
+	}
+
 	public function test_reset_password_sets_a_new_one_for_one_time_reveal(): void {
 		$r    = $this->ready_mail( 'reset.example' );
 		$user = $this->user_of( $r );

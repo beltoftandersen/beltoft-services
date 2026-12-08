@@ -435,13 +435,40 @@ final class Mailboxes {
 			return new \WP_Error( 'invalid', __( 'That mailbox is used by your websites and cannot be deleted here.', 'beltoft-services' ) );
 		}
 
-		$gone = MailClients::for()->delete_mailbox( $email );
+		// Under the same lock as the create job: a create still waiting (its password kept, the add call not yet made) is cancelled by
+		// forgetting that password, so the job makes nothing; the delete never passes a running job.
+		$outcome = true;
+		$ran     = MailPlan::locked(
+			$r,
+			static function () use ( $r, $email, &$outcome ): bool {
+				if ( 'pending' === MailAccess::state( $r, $email ) && ! MailAccess::sent( $r, $email ) ) {
+					MailAccess::purge( $r, $email );
 
-		if ( is_wp_error( $gone ) ) {
-			return MailGuard::failed( $gone, __( 'delete the mailbox', 'beltoft-services' ) );
+					return true;
+				}
+
+				$gone = MailClients::for()->delete_mailbox( $email );
+
+				if ( is_wp_error( $gone ) ) {
+					$outcome = MailGuard::failed( $gone, __( 'delete the mailbox', 'beltoft-services' ) );
+
+					return false;
+				}
+
+				MailAccess::purge( $r, $email );
+
+				return true;
+			}
+		);
+
+		if ( null === $ran ) {
+			return new \WP_Error( 'busy', __( 'Your email is being changed. Try again in a moment.', 'beltoft-services' ) );
 		}
 
-		MailAccess::purge( $r, $email );
+		if ( is_wp_error( $outcome ) ) {
+			return $outcome;
+		}
+
 		$left = Mailboxes::all( $r );
 
 		if ( ! is_wp_error( $left ) ) {
