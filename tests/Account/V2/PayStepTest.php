@@ -108,6 +108,17 @@ final class PayStepTest extends TestCase {
 		WC()->cart->empty_cart();
 	}
 
+	public function test_the_usage_account_line_does_not_stop_the_frame(): void {
+		WC()->cart->empty_cart();
+		$usage = $this->product_plain();
+		update_option( \BeltoftServices\Usage\Account::OPTION_PRODUCT, $usage->get_id() );
+		WC()->cart->add_to_cart( $this->service_product( 'fake' )->get_id() );
+		WC()->cart->add_to_cart( $usage->get_id() );
+		$this->assertTrue( PayStep::describe( home_url( '/checkout/' ) )['framed'], 'The usage line a pay as you go order brings is part of the order.' );
+		delete_option( \BeltoftServices\Usage\Account::OPTION_PRODUCT );
+		WC()->cart->empty_cart();
+	}
+
 	public function test_the_words_have_no_em_dash_or_middle_dot(): void {
 		foreach ( PayStep::words() as $word ) {
 			$this->assertStringNotContainsString( "\u{2014}", $word );
