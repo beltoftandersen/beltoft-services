@@ -68,7 +68,7 @@ final class V2Views implements View {
 	 * @return array<int, string>
 	 */
 	public static function scripts( $files ): array {
-		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/db-logic.js', 'assets/v2/databases.js', 'assets/v2/db-tabs.js' ) );
+		return array_merge( is_array( $files ) ? $files : array(), array( 'assets/v2/db-logic.js', 'assets/v2/databases.js', 'assets/v2/db-tabs.js', 'assets/v2/order-logic.js', 'assets/v2/database-new.js' ) );
 	}
 
 	/**
@@ -85,6 +85,7 @@ final class V2Views implements View {
 			'database'       => __( 'Database', 'beltoft-services' ),
 			'db_engine'      => __( 'Engine', 'beltoft-services' ),
 			'db_address'     => __( 'Host', 'beltoft-services' ),
+			'new_database'   => __( 'New database', 'beltoft-services' ),
 		);
 	}
 
@@ -111,6 +112,11 @@ final class V2Views implements View {
 			return array( 'name' => 'databases', 'arg' => '' );
 		}
 
+		// databases/new is the page that orders a database (the classic New database page); a database's own slug is never "new".
+		if ( 'new' === $segments[1] && 2 === count( $segments ) ) {
+			return array( 'name' => 'database_new', 'arg' => '' );
+		}
+
 		// databases/<slug>/<tab> is the same view: all tabs are in one answer, so a tab switch is made in the browser.
 		return array( 'name' => 'database', 'arg' => (string) $segments[1] );
 	}
@@ -126,7 +132,8 @@ final class V2Views implements View {
 			return false;
 		}
 
-		return 'databases' === $name || null !== $this->owned_database( $user_id, $arg );
+		// The New database page holds only what the shop offers and the customer's own state.
+		return 'databases' === $name || 'database_new' === $name || null !== $this->owned_database( $user_id, $arg );
 	}
 
 	/** @inheritDoc */
@@ -172,6 +179,10 @@ final class V2Views implements View {
 			return $this->build_list( $user_id );
 		}
 
+		if ( 'database_new' === $name ) {
+			return V2NewDatabase::data( $user_id );
+		}
+
 		$resource = $this->owned_database( $user_id, $arg );
 
 		return $resource ? $this->build_database( $resource ) : null;
@@ -197,9 +208,12 @@ final class V2Views implements View {
 
 		$sorted = $area->sort( array_values( $views ) );
 
+		// The button that opens the New database page carries the dashboard's own route; the classic page keeps its own address.
+		$new = $area->url_new();
+
 		return array(
 			'rows'    => self::static_rows( $area->rows( $sorted['members'], $sorted['resources'] ) ),
-			'buttons' => $area->buttons(),
+			'buttons' => array_map( static fn( array $b ): array => $b + array( 'route' => $new === (string) $b['url'] ? 'databases/new' : '' ), $area->buttons() ),
 		);
 	}
 
@@ -349,6 +363,10 @@ final class V2Views implements View {
 
 	/** @inheritDoc */
 	public function live( int $user_id, string $name, string $arg, array $static ): array {
+		if ( 'database_new' === $name ) {
+			return V2NewDatabase::live( $user_id );
+		}
+
 		if ( 'databases' === $name ) {
 			return array( 'rows' => self::rows_live( (array) ( $static['rows'] ?? array() ) ) );
 		}

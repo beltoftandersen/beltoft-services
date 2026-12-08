@@ -180,6 +180,28 @@ final class DbPicker {
 			return $fail( 'form', $refused );
 		}
 
+		$placed       = self::place( $post, $user );
+		self::$errors = $placed['errors'];
+
+		return $placed;
+	}
+
+	/**
+	 * Checks the plan and, when it holds, puts the database in the cart: what a post does after its nonce and rate limit, and what the
+	 * order route of the dashboard does. One implementation for both.
+	 *
+	 * @param array<string, mixed> $post Raw values (unslashed): the plan (a variation id).
+	 * @param int                  $user Customer.
+	 * @return array{redirect: string, errors: array<string, string>}
+	 */
+	public static function place( array $post, int $user ): array {
+		$fail = static function ( string $field, string $message ): array {
+			return array(
+				'redirect' => '',
+				'errors'   => array( $field => $message ),
+			);
+		};
+
 		$id   = isset( $post[ ServerPicker::PLAN ] ) && is_scalar( $post[ ServerPicker::PLAN ] ) ? absint( (string) $post[ ServerPicker::PLAN ] ) : 0;
 		$plan = self::plans()[ $id ] ?? null;
 
@@ -439,7 +461,7 @@ final class DbPicker {
 	 *
 	 * @param array<string, mixed> $plan Plan.
 	 */
-	private static function engine_id( array $plan ): string {
+	public static function engine_id( array $plan ): string {
 		$engine = DbEngines::for_plan( '' === (string) $plan['engine'] ? array() : array( 'engine' => $plan['engine'] ) );
 
 		return ( $engine ?? new PostgresEngine() )->id();
@@ -496,7 +518,7 @@ final class DbPicker {
 	 *
 	 * @param array<string, mixed> $plan  Plan.
 	 */
-	private static function summary( array $plan ): string {
+	public static function summary( array $plan ): string {
 		if ( ! empty( $plan['usage'] ) ) {
 			/* translators: 1: plan name, 2: price such as "€0.0226 per hour, max €16.50 per month excluding VAT" */
 			return sprintf( __( '%1$s, pay as you go: %2$s', 'beltoft-services' ), (string) $plan['name'], Rates::terms( (float) $plan['usage']['hourly'], (float) $plan['usage']['cap'], ServerPicker::tax_of( $plan ) ) );
@@ -560,15 +582,11 @@ final class DbPicker {
 		}
 
 		echo '<span class="beltoft-services-plan__specs">';
-		echo '<span>' . esc_html( self::engine( $plan ) ) . '</span>';
-		/* translators: %d: number of virtual CPU cores */
-		echo '<span>' . esc_html( sprintf( _n( '%d vCPU', '%d vCPU', (int) $plan['cores'], 'beltoft-services' ), (int) $plan['cores'] ) ) . '</span>';
-		echo '<span>' . esc_html( ServerPicker::memory( (int) $plan['memory_mb'] ) ) . '</span>';
-		/* translators: %d: data disk size in gigabytes */
-		echo '<span>' . esc_html( sprintf( __( '%d GB data disk', 'beltoft-services' ), (int) $plan['disk_gb'] ) ) . '</span>';
-		if ( ! empty( $plan['backups_option'] ) ) {
-			echo '<span>' . esc_html__( 'Daily backups as an option', 'beltoft-services' ) . '</span>';
+
+		foreach ( self::specs( $plan ) as $spec ) {
+			echo '<span>' . esc_html( $spec ) . '</span>';
 		}
+
 		echo '</span>';
 
 		if ( ! $stock ) {
@@ -576,6 +594,52 @@ final class DbPicker {
 		}
 
 		echo '</span></label>';
+	}
+
+	/**
+	 * The lines of a plan card: the engine, the numbers and, when the plan has one, the backups option.
+	 *
+	 * @param array<string, mixed> $plan Plan.
+	 * @return array<int, string>
+	 */
+	public static function specs( array $plan ): array {
+		/* translators: %d: number of virtual CPU cores */
+		$specs = array( self::engine( $plan ), sprintf( _n( '%d vCPU', '%d vCPU', (int) $plan['cores'], 'beltoft-services' ), (int) $plan['cores'] ), ServerPicker::memory( (int) $plan['memory_mb'] ) );
+		/* translators: %d: data disk size in gigabytes */
+		$specs[] = sprintf( __( '%d GB data disk', 'beltoft-services' ), (int) $plan['disk_gb'] );
+
+		if ( ! empty( $plan['backups_option'] ) ) {
+			$specs[] = __( 'Daily backups as an option', 'beltoft-services' );
+		}
+
+		return $specs;
+	}
+
+	/**
+	 * What a plan card says, as plain text, for a page that draws the card itself (the dashboard): the same builders as the card and the
+	 * summary line use. hourly is only for pay as you go.
+	 *
+	 * @param array<string, mixed> $plan Plan.
+	 * @return array{price: string, hourly: string, summary: string}
+	 */
+	public static function card_texts( array $plan ): array {
+		$tax = ServerPicker::tax_of( $plan );
+
+		if ( ! empty( $plan['usage'] ) ) {
+			$lines = ServerPicker::payg_lines( (float) $plan['usage']['cap'], (float) $plan['usage']['hourly'], $tax );
+
+			return array(
+				'price'   => $lines['cap'] . ' ' . $lines['words'],
+				'hourly'  => $lines['hourly'],
+				'summary' => self::summary( $plan ),
+			);
+		}
+
+		return array(
+			'price'   => ServerPicker::price_text( (float) $plan['price'], (string) $plan['period'], $tax ),
+			'hourly'  => '',
+			'summary' => self::summary( $plan ),
+		);
 	}
 
 	/**

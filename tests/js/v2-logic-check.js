@@ -528,6 +528,27 @@ same( order.refusals( { status: 429, data: { errors: { form: 'Wait' } } }, refus
 same( order.refusals( { status: 422, data: { errors: { mystery: 'Odd' } } }, refuse ), { form: 'Odd' }, 'a field the page does not know goes to the form' );
 same( [ order.refusals( { status: 401, data: {} }, refuse ).form, order.refusals( { status: 403, data: {}, expired: true }, refuse ).form, order.refusals( { status: 403, data: {} }, refuse ).form, order.refusals( { status: 429, data: {} }, refuse ).form, order.refusals( { status: 500, data: {} }, refuse ).form ], [ 'EXP', 'EXP', 'REF', 'MANY', 'FAIL' ], 'a refusal without fields says why' );
 
+// -- the New database page ---------------------------------------------------------------------------------------
+const dbData = {
+	engines: [ { id: 'postgres' }, { id: 'valkey' } ],
+	plans: [
+		{ id: 1, engine: 'postgres', stock: false, specs: [ 'PostgreSQL 18', '1 vCPU' ], texts: { price: 'P1', hourly: '', summary: 'S1' } },
+		{ id: 2, engine: 'postgres', stock: true, specs: [ 'PostgreSQL 18' ], texts: { price: 'P2', hourly: 'H2', summary: 'S2' } },
+		{ id: 3, engine: 'valkey', stock: true, specs: [], texts: { price: 'P3', hourly: '', summary: 'S3' } },
+		{ id: 4, engine: 'valkey', stock: false, specs: [], texts: { price: 'P4', hourly: '', summary: 'S4' } }
+	],
+	query: { plan: 'plan', engine: 'engine' }
+};
+same( order.dbStart( dbData, '' ), { engine: 'postgres', plan: 2 }, 'no address: the first plan that can be bought and its engine' );
+same( order.dbStart( dbData, '?plan=3' ), { engine: 'valkey', plan: 3 }, 'a plan asked for chooses its engine' );
+same( order.dbStart( dbData, '?plan=1' ), { engine: 'postgres', plan: 2 }, 'a plan out of stock is not a start' );
+same( order.dbStart( dbData, '?engine=valkey' ), { engine: 'valkey', plan: 3 }, 'an engine asked for starts on its first plan' );
+same( order.dbStart( dbData, '?engine=valkey&plan=2' ), { engine: 'valkey', plan: 3 }, 'a plan of another engine than the one asked for is not taken' );
+same( order.dbStart( dbData, '?engine=nope&plan=3' ), { engine: 'valkey', plan: 3 }, 'an engine that is not offered is ignored' );
+same( order.dbStart( { engines: [ { id: 'valkey' } ], plans: [ dbData.plans[ 3 ] ], query: dbData.query }, '' ), { engine: 'valkey', plan: 0 }, 'nothing to buy: no plan' );
+same( [ order.dbFirst( dbData, 'postgres' ), order.dbFirst( dbData, 'valkey' ), order.dbFirst( { plans: [ dbData.plans[ 3 ] ] }, 'valkey' ) ], [ 2, 3, 0 ], 'the plan an engine starts on' );
+same( [ order.dbCardLines( dbData.plans[ 0 ] ), order.dbCardLines( dbData.plans[ 1 ] ) ], [ [ 'PostgreSQL 18, 1 vCPU', 'P1' ], [ 'PostgreSQL 18', 'P2', 'H2' ] ], 'the lines of a database plan card' );
+
 actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
 } );

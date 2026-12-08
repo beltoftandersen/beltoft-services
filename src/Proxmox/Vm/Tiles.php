@@ -220,6 +220,25 @@ final class Tiles {
 	 * @return string SVG markup (the plugin's own file).
 	 */
 	public static function engine_logo( string $id ): string {
+		return self::logo( self::engine_slug( $id ) );
+	}
+
+	/**
+	 * The logo file of a database engine, for a page that draws it as an image (the v2 dashboard); see engine_logo() and logo_file().
+	 *
+	 * @param string $id Engine id.
+	 * @return array{url: string, mono: bool}
+	 */
+	public static function engine_logo_file( string $id ): array {
+		return self::logo_file( self::engine_slug( $id ) );
+	}
+
+	/**
+	 * The slug of the logo of a database engine (the filter may name another).
+	 *
+	 * @param string $id Engine id.
+	 */
+	private static function engine_slug( string $id ): string {
 		$slug = 1 === preg_match( '/^[a-z0-9-]+$/D', $id ) ? $id : '';
 
 		/**
@@ -229,9 +248,8 @@ final class Tiles {
 		 * @param string $id   Engine id.
 		 */
 		$slug = apply_filters( 'beltoft_services_engine_logo', $slug, $id );
-		$slug = is_string( $slug ) && 1 === preg_match( '/^[a-z0-9-]+$/D', $slug ) ? $slug : '';
 
-		return self::logo( $slug );
+		return is_string( $slug ) && 1 === preg_match( '/^[a-z0-9-]+$/D', $slug ) ? $slug : '';
 	}
 
 	// -- The operating system tiles ------------------------------------------------------------------

@@ -102,7 +102,14 @@
 			ui.pageHeader( {
 				title: shell.databases,
 				actions: ( body.data.buttons || [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'primary', href: b.url } );
+					var btn = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+
+					// The New database page is inside the dashboard.
+					if ( b.route ) {
+						btn.setAttribute( 'data-v2', 'true' );
+					}
+
+					return btn;
 				} )
 			} )
 		);
@@ -517,6 +524,10 @@
 	/* A pane the customer is in the middle of (a password on screen, an address typed in) is left as it is when the database is read again:
 	 * only the head (name, state, power buttons, progress) is drawn anew. */
 	function partial( body, ctx, view ) {
+		// The New database form is never drawn anew under the customer (the page is read again behind it): what is chosen stays chosen.
+		if ( 'database_new' === body.name && view.querySelector( '[data-v2-new]' ) ) {
+			return true;
+		}
 		var held = 'database' === body.name ? view.querySelector( '[data-v2-hold]' ) : null;
 		var head = held ? view.querySelector( '.v2-server-head' ) : null;
 
@@ -534,6 +545,10 @@
 		var shell = ctx.shell;
 		var d = known( 'database' );
 		var row = logic.rowOf( on, parts.slice( 0, 2 ).join( '/' ) );
+
+		if ( 'new' === parts[ 1 ] && 2 === parts.length ) {
+			return ui.parts[ 'databases.new.frame' ]( route, ctx );
+		}
 
 		function cell( size ) {
 			return function () {
@@ -583,13 +598,18 @@
 
 	ui.view( {
 		segment: 'databases',
-		names: [ 'databases', 'database' ],
+		names: [ 'databases', 'database', 'database_new' ],
+		// The New database page is drawn by its own script (database-new.js) and is never kept in the browser: it holds the customer's choices.
+		noStore: [ 'database_new' ],
 		// databases/<slug>/<tab> reads databases/<slug>: every tab is in that answer, so a tab switch is made from memory.
 		dataRoute: logic.dataRoute,
 		title: function ( body, words ) {
-			return 'database' === body.name ? body.data.name : words.databases;
+			return 'database' === body.name ? body.data.name : 'database_new' === body.name ? words.new_database : words.databases;
 		},
 		render: function ( body, ctx, route ) {
+			if ( 'database_new' === body.name ) {
+				return ui.parts[ 'databases.new' ]( body, ctx );
+			}
 			return 'database' === body.name ? renderDatabase( body, ctx, logic.tabOf( route ) ) : renderList( body, ctx );
 		},
 		partial: partial,

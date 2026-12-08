@@ -20,12 +20,9 @@
 		return found ? found.id : data.first || 0;
 	}
 
-	/* What the address pre-fills: the choices it names (data.query: choice => the name in the address). Only text is taken; the server decides
-	 * what is valid when the order is sent. search: the query string ("?plan=12&..."). */
-	function prefill( data, search ) {
+	/* The names and values of a query string ("?plan=12&..."): only text. */
+	function parse( search ) {
 		var params = {};
-		var out = { plan: 0, backups: false, os: '', app: '', version: '', name: '', ssh_key: '' };
-		var query = data.query || {};
 
 		String( search || '' )
 			.replace( /^\?/, '' )
@@ -48,6 +45,16 @@
 
 				params[ key ] = value;
 			} );
+
+		return params;
+	}
+
+	/* What the address pre-fills: the choices it names (data.query: choice => the name in the address). Only text is taken; the server decides
+	 * what is valid when the order is sent. search: the query string ("?plan=12&..."). */
+	function prefill( data, search ) {
+		var params = parse( search );
+		var out = { plan: 0, backups: false, os: '', app: '', version: '', name: '', ssh_key: '' };
+		var query = data.query || {};
 
 		Object.keys( out ).forEach( function ( choice ) {
 			var value = params[ query[ choice ] ];
@@ -220,9 +227,59 @@
 		return out;
 	}
 
+	/* The New database page starts on an engine and a plan. ?engine= chooses the engine and with it the starting plan; without it the starting
+	 * plan (?plan=, when it can be bought, else the first that can be) chooses the engine, as the classic page does. A plan is 0 when
+	 * nothing of the engine can be bought. */
+	function dbStart( data, search ) {
+		var params = parse( search );
+		var query = data.query || {};
+		var plans = data.plans || [];
+		var engines = data.engines || [];
+		var asked = String( params[ query.engine ] || '' ).trim();
+		var id = parseInt( params[ query.plan ], 10 ) || 0;
+		var engine = engines.some( function ( e ) {
+			return e.id === asked;
+		} )
+			? asked
+			: '';
+		var pool = plans.filter( function ( p ) {
+			return ! engine || p.engine === engine;
+		} );
+		var plan =
+			pool.filter( function ( p ) {
+				return p.stock && p.id === id;
+			} )[ 0 ] ||
+			pool.filter( function ( p ) {
+				return p.stock;
+			} )[ 0 ];
+
+		if ( ! engine ) {
+			engine = plan ? plan.engine : engines.length ? engines[ 0 ].id : '';
+		}
+
+		return { engine: engine, plan: plan ? plan.id : 0 };
+	}
+
+	/* The plan an engine starts on when it is chosen: the first of its plans that can be bought, 0 for none. */
+	function dbFirst( data, engine ) {
+		var found = ( data.plans || [] ).filter( function ( p ) {
+			return p.engine === engine && p.stock;
+		} )[ 0 ];
+
+		return found ? found.id : 0;
+	}
+
+	/* The lines under a database plan's name on its card: the numbers, the price and, for pay as you go, the hourly rate. */
+	function dbCardLines( plan ) {
+		return [ plan.specs.join( ', ' ), plan.texts.price, plan.texts.hourly ].filter( Boolean );
+	}
+
 	var api = {
 		startPlan: startPlan,
 		prefill: prefill,
+		dbStart: dbStart,
+		dbFirst: dbFirst,
+		dbCardLines: dbCardLines,
 		fits: fits,
 		appView: appView,
 		signature: signature,

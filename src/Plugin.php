@@ -217,6 +217,7 @@ final class Plugin {
 		Proxmox\Vm\V2OrderRoute::register();
 		Proxmox\Vm\V2Panes::register();
 		Proxmox\Db\V2Views::register();
+		Proxmox\Db\V2OrderRoute::register();
 		Domains\V2Views::register();
 		Mail\V2Views::register();
 		Account\V2AccountView::register();

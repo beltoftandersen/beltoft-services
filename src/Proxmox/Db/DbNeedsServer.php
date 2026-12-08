@@ -59,11 +59,11 @@ final class DbNeedsServer {
 	}
 
 	/**
-	 * The message, with the link on its second sentence when $html.
+	 * The message in its parts: the text and the words of the link at its end.
 	 *
-	 * @param bool $html With the link (a notice) or plain text (the Store API strips markup).
+	 * @return array{text: string, link: string}
 	 */
-	public static function message( bool $html ): string {
+	public static function parts(): array {
 		if ( self::addon_offered() ) {
 			$first = __( 'A database is reachable over a private network from your servers with us. Without a server with us, you need the IPv4 address add-on to reach the database from elsewhere.', 'beltoft-services' );
 			$then  = __( 'Add an IPv4 address to the database in this order.', 'beltoft-services' );
@@ -75,11 +75,25 @@ final class DbNeedsServer {
 			$link  = __( 'Contact us if you need one now.', 'beltoft-services' );
 		}
 
+		return array(
+			'text' => $first . ' ' . $then,
+			'link' => $link,
+		);
+	}
+
+	/**
+	 * The message, with the link on its second sentence when $html.
+	 *
+	 * @param bool $html With the link (a notice) or plain text (the Store API strips markup).
+	 */
+	public static function message( bool $html ): string {
+		$parts = self::parts();
+
 		if ( ! $html ) {
-			return $first . ' ' . $then . ' ' . $link;
+			return $parts['text'] . ' ' . $parts['link'];
 		}
 
-		return esc_html( $first . ' ' . $then ) . ' <a href="' . esc_url( self::url() ) . '">' . esc_html( $link ) . '</a>';
+		return esc_html( $parts['text'] ) . ' <a href="' . esc_url( self::url() ) . '">' . esc_html( $parts['link'] ) . '</a>';
 	}
 
 	/**
