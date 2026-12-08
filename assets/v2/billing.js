@@ -666,23 +666,20 @@
 			} )
 		);
 		wrap.appendChild(
-			ui.section(
-				t.bAddMethod,
-				ui.embed( {
-					src: d.embed,
-					title: t.bAddMethod,
-					loading: ctx.shell.loading,
-					failed: ctx.shell.failed,
-					stay: 'add-payment-method',
-					onDone: function ( notices ) {
-						// The shop's own notice (card added, or why not) is told here; the list shows the cards the shop holds now.
-						notices.forEach( function ( n ) {
-							ui.toast( n.text, 'error' === n.kind ? 'error' : 'ok', t.ok );
-						} );
-						ctx.navigate( 'billing/payment-methods', true );
-					}
-				} )
-			)
+			ui.embed( {
+				src: d.embed,
+				title: t.bAddMethod,
+				loading: ctx.shell.loading,
+				failed: ctx.shell.failed,
+				stay: 'add-payment-method',
+				onDone: function ( notices ) {
+					// The shop's own notice (card added, or why not) is told here; the list shows the cards the shop holds now.
+					notices.forEach( function ( n ) {
+						ui.toast( n.text, 'error' === n.kind ? 'error' : 'ok', t.ok );
+					} );
+					ctx.navigate( 'billing/payment-methods', true );
+				}
+			} )
 		);
 
 		return wrap;
