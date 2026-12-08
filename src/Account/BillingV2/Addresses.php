@@ -44,7 +44,13 @@ final class Addresses {
 	 */
 	private static function country( int $user_id, string $type ): string {
 		$country = (string) get_user_meta( $user_id, $type . '_country', true );
-		$country = '' !== $country ? $country : (string) WC()->countries->get_base_country();
+		if ( '' === $country ) {
+			// What the checkout starts with for a customer without an address: WooCommerce's default customer location.
+			$location = wc_get_customer_default_location();
+			$country  = (string) ( $location['country'] ?? '' );
+			$country  = '' !== $country ? $country : (string) WC()->countries->get_base_country();
+		}
+
 		$allowed = self::countries( $type );
 
 		return array_key_exists( $country, $allowed ) ? $country : (string) key( $allowed );
@@ -77,6 +83,10 @@ final class Addresses {
 
 			if ( ! $value && in_array( $key, array( 'billing_email', 'shipping_email' ), true ) && $user ) {
 				$value = $user->user_email;
+			}
+
+			if ( ! $value && $type . '_country' === $key ) {
+				$value = $country;
 			}
 
 			// phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce's own filter of the value in the edit form.

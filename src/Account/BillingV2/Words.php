@@ -109,7 +109,7 @@ final class Words {
 			'bAdd'             => __( 'Add', 'woocommerce' ),
 			'bSaveAddress'     => __( 'Save address', 'woocommerce' ),
 			'bAddressSaved'    => __( 'Address changed successfully.', 'woocommerce' ),
-			'bChoose'          => __( 'Select an option…', 'woocommerce' ),
+			'bChoose'          => html_entity_decode( __( 'Select an option&hellip;', 'woocommerce' ), ENT_QUOTES, 'UTF-8' ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- WooCommerce's own text, translated by its language file.
 			'bBalance'         => __( 'Balance', 'beltoft-services' ),
 			'bPaidCredit'      => __( 'Paid credit', 'beltoft-services' ),
 			'bFreeCredit'      => __( 'Free credit', 'beltoft-services' ),

@@ -327,6 +327,17 @@ final class ViewsTest extends UsageTestCase {
 		$this->assertStringNotContainsString( $live['nonce'], (string) wp_json_encode( $body['data'] ), 'The nonce is not in the cached part.' );
 	}
 
+	public function test_a_customer_without_an_address_starts_with_the_default_customer_country(): void {
+		delete_user_meta( $this->user, 'billing_country' );
+		$cards   = $this->answer( 'billing/addresses' )['body']['data']['pane']['cards'];
+		$keys    = array_column( $cards[0]['fields'], 'key' );
+		$country = $cards[0]['fields'][ array_search( 'billing_country', $keys, true ) ];
+		$default = wc_get_customer_default_location();
+
+		$this->assertNotSame( '', $country['value'] );
+		$this->assertSame( (string) $default['country'], $country['value'], 'The country the checkout starts with.' );
+	}
+
 	public function test_the_credit_tab_exists_only_while_gift_credit_is_on(): void {
 		if ( ! \BeltoftServices\GiftCredit\GiftCredit::active() ) {
 			$this->assertSame( 403, $this->answer( 'billing/credit' )['status'] );

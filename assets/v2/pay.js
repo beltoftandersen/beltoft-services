@@ -54,12 +54,7 @@
 			if ( '' !== text ) {
 				shownLine.appendChild( document.createTextNode( ( t.billingTitle || '' ) + ': ' + text + ' ' ) );
 				shownLine.appendChild(
-					ui.button( {
-						label: t.change,
-						small: true,
-						tone: 'secondary',
-						href: o.ctx && o.ctx.routeUrl ? o.ctx.routeUrl( pay.billing.route ) : pay.billing.route
-					} )
+					h( 'a', { href: o.ctx && o.ctx.routeUrl ? o.ctx.routeUrl( pay.billing.route ) : pay.billing.route }, [ t.change ] )
 				);
 			}
 		}
