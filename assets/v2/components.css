@@ -9,7 +9,7 @@
 .v2-actions { margin: var(--v2-space-4) 0 0; }
 .v2-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--v2-space-2) var(--v2-space-3); margin: var(--v2-space-4) 0 var(--v2-space-5); }
 .v2-notice-inline { margin: var(--v2-space-2) 0; color: var(--v2-status-working); }
-.v2-code { margin: var(--v2-space-2) 0; padding: var(--v2-space-3); overflow-x: auto; border-radius: var(--v2-radius); background: var(--v2-field-bg); font: var(--v2-text-size-small) var(--v2-font-code); }
+.v2-code { margin: var(--v2-space-2) 0; max-width: 100%; padding: var(--v2-space-3); overflow-x: auto; border-radius: var(--v2-radius); background: var(--v2-field-bg); font: var(--v2-text-size-small) var(--v2-font-code); }
 .v2-code code, .v2-copyable code { font-family: var(--v2-font-code); font-size: var(--v2-text-size-small); }
 .v2-lines { display: block; font-style: normal; }
 .v2-lines > span { display: block; }
@@ -57,16 +57,12 @@
 @keyframes v2-pulse { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .v2-status.is-busy .v2-status__dot { animation: none; } }
 
-/* tab bar: one line that scrolls sideways on a phone; the current tab has a line under it */
+/* tab bar: always one line that scrolls sideways; the side that has more tabs behind it fades out (ui.js writes data-edge), the current tab has a line under it */
 .v2-tabs { margin: 0 0 var(--v2-space-5); border-bottom: 1px solid var(--v2-divider); }
-.v2-tabs__list { display: flex; flex-wrap: wrap; gap: 0 var(--v2-space-1); }
-/* a phone: one line that scrolls; the right edge fades, so a tab that is cut reads as more to come */
-@media (max-width: 600px) {
-	.v2-tabs__list { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-right: var(--v2-space-6); -webkit-mask-image: linear-gradient(90deg, var(--v2-text) calc(100% - var(--v2-space-6)), transparent); mask-image: linear-gradient(90deg, var(--v2-text) calc(100% - var(--v2-space-6)), transparent); }
-	.v2-tabs__list[data-edge="middle"] { -webkit-mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6), var(--v2-text) calc(100% - var(--v2-space-6)), transparent); mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6), var(--v2-text) calc(100% - var(--v2-space-6)), transparent); }
-	.v2-tabs__list[data-edge="end"] { -webkit-mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6)); mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6)); }
-	.v2-tabs__list[data-edge="none"] { padding-right: 0; -webkit-mask-image: none; mask-image: none; }
-}
+.v2-tabs__list { display: flex; flex-wrap: nowrap; gap: 0 var(--v2-space-1); overflow-x: auto; scrollbar-width: none; }
+.v2-tabs__list:not([data-edge="none"]) { padding-right: var(--v2-space-6); -webkit-mask-image: linear-gradient(90deg, var(--v2-text) calc(100% - var(--v2-space-6)), transparent); mask-image: linear-gradient(90deg, var(--v2-text) calc(100% - var(--v2-space-6)), transparent); }
+.v2-tabs__list[data-edge="middle"] { -webkit-mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6), var(--v2-text) calc(100% - var(--v2-space-6)), transparent); mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6), var(--v2-text) calc(100% - var(--v2-space-6)), transparent); }
+.v2-tabs__list[data-edge="end"] { -webkit-mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6)); mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6)); }
 .v2-tabs__list::-webkit-scrollbar { display: none; }
 .v2-tabs__tab { flex: none; padding: var(--v2-space-3) var(--v2-space-2); border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--v2-text-muted); font-weight: var(--v2-weight-medium); text-decoration: none; white-space: nowrap; transition: color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease); }
 .v2-tabs__tab:hover, .v2-tabs__tab:focus-visible { color: var(--v2-text); }
@@ -91,7 +87,9 @@
 .v2-facts__row.is-wide dd { overflow-wrap: anywhere; }
 
 /* a value you copy: monospace, with the copy button beside it */
-.v2-copyable { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--v2-space-2); }
+.v2-copyable { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--v2-space-2); max-width: 100%; min-width: 0; }
+/* a long value (a connection string, a fingerprint) breaks inside its own box, so no page scrolls sideways */
+.v2-copyable code { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .v2-copy { padding: 0 var(--v2-space-2); border: 1px solid var(--v2-divider); border-radius: var(--v2-radius); background: none; color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); line-height: var(--v2-button-height-small); cursor: pointer; transition: color var(--v2-fast) var(--v2-ease), border-color var(--v2-fast) var(--v2-ease); }
 .v2-copy:hover, .v2-copy:focus-visible { border-color: var(--v2-accent); color: var(--v2-text); }
 
@@ -139,6 +137,8 @@
 .v2-table select.v2-input { min-width: 9em; text-overflow: ellipsis; }
 .v2-table tbody tr { transition: background var(--v2-fast) var(--v2-ease); }
 .v2-table tbody tr:hover { background: var(--v2-box-bg); }
+.v2-table td a:where(:not(.v2-btn)) { text-decoration: none; }
+.v2-table td a:where(:not(.v2-btn)):hover, .v2-table td a:where(:not(.v2-btn)):focus-visible { text-decoration: underline; }
 .v2-cell-name { display: flex; flex-direction: column; gap: var(--v2-space-1); }
 .v2-cell-name a { font-weight: var(--v2-weight-medium); color: var(--v2-text); text-decoration: none; }
 .v2-cell-name a:hover, .v2-cell-name a:focus-visible { color: var(--v2-accent); text-decoration: underline; }
@@ -202,6 +202,9 @@
 .v2-loading-row { display: flex; align-items: center; justify-content: space-between; gap: var(--v2-space-4); padding: var(--v2-space-3) 0; border-bottom: 1px solid var(--v2-divider); min-height: 1.5em; }
 .v2-loading-row .v2-bar { flex: 0 1 auto; }
 .v2-frame .v2-tabs__tab { cursor: default; }
+/* the list of an area while it is read: the bar over the page names it, as it does for the real page (no heading that is taken away later) */
+.v2-frame > .v2-header:not(:has(.v2-header__back)) .v2-header__id { display: none; }
+.v2-frame > .v2-header:not(:has(.v2-header__back)):not(:has(.v2-header__actions)) { display: none; }
 @media (max-width: 640px) { .v2-loading-row .v2-bar.is-mid { display: none; } }
 @media (prefers-reduced-motion: reduce) { .v2-bar { animation: none; } }
 
@@ -220,8 +223,8 @@
 .v2-label { color: var(--v2-text-soft); font-size: var(--v2-text-size-small); font-weight: var(--v2-weight-medium); }
 .v2-input { box-sizing: border-box; width: 100%; min-height: var(--bs-input-h); padding: var(--v2-space-2) var(--v2-space-3); border: 1px solid var(--v2-field-border); border-radius: var(--v2-radius); background: var(--v2-field-bg); color: var(--v2-text); font: var(--v2-text-size-body) var(--v2-font-text); }
 textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
-/* a field in use shows it with its border only (no ring anywhere on this page, see v2.css) */
-.bs-v2 .v2-input:focus-visible, .bs-v2 .bs-dialog :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--v2-accent); }
+/* a field in use: its border and the ring of v2.css */
+.bs-v2 .v2-input:focus-visible, .bs-v2 .bs-dialog :is(input, select, textarea):focus-visible { border-color: var(--v2-accent); }
 .v2-field__hint { margin: 0; font-size: var(--v2-text-size-small); }
 .v2-field__row { display: flex; gap: var(--v2-space-2); }
 .v2-field__row .v2-input { flex: 1 1 auto; width: auto; }
@@ -243,7 +246,7 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-choice label { display: flex; flex-direction: column; padding: var(--v2-space-3) var(--v2-space-4); border: 1px solid var(--v2-divider); border-radius: var(--v2-radius); cursor: pointer; transition: border-color var(--v2-fast) var(--v2-ease), background var(--v2-fast) var(--v2-ease); }
 .v2-choice label:hover, .v2-choice label:focus-visible { background: var(--v2-box-bg); }
 .v2-choice input:checked + label { border-color: var(--v2-accent); background: var(--v2-selected-bg); }
-.v2-choice input:focus-visible + label { border-color: var(--v2-accent); background: var(--v2-box-bg); }
+.v2-choice input:focus-visible + label { border-color: var(--v2-accent); background: var(--v2-box-bg); outline: 2px solid var(--v2-accent); outline-offset: 2px; }
 .v2-choice label { height: 100%; box-sizing: border-box; gap: var(--v2-space-1); }
 .v2-choice__name { font-weight: var(--v2-weight-medium); }
 .v2-choice__logo { display: block; width: auto; height: var(--v2-logo-height); margin-bottom: var(--v2-space-2); align-self: flex-start; }
@@ -259,7 +262,7 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-choices.is-list { grid-template-columns: minmax(0, 1fr); max-width: var(--v2-field-width); gap: var(--v2-space-3); }
 .v2-choices.is-list .v2-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--v2-space-3); align-items: start; }
 .v2-choices.is-list .v2-choice input { position: static; opacity: 1; margin-top: var(--v2-space-1); accent-color: var(--v2-accent); }
-.v2-choices.is-list .v2-choice label, .v2-choices.is-list .v2-choice input:checked + label, .v2-choices.is-list .v2-choice input:focus-visible + label { padding: 0; border: 0; background: none; }
+.v2-choices.is-list .v2-choice label, .v2-choices.is-list .v2-choice input:checked + label, .v2-choices.is-list .v2-choice input:focus-visible + label { padding: 0; border: 0; background: none; outline: 0; }
 .v2-choices-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--v2-space-4); margin: var(--v2-space-4) 0; }
 .v2-switch input, .v2-choice input[type=checkbox], .v2-ack input { accent-color: var(--v2-accent); }
 .v2-switch label { display: inline-flex; align-items: center; gap: var(--v2-space-2); cursor: pointer; }
@@ -350,13 +353,28 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 	.v2-table td.is-action:has(> .v2-actions), .v2-table td.is-action:has(> .v2-row-actions) { grid-column: 1 / -1; grid-row: auto; text-align: left; }
 	.v2-table td.is-action > .v2-actions, .v2-table td.is-action > .v2-row-actions { justify-content: flex-start; }
 	.v2-table td:not(.is-primary):not(.is-action) { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--v2-space-1) var(--v2-space-2); color: var(--v2-text-soft); font-size: var(--v2-text-size-small); }
-	.v2-table td[data-label]:not(.is-primary):not(.is-action)::before { content: attr(data-label); flex: none; min-width: 5em; color: var(--v2-text-muted); }
+	.v2-table td[data-label]:not(.is-primary):not(.is-action)::before { content: attr(data-label); flex: 1 0 100%; color: var(--v2-text-muted); }
 	.v2-table td:empty { display: none; }
+	/* a cell whose only content is an empty element (no value) prints no label either */
+	.v2-table td:not(.is-primary):not(.is-action):has(> :only-child:empty) { display: none; }
 	.v2-table .is-end { text-align: right; }
 	.v2-table .v2-usage { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; flex: 1 1 100%; }
 	.v2-facts__row { grid-template-columns: minmax(0, 1fr); gap: var(--v2-space-1); }
 	.v2-header__actions { width: 100%; }
 	.v2-header__actions .v2-confirm__ask { left: 0; right: auto; }
+}
+/* touch: a hit area of 40px for the small controls (a desktop row keeps its height) */
+@media (max-width: 900px), (pointer: coarse) {
+	.v2-copy, .v2-btn.is-small, .v2-segment__item { min-height: 40px; }
+	.v2-copy { display: inline-flex; align-items: center; line-height: 1.2; }
+	.v2-header__back a { display: inline-flex; align-items: center; min-height: 40px; }
+	.v2-tabs__tab { display: flex; align-items: center; min-height: 40px; padding-top: 0; padding-bottom: 0; }
+	.v2-details > summary, .v2-disclosure summary { display: flex; align-items: center; min-height: 40px; }
+}
+@media (min-width: 601px) {
+	/* the activity log: the time takes what it needs, the service and the text follow it closely */
+	.v2-activity .v2-table th:first-child, .v2-activity .v2-table td:first-child { width: 1%; white-space: nowrap; padding-right: var(--v2-space-5); }
+	.v2-activity .v2-table .is-wide { width: auto; }
 }
 .v2-activity__day { margin: var(--v2-space-4) 0 var(--v2-space-2); font-size: var(--v2-text-size-small); color: var(--v2-text-muted); }
 .v2-overview-page > .v2-section { margin-top: var(--v2-space-6); }
