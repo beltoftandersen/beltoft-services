@@ -510,6 +510,12 @@ same( order.appView( apps1, newPlans[ 2 ], 'odoo', 'nope' ).items[ 1 ].value, 'v
 same( [ order.signature( apps1, newPlans[ 0 ] ), order.signature( apps1, newPlans[ 2 ] ), order.signature( null, newPlans[ 2 ] ) ], [ '010', '000', '' ], 'which tiles are off, as one string' );
 const sys = { default: 9000, options: [ { id: 9000, family: 'debian-12' }, { id: 9001, family: 'ubuntu-24.04' } ] };
 same( [ order.osFor( sys, '9001' ), order.osFor( sys, '9999' ), order.osFor( sys, '' ), order.osFor( null, '9001' ) ], [ 9001, 9000, 9000, 0 ], 'the system a plan offers for a wanted one' );
+const fitOpts = [ { id: 1, family: 'ubuntu-22.04' }, { id: 2, family: 'ubuntu-24.04' }, { id: 3, family: 'debian-12' } ];
+const fitTile = [ { value: '1' }, { value: '2' } ];
+same( order.fitSystem( [ 'ubuntu-24.04' ], fitOpts, fitTile, '1' ), { take: '2', drop: false }, 'the tile holds a version the app does not run on but another version of the tile fits: that version is taken' );
+same( order.fitSystem( [ 'debian-12' ], fitOpts, fitTile, '1' ), { take: '', drop: true }, 'no version of the tile fits: the app is dropped' );
+same( order.fitSystem( [], fitOpts, fitTile, '1' ), { take: '', drop: false }, 'an app with no families runs on all: nothing' );
+same( order.fitSystem( [ 'ubuntu-22.04', 'ubuntu-24.04' ], fitOpts, fitTile, '2' ), { take: '', drop: false }, 'the version already fits: nothing' );
 same( [ order.texts( newPlans[ 1 ], false ), order.texts( newPlans[ 1 ], true ), order.texts( newPlans[ 2 ], true ) ],
 	[ { price: 'C11', hourly: 'H11', summary: 'S11' }, { price: 'C11b', hourly: 'H11b', summary: 'S11b' }, { price: 'P12', hourly: '', summary: 'S12' } ], 'the texts follow the plan and the backups box; a plan without backups ignores it' );
 same( order.cardLines( newPlans[ 1 ], false ), [ 'Fast', '4 vCPU', 'C11', 'H11' ], 'the lines of a plan card' );

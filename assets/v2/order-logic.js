@@ -123,6 +123,31 @@
 		return system ? ( listed ? parseInt( wanted, 10 ) : system.default ) : 0;
 	}
 
+	/* A system tile was chosen while an app is chosen (the classic page's fit() before drop()): wanted is the families the app runs on,
+	 * options the systems ([{ id, family }]), versions the tile's versions ([{ value }]), current the version the tile holds. Returns
+	 * { take, drop }: take is another version of the same tile the app runs on (the tile is set to it and the app is kept), else drop is
+	 * true when the app does not run on the tile (no app is chosen and the page says why). An app without families runs on all. */
+	function fitSystem( wanted, options, versions, current ) {
+		var family = {};
+		var take = '';
+
+		( options || [] ).forEach( function ( o ) {
+			family[ String( o.id ) ] = o.family || '';
+		} );
+
+		if ( ! ( wanted || [] ).length || wanted.indexOf( family[ String( current ) ] || '' ) >= 0 ) {
+			return { take: '', drop: false };
+		}
+
+		( versions || [] ).forEach( function ( v ) {
+			if ( ! take && wanted.indexOf( family[ String( v.value ) ] || '' ) >= 0 ) {
+				take = String( v.value );
+			}
+		} );
+
+		return { take: take, drop: '' === take };
+	}
+
 	/* The texts a plan card and the summary show: the plan's own, for the plan without or with backups (pay as you go changes its lines). */
 	function texts( plan, backups ) {
 		var on = !! backups && plan.backups;
@@ -284,6 +309,7 @@
 		appView: appView,
 		signature: signature,
 		osFor: osFor,
+		fitSystem: fitSystem,
 		texts: texts,
 		cardLines: cardLines,
 		appBody: appBody,

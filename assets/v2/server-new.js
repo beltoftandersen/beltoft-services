@@ -223,12 +223,24 @@
 							app.redraw();
 						}
 					} );
-					// A system was chosen: when the chosen app does not run on it, no app is chosen and the page says why.
+					// A system was chosen: when the chosen app runs on another version of that tile, that version is taken; when it
+					// runs on none, no app is chosen and the page says why (the classic order: fit, then drop).
 					os.node.addEventListener( 'change', function () {
-						if ( srv.runsOn( app.families(), family() ) ) {
-							app.redraw();
-						} else {
+						var group = set.system.groups.filter( function ( g ) {
+							return ( g.versions || [] ).some( function ( v ) {
+								return String( v.value ) === String( os.value() );
+							} );
+						} )[ 0 ];
+						var fit = logic.fitSystem( app.families(), set.system.options, group ? group.versions : [], os.value() );
+
+						if ( fit.take ) {
+							os.set( fit.take );
+						}
+
+						if ( fit.drop && ! srv.runsOn( app.families(), family() ) ) {
 							app.drop();
+						} else {
+							app.redraw();
 						}
 					} );
 					// The page opens on a pair that fits (an address may name an app).
