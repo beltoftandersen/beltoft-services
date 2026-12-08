@@ -1150,7 +1150,10 @@
 			// A modal of the page (the two-factor wizard) is drawn in the frame: bring its top into the parent's view.
 			if ( logic.scrollModal( modalTop, msg.modalTop ) ) {
 				window.setTimeout( function () {
-					var y = frame.getBoundingClientRect().top + ( window.pageYOffset || 0 ) + msg.modalTop - 16;
+					// On a phone the side column is a bar fixed at the top: the modal's top goes below it.
+					var side = doc.querySelector( '.bs-v2__side' );
+					var bar = side && /sticky|fixed/.test( window.getComputedStyle( side ).position ) && side.offsetHeight < 120 ? side.offsetHeight : 0;
+					var y = frame.getBoundingClientRect().top + ( window.pageYOffset || 0 ) + msg.modalTop - 16 - bar;
 
 					window.scrollTo( { top: Math.max( 0, y ), behavior: 'auto' } );
 				}, 120 );
