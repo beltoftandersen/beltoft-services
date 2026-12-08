@@ -1152,7 +1152,10 @@
 				window.setTimeout( function () {
 					// On a phone the side column is a bar fixed at the top: the modal's top goes below it.
 					var side = doc.querySelector( '.bs-v2__side' );
-					var bar = side && /sticky|fixed/.test( window.getComputedStyle( side ).position ) && side.offsetHeight < 120 ? side.offsetHeight : 0;
+					var bar =
+						side && /sticky|fixed/.test( window.getComputedStyle( side ).position ) && side.offsetHeight < 120
+							? side.offsetHeight
+							: 0;
 					var y = frame.getBoundingClientRect().top + ( window.pageYOffset || 0 ) + msg.modalTop - 16 - bar;
 
 					window.scrollTo( { top: Math.max( 0, y ), behavior: 'auto' } );
@@ -1187,6 +1190,12 @@
 			// An account page of ours says so within moments (account-embed.js); a page that does not is not one.
 			window.clearTimeout( quiet );
 			quiet = window.setTimeout( function () {
+				// The customer went to another page meanwhile: nothing is finished for them.
+				if ( ! box.isConnected ) {
+					stop();
+
+					return;
+				}
 				if ( 'about:blank' !== path && logic.silent( lastMsgAt, before ) ) {
 					finish( [] );
 				}
@@ -1194,7 +1203,7 @@
 
 			// A page that never says it is there (the login page after the session ended, an error page) is not shown as if it were the form.
 			timer = window.setTimeout( function () {
-				if ( ! shown ) {
+				if ( ! shown && box.isConnected ) {
 					line.hidden = false;
 					line.textContent = o.failed || '';
 				}

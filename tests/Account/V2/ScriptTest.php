@@ -123,7 +123,7 @@ class ScriptTest extends \WP_UnitTestCase {
 	public function test_the_stored_copy_is_cleared_at_logout_and_on_401(): void {
 		$js = $this->js();
 		$this->assertStringContainsString( "addEventListener( 'click', storeClear )", $js );
-		$this->assertMatchesRegularExpression( '/function toLogin\(\) \{\s*storeClear\(\);/', $js );
+		$this->assertMatchesRegularExpression( '/function toLogin\( body \) \{[^}]*\}\s*storeClear\(\);/', $js );
 	}
 
 	public function test_it_sends_the_login_cookie_only_to_its_own_site_and_uses_the_existing_live_script(): void {
@@ -406,5 +406,24 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/^\t\trecords: records,$/m', $ui );
 		$this->assertStringContainsString( '.v2-records__item', $css );
 		$this->assertDoesNotMatchRegularExpression( '/hosting/i', $ui . $css, 'The core names no feature.' );
+	}
+
+	/** The rules of the engine that a review found missing: each stays in the source. */
+	public function test_the_engine_keeps_its_review_rules(): void {
+		$js = $this->js();
+
+		// A dead session leads to the login page the server names, also from a call of a view.
+		$this->assertStringContainsString( "root.setAttribute( 'data-login', body.login )", $js );
+		$this->assertStringContainsString( 'function guardCalls()', $js );
+		// What the customer did is read fresh, and the numbers beside the menu come from the boot call.
+		$this->assertStringContainsString( 'function dropArea(', $js );
+		$this->assertStringContainsString( 'function askCounts()', $js );
+		// A dialog does not outlive the page it was opened on; the link keeps its query string.
+		$this->assertStringContainsString( 'function closeDialogs()', $js );
+		$this->assertStringContainsString( 'true, url.search + url.hash )', $js );
+		// The reload marker of a build is cleared when the tab runs the build.
+		$this->assertStringContainsString( "sessionStorage.removeItem( 'bsv2:reloaded' )", $js );
+		// The frame's quiet timer does nothing for a customer who has left.
+		$this->assertStringContainsString( '! box.isConnected', (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/ui.js' ) );
 	}
 }

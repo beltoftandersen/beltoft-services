@@ -33,6 +33,11 @@
 	var kinds = {};
 	var current = null;
 	var timings = { navigations: [] };
+	// Set when the customer did something (a write went out, a view was told to read again): the next page drawn is read fresh.
+	var acted = false;
+	var countsTimer = 0;
+	var countsBusy = false;
+	var countsLast = 0;
 	var STORE_AGE = 5 * 60 * 1000;
 
 	window.__v2 = timings;
@@ -99,6 +104,42 @@
 		} catch ( e ) {
 			/* storage may be off */
 		}
+	}
+
+	// Forgets what is kept of an area (its list and its detail pages: every address under its first segment), in memory and in the session.
+	function dropArea( route ) {
+		var first = String( route || '' ).split( '/' )[ 0 ];
+		var prefix = storeKey( first );
+		var mine = function ( key ) {
+			return '' === first ? '' === key : key === first || 0 === key.indexOf( first + '/' );
+		};
+
+		Object.keys( memory ).forEach( function ( key ) {
+			if ( mine( key ) ) {
+				delete memory[ key ];
+			}
+		} );
+		if ( ! prefix ) {
+			return;
+		}
+		try {
+			Object.keys( sessionStorage ).forEach( function ( key ) {
+				var head = storeKey( '' );
+				if ( 0 === key.indexOf( head ) && mine( key.slice( head.length ) ) ) {
+					sessionStorage.removeItem( key );
+				}
+			} );
+		} catch ( e ) {
+			/* ignore */
+		}
+	}
+
+	// The customer did something that changes what the lists say: the area they are in and the overview are read fresh from now on.
+	function didSomething() {
+		acted = true;
+		dropArea( currentRoute() );
+		dropArea( '' );
+		askCounts();
 	}
 
 	function storeClear() {
@@ -302,6 +343,7 @@
 				return go( to, push ), undefined;
 			},
 			reload: function () {
+				didSomething();
 				return reload( currentRoute() );
 			},
 			// The answer of another view (its data and live part), read without drawing it: a step of one page that holds a form of another.
@@ -435,7 +477,13 @@
 		var asking = Array.prototype.some.call( view.querySelectorAll( '.v2-confirm__ask' ), function ( box ) {
 			return ! box.querySelector( '[aria-busy]' );
 		} );
-		var typing = el && view.contains( el ) && /^(INPUT|TEXTAREA|SELECT)$/.test( el.tagName );
+		// A tick box, a radio or a button that has the focus after a click is no typing; a disabled field neither (a switch being carried out).
+		var typing =
+			el &&
+			view.contains( el ) &&
+			! el.disabled &&
+			/^(INPUT|TEXTAREA|SELECT)$/.test( el.tagName ) &&
+			! ( 'INPUT' === el.tagName && /^(checkbox|radio|button|submit|reset|image)$/i.test( el.type || '' ) );
 		var answered = typing && el.closest( '.v2-confirm__ask' ) && el.closest( '.v2-confirm__ask' ).querySelector( '[aria-busy]' );
 		return !! ( doc.querySelector( 'dialog[open]' ) || asking || ( typing && ! answered ) );
 	}
@@ -522,7 +570,11 @@
 		main.setAttribute( 'aria-busy', 'false' );
 	}
 
-	function toLogin() {
+	// The session is gone (the server answered 401, or the cookie of a call is dead): to the login page, the address the server named.
+	function toLogin( body ) {
+		if ( body && body.login ) {
+			root.setAttribute( 'data-login', body.login );
+		}
 		storeClear();
 		location.href =
 			( root.getAttribute( 'data-login' ) || location.origin + '/wp-login.php' ) +
@@ -542,7 +594,9 @@
 			encodeURIComponent( state.n );
 		return window.fetch( url, { credentials: 'same-origin', cache: 'no-store' } ).then( function ( reply ) {
 			if ( 401 === reply.status ) {
-				toLogin();
+				reply.json().then( toLogin, function () {
+					toLogin();
+				} );
 				return null;
 			}
 			return reply.json().then( function ( body ) {
@@ -569,6 +623,112 @@
 				return body;
 			} );
 		} );
+	}
+
+	// -- the numbers beside the menu, and the calls of the page --------------------------------------------------------
+
+	/* What the boot says about this customer alone is drawn by the parts of the scripts ('boot.<key>'). Used at the start and again after
+	 * the customer has done something (a delete or a purchase changes the numbers). */
+	function drawExtras( extras ) {
+		Object.keys( extras || {} ).forEach( function ( key ) {
+			if ( ui.parts[ 'boot.' + key ] ) {
+				ui.parts[ 'boot.' + key ]( extras[ key ], doc );
+			}
+		} );
+	}
+
+	/* The numbers are asked from the same boot call as at the start (never from a copy kept for a route: they are this customer's alone). */
+	function askCounts() {
+		window.clearTimeout( countsTimer );
+		// At most one read in five seconds, whatever the views do.
+		countsTimer = window.setTimeout(
+			function () {
+				countsLast = Date.now();
+				if ( countsBusy || ! state.nonce ) {
+					return;
+				}
+				countsBusy = true;
+				window
+					.fetch( bootUrl + '&lang=' + encodeURIComponent( lang ) + '&route=', { credentials: 'same-origin', cache: 'no-store' } )
+					.then( function ( reply ) {
+						return 200 === reply.status ? reply.json() : null;
+					} )
+					.then( function ( boot ) {
+						// Another customer than the one this page is for is never drawn.
+						if ( boot && boot.user && boot.user.id === state.user ) {
+							drawExtras( boot.extras );
+						}
+					} )
+					.catch( function () {
+						/* the numbers stay as they were */
+					} )
+					.then( function () {
+						countsBusy = false;
+					} );
+			},
+			Math.max( 800, 5000 - ( Date.now() - countsLast ) )
+		);
+	}
+
+	/* The calls the views make to the REST routes go through window.beltoftApi.call (assets/api.js, shared with the classic pages, left as it
+	 * is). Here, on this page only: a write marks that the customer did something; an answer of a dead session (401, or a nonce that is
+	 * refused again after the one retry with the fresh nonce api.js stored) leads to the login page, as a view read does. */
+	function guardCalls() {
+		var api = window.beltoftApi;
+		var original = api && api.call;
+
+		if ( ! original ) {
+			return;
+		}
+		api.call = function ( target, options ) {
+			var method = ( options && options.method ) || 'GET';
+			var mine = 'GET' !== method;
+
+			function judged( reply ) {
+				if ( reply && ( 401 === reply.status || reply.expired ) ) {
+					return window
+						.fetch( bootUrl + '&lang=' + encodeURIComponent( lang ) + '&route=' + encodeURIComponent( '' ), {
+							credentials: 'same-origin',
+							cache: 'no-store'
+						} )
+						.then( function ( check ) {
+							if ( 401 !== check.status ) {
+								return reply;
+							}
+							return check.json().then(
+								function ( body ) {
+									toLogin( body );
+									return reply;
+								},
+								function () {
+									toLogin();
+									return reply;
+								}
+							);
+						} )
+						.catch( function () {
+							return reply;
+						} );
+				}
+				return reply;
+			}
+
+			return original( target, options ).then( function ( reply ) {
+				if ( reply && reply.expired ) {
+					// The nonce ran out: api.js has kept the fresh one from the answer; the call that was refused ran nothing, so it is sent once more.
+					return original( target, options ).then( function ( again ) {
+						if ( mine && again && ! again.expired && 401 !== again.status ) {
+							didSomething();
+						}
+						return judged( again );
+					} );
+				}
+				if ( mine ) {
+					didSomething();
+				}
+				return judged( reply );
+			} );
+		};
 	}
 
 	function remember( route, body ) {
@@ -621,8 +781,31 @@
 		}
 	}
 
-	function go( route, push ) {
+	// A dialog of the page the customer leaves (Back with a form open) is closed and taken away.
+	function closeDialogs() {
+		doc.querySelectorAll( 'dialog.v2-modal' ).forEach( function ( dialog ) {
+			if ( dialog.close ) {
+				try {
+					dialog.close();
+				} catch ( e ) {
+					/* already closed */
+				}
+			}
+			if ( dialog.parentNode ) {
+				dialog.parentNode.removeChild( dialog );
+			}
+		} );
+	}
+
+	function go( route, push, extra ) {
 		var wait;
+		closeDialogs();
+		// After something the customer did, the page they come to is read fresh, not drawn from what was kept.
+		if ( acted ) {
+			acted = false;
+			dropArea( route );
+			dropArea( '' );
+		}
 		// Before anything is drawn (also the frame of a page while its scripts load): is this still the login the page started under?
 		if ( changedHands() ) {
 			return;
@@ -631,7 +814,7 @@
 		if ( wait ) {
 			// The scripts of this area are not on the page yet: the address and the menu change at once, the frame stands until they are in.
 			if ( push ) {
-				history.pushState( { route: route }, '', routeUrl( route ) );
+				history.pushState( { route: route }, '', routeUrl( route ) + ( extra || '' ) );
 			}
 			markMenu( route );
 			main.setAttribute( 'aria-busy', 'true' );
@@ -640,17 +823,17 @@
 				return currentRoute() === route ? went( route, false ) : undefined;
 			} );
 		}
-		return went( route, push );
+		return went( route, push, extra );
 	}
 
-	function went( route, push ) {
+	function went( route, push, extra ) {
 		var started = now();
 		var key = dataRoute( route );
 		var cached = memory[ key ];
 		var fresh = cached && cached.at && Date.now() - cached.at < 20000;
 
 		if ( push ) {
-			history.pushState( { route: route }, '', routeUrl( route ) );
+			history.pushState( { route: route }, '', routeUrl( route ) + ( extra || '' ) );
 		}
 
 		// Another login than the one this page was started under (logged out and in again in another tab): what the page remembers is of
@@ -745,13 +928,10 @@
 				if ( 401 === reply.status ) {
 					reply
 						.json()
-						.then( function ( body ) {
-							if ( body && body.login ) {
-								root.setAttribute( 'data-login', body.login );
-							}
+						.then( toLogin )
+						.catch( function () {
 							toLogin();
-						} )
-						.catch( toLogin );
+						} );
 					return null;
 				}
 				return reply.json();
@@ -765,6 +945,14 @@
 				}
 				timings.boot_ms = Math.round( now() - bootStarted );
 
+				if ( boot.build && boot.build === build ) {
+					// This tab runs the current build: a later deploy may reload it once again.
+					try {
+						sessionStorage.removeItem( 'bsv2:reloaded' );
+					} catch ( e ) {
+						/* ignore */
+					}
+				}
 				if ( boot.build && boot.build !== build ) {
 					try {
 						if ( ! sessionStorage.getItem( 'bsv2:reloaded' ) ) {
@@ -803,11 +991,7 @@
 				state.logout = boot.logout;
 				// What the boot says about this customer alone (the numbers beside the menu, the notices that wait): each key is drawn by the part
 				// a script registered as 'boot.<key>'. The engine names none.
-				Object.keys( boot.extras || {} ).forEach( function ( key ) {
-					if ( ui.parts[ 'boot.' + key ] ) {
-						ui.parts[ 'boot.' + key ]( boot.extras[ key ], doc );
-					}
-				} );
+				drawExtras( boot.extras );
 
 				// A menu entry that names a flag (data-when) is shown to the customers whose boot answer holds that flag.
 				doc.querySelectorAll( '.bs-v2__rail a[data-when]' ).forEach( function ( link ) {
@@ -871,7 +1055,7 @@
 			return;
 		}
 		event.preventDefault();
-		go( url.pathname.slice( basePath.length ).replace( /^\/+|\/+$/g, '' ), true );
+		go( url.pathname.slice( basePath.length ).replace( /^\/+|\/+$/g, '' ), true, url.search + url.hash );
 	} );
 
 	// The console script (the existing one) reports through the classic status bar; here its messages are toasts.
@@ -912,5 +1096,6 @@
 		}
 	} );
 
+	guardCalls();
 	start();
 } )();
