@@ -86,6 +86,8 @@ final class PayStep {
 	 * @return array{url: string, src: string, route: string, framed: bool, t: array<string, string>}
 	 */
 	public static function describe( string $checkout ): array {
+		self::keep_cart_session();
+
 		return array(
 			'url'    => $checkout,
 			'src'    => add_query_arg( 'bs_embed', '1', $checkout ),
@@ -93,6 +95,27 @@ final class PayStep {
 			'framed' => '' !== $checkout && self::cart_is_services_only(),
 			't'      => self::words(),
 		);
+	}
+
+	/**
+	 * The frame is a new request that must see the cart this request just filled. A REST request does not set the shop's session cookie (a
+	 * logged-in customer counts as having a session, so the shop never sends it) and saves the session only at shutdown: the frame then
+	 * loaded an empty cart, in every second try. Both are done here, as the shop does on its own pages.
+	 */
+	private static function keep_cart_session(): void {
+		$session = function_exists( 'WC' ) ? WC()->session : null;
+
+		if ( ! is_object( $session ) ) {
+			return;
+		}
+
+		if ( method_exists( $session, 'set_customer_session_cookie' ) && ! headers_sent() ) {
+			$session->set_customer_session_cookie( true );
+		}
+
+		if ( method_exists( $session, 'save_data' ) ) {
+			$session->save_data();
+		}
 	}
 
 	/**
