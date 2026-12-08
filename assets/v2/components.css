@@ -164,7 +164,7 @@
 .v2-btn.is-danger { background: none; border-color: color-mix(in srgb, var(--v2-button-danger) 60%, transparent); color: var(--v2-button-danger); }
 .v2-btn.is-danger:hover, .v2-btn.is-danger:focus-visible { background: color-mix(in srgb, var(--v2-button-danger) 8%, transparent); border-color: var(--v2-button-danger); color: var(--v2-button-danger); }
 .v2-btn.is-small { min-height: var(--v2-button-height-small); padding: 0 var(--v2-space-3); font-size: var(--v2-text-size-small); }
-.v2-btn:disabled { opacity: .45; cursor: not-allowed; }
+.v2-btn:disabled, .v2-btn[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .v2-btn[aria-busy="true"] { position: relative; cursor: progress; opacity: .7; }
 .v2-btn[aria-busy="true"]::after { content: ""; width: var(--v2-dot-size); height: var(--v2-dot-size); border-radius: 50%; background: currentcolor; animation: v2-pulse 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .v2-btn[aria-busy="true"]::after { animation: none; } }
