@@ -23,6 +23,11 @@ defined( 'ABSPATH' ) || exit;
 final class OverviewView implements View {
 
 	/**
+	 * Rows of one card of the overview.
+	 */
+	private const CARD_ROWS = 5;
+
+	/**
 	 * Hooks.
 	 */
 	public static function register(): void {
@@ -137,7 +142,8 @@ final class OverviewView implements View {
 			);
 		}
 
-		$limit = max( 1, (int) apply_filters( 'beltoft_services_overview_limit', Overview::LIMIT ) );
+		// The cards of the dashboard hold five rows; the link of the card leads to the whole list.
+		$limit = max( 1, (int) apply_filters( 'beltoft_services_overview_limit', self::CARD_ROWS ) );
 
 		/**
 		 * The blocks of the overview that a view of the dashboard draws itself (the server rows, with their live bars). A feature adds:
