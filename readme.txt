@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.77.0
+Stable tag: 0.78.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,9 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.78.0 =
+* New dashboard: the inner pages look like the original dashboard. Detail pages have one head (back link and buttons, then the name, then status and product), lists are boxed rows, tab content sits in a boxed panel, the main action of a block is filled, small actions are links and deletion is a folded red row. The top bar names the item on a detail page. No function changed.
 
 = 0.77.0 =
 * New dashboard: ordering a server or a database offers the same add-ons as the checkout's configuration step (extra IPv4 addresses, extra disk or extra storage, daily backups for a database, Managed, priority support), with the same prices and words. The choices are checked and put in the cart by the code the checkout uses, so the cart is the same.
