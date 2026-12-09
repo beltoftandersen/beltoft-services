@@ -37,6 +37,14 @@
         "label": "Delete a service suspended for breach after this many days",
         "desc": "Counted from the day the hold was set, and only when deletion above is On. Otherwise you get an alert when the days are over."
     },
+    "v2_takeover": {
+        "tab": "general",
+        "section": "general",
+        "type": "checkbox",
+        "default": 0,
+        "label": "New dashboard on the My Account address",
+        "desc": "On: a logged-in customer who opens My Account gets the new dashboard on that address, the classic account addresses lead to its pages, and the new dashboard no longer links to the classic one. Off: the new dashboard stays on its own address and the classic My Account is untouched. This is the switch to turn back if something is wrong."
+    },
     "admin_email": {
         "tab": "general",
         "section": "general",
@@ -1058,7 +1066,7 @@
         "min": 0,
         "max": 365,
         "label": "Days a customer may press Try again after the domain proof was not found",
-        "desc": "The name stays reserved for that customer for this time. After it the name is free for a new order. 0 turns Try again off."
+        "desc": "The name is not held for that customer: until the proof is found, another customer may order it, and then Try again fails. 0 turns Try again off."
     },
     "mail_rl_minute": {
         "tab": "mail",
