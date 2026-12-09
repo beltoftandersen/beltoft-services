@@ -503,6 +503,9 @@
 			return;
 		}
 
+		// A service the customer only sees (held by the e-mail address alone) is drawn without anything that acts.
+		ui.setReadOnly( !! ( body && body.live && true === body.live.read_only ) );
+
 		// A view may keep what the customer is working in and draw only a part of itself when it is read again.
 		if ( 'refresh' === source && current === route && def.partial && def.partial( body, ctx(), view ) ) {
 			schedule( def, route, body );
@@ -511,6 +514,9 @@
 
 		title.textContent = def.title( body, strings ) || '';
 		clear( view );
+		if ( ui.isReadOnly() && strings.readOnly ) {
+			view.appendChild( ui.notice( 'info', strings.readOnly ) );
+		}
 		view.appendChild( def.render( body, ctx(), route ) );
 		main.setAttribute( 'aria-busy', 'false' );
 		doc.title = ( title.textContent ? title.textContent + ' | ' : '' ) + baseTitle;

@@ -118,6 +118,15 @@ class ApiTest extends MonitoringTestCase {
 		$this->assertSame( '192.0.2.99', $own->get_data()['data']['ip'] );
 	}
 
+	public function test_the_owner_of_a_server_gets_no_read_only_flag(): void {
+		$r = $this->server();
+		wp_set_current_user( (int) $r->license()['user_id'] );
+		$answer = $this->get( 'servers/' . $this->slug( $r ) );
+
+		$this->assertSame( 200, $answer->get_status() );
+		$this->assertArrayNotHasKey( 'read_only', $answer->get_data()['live'] );
+	}
+
 	public function test_a_guest_licence_matched_by_email_opens_as_in_the_classic_list_for_that_customer_only(): void {
 		$r = $this->server();
 		$r->license(); // The licence has a user_id; a licence held by e-mail only has none.
@@ -128,8 +137,16 @@ class ApiTest extends MonitoringTestCase {
 		wp_set_current_user( $user );
 
 		// The classic list shows and opens such a licence (read only); every action route still asks for the owner. Someone else gets nothing.
-		$this->assertSame( 200, $this->get( 'servers/' . (int) $r->license()['id'] )->get_status() );
+		$seen = $this->get( 'servers/' . (int) $r->license()['id'] );
+		$this->assertSame( 200, $seen->get_status() );
 		$this->assertFalse( $r->owned_by( $user ) );
+
+		// The page is read only for them: the live part says so (per customer, never cached), and no write route lets them in.
+		$this->assertTrue( $seen->get_data()['live']['read_only'] );
+		foreach ( array( '/resources/' . $r->id() . '/actions/reboot', '/resources/' . $r->id() . '/delete' ) as $write ) {
+			$refused = rest_do_request( new \WP_REST_Request( 'POST', '/beltoft-services/v1' . $write ) );
+			$this->assertSame( 403, $refused->get_status(), $write );
+		}
 
 		wp_set_current_user( self::factory()->user->create( array( 'user_email' => 'someone-else@example.com' ) ) );
 		$this->assertSame( 403, $this->get( 'servers/' . (int) $r->license()['id'] )->get_status() );

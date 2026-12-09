@@ -451,7 +451,7 @@ final class TakeoverTest extends TestCase {
 		foreach ( glob( BELTOFT_SERVICES_PATH . 'assets/v2/*.js' ) as $path ) {
 			$name = basename( $path );
 
-			if ( in_array( $name, array( 'app.js', 'ui.js', 'server-tabs.js' ), true ) || in_array( $name, $files, true ) ) {
+			if ( in_array( $name, array( 'app.js', 'ui.js', 'server-tabs.js', 'databases.js' ), true ) || in_array( $name, $files, true ) ) {
 				continue;
 			}
 

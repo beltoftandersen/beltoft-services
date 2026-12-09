@@ -314,6 +314,6 @@ final class V2Views implements View {
 
 		$resource = $this->owned_box( $user_id, $arg );
 
-		return $resource ? V2Panes::live( $resource ) : array();
+		return $resource ? V2Panes::live( $resource ) + \BeltoftServices\Account\V2\ViewOnly::of( $resource, $user_id ) : array();
 	}
 }

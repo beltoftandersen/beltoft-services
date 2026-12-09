@@ -307,6 +307,9 @@
 	/* { label, tone: primary|secondary|danger, small, href, onClick( button ) -> Promise|undefined }. While the promise runs the button is busy
 	 * (aria-busy, disabled, text kept) and it is released when the promise settles. */
 	function button( o ) {
+		if ( readOnly && ! o.href && ( o.onClick || o.submit ) ) {
+			return h( 'span', { hidden: true } );
+		}
 		var cls = 'v2-btn is-' + ( o.tone || 'secondary' ) + ( o.small ? ' is-small' : '' );
 		var el = o.href
 			? h( 'a', { class: cls, href: o.href, target: o.external ? '_blank' : null, rel: o.external ? 'noopener noreferrer' : null }, [
@@ -334,6 +337,18 @@
 			} );
 		}
 		return el;
+	}
+
+	/* A page of a service the customer sees but does not own (held by the e-mail address alone) is read only: app.js sets this from the live part
+	 * of the answer before it draws, and no button that acts, no form field and no tick is made, so no dialog opens either. Links stay. */
+	var readOnly = false;
+
+	function setReadOnly( on ) {
+		readOnly = true === on;
+	}
+
+	function isReadOnly() {
+		return readOnly;
 	}
 
 	function busy( el, on ) {
@@ -597,6 +612,9 @@
 			'data-v2-required': o.required || null
 		};
 		var input;
+		if ( readOnly ) {
+			attrs.disabled = true;
+		}
 		if ( 'select' === o.kind ) {
 			input = h(
 				'select',
@@ -686,7 +704,7 @@
 		if ( 'select' === kind ) {
 			el = h(
 				'select',
-				{ class: 'v2-input', 'aria-label': o.label, disabled: o.disabled ? true : null },
+				{ class: 'v2-input', 'aria-label': o.label, disabled: o.disabled || readOnly ? true : null },
 				( o.options || [] ).map( function ( opt ) {
 					return h( 'option', { value: opt.value, selected: String( opt.value ) === String( o.value ) ? true : null }, [
 						opt.label
@@ -699,7 +717,7 @@
 				class: 'v2-checkbox',
 				'aria-label': o.label,
 				checked: o.value ? true : null,
-				disabled: o.disabled ? true : null
+				disabled: o.disabled || readOnly ? true : null
 			} );
 		} else {
 			el = h( 'input', {
@@ -710,7 +728,7 @@
 				maxlength: o.maxlength || null,
 				autocomplete: 'off',
 				spellcheck: 'false',
-				disabled: o.disabled ? true : null
+				disabled: o.disabled || readOnly ? true : null
 			} );
 		}
 		if ( o.onChange ) {
@@ -731,7 +749,7 @@
 			id: id,
 			name: o.name || null,
 			checked: o.checked ? true : null,
-			disabled: o.disabled ? true : null,
+			disabled: o.disabled || readOnly ? true : null,
 			'aria-describedby': o.hint ? id + '-hint' : null
 		} );
 		var box = h( 'div', { class: 'v2-check' }, [
@@ -1289,6 +1307,8 @@
 		table: table,
 		button: button,
 		busy: busy,
+		setReadOnly: setReadOnly,
+		isReadOnly: isReadOnly,
 		emptyOffer: emptyOffer,
 		dangerButton: dangerButton,
 		notice: notice,

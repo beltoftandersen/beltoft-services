@@ -468,7 +468,7 @@ final class V2Views implements View {
 
 		list( $badge, $tone ) = ServiceArea::state( $r );
 
-		return array(
+		return \BeltoftServices\Account\V2\ViewOnly::of( $r, $user_id ) + array(
 			'head'    => array(
 				'group'    => Panel::group( $state, $r ),
 				'badge'    => $badge,

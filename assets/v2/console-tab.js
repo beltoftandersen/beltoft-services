@@ -14,6 +14,9 @@
 	panes.console = function ( p, d, live, ctx ) {
 		var t = S.words( d, p );
 		var cs = p.strings;
+		if ( ui.isReadOnly() ) {
+			return h( 'div' );
+		}
 		var btn = function ( attr, label, hidden ) {
 			var a = { type: 'button', class: 'v2-btn is-secondary is-small' };
 			a[ attr ] = true;

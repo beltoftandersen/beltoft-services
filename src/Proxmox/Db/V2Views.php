@@ -439,7 +439,7 @@ final class V2Views implements View {
 		$show_power = 'ready' === $card['kind'] && ( $card['power']['busy'] || in_array( $power, array( 'running', 'stopped' ), true ) );
 		$actions    = array_keys( (array) $card['power']['actions'] );
 
-		return array(
+		return \BeltoftServices\Account\V2\ViewOnly::of( $resource, $user_id ) + array(
 			'cost'    => Text::plain_text( (string) Estimate::cost_line( $resource->id() ) ),
 			'head'    => array(
 				'group'      => $group,

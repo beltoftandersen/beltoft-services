@@ -264,7 +264,7 @@
 	function renameNode( ctx, d, pane ) {
 		var t = d.t;
 		var open;
-		if ( ! pane || ! pane.can_rename ) {
+		if ( ! pane || ! pane.can_rename || ui.isReadOnly() ) {
 			return h( 'h2', { class: 'v2-header__title' }, [ d.name ] );
 		}
 		open = h( 'button', { type: 'button', class: 'v2-header__rename', 'aria-label': fill( t.renameLabel, d.name ) }, [

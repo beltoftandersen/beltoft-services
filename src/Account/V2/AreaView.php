@@ -233,7 +233,7 @@ abstract class AreaView implements View {
 
 		$resource = Resource::for_license( $license_id );
 
-		if ( ! $resource || ! $resource->owned_by( $user_id ) || Resource::gone( $resource ) || ! $this->owns( $resource ) ) {
+		if ( ! $resource || ! $resource->visible_to( $user_id ) || Resource::gone( $resource ) || ! $this->owns( $resource ) ) {
 			return null;
 		}
 
@@ -329,7 +329,7 @@ abstract class AreaView implements View {
 			$resource = Resource::find( (int) ( $row['id'] ?? 0 ) );
 
 			// The ids come from the cached list: a service that has changed hands since is left out.
-			if ( $resource && ! Resource::gone( $resource ) && $resource->owned_by( get_current_user_id() ) ) {
+			if ( $resource && ! Resource::gone( $resource ) && $resource->visible_to( get_current_user_id() ) ) {
 				$full                     = $area->row( LicenseView::license( $resource->license() ), $resource );
 				$live[ (int) $row['id'] ] = $this->row_live( $full, $resource );
 			}
@@ -405,7 +405,7 @@ abstract class AreaView implements View {
 
 		$resource = $this->owned( $user_id, $arg );
 
-		return $resource ? $this->page_live( $resource ) : array();
+		return $resource ? $this->page_live( $resource ) + ViewOnly::of( $resource, $user_id ) : array();
 	}
 
 	/**

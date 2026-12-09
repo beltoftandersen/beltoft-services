@@ -482,6 +482,7 @@ final class Shell {
 			'menu'     => __( 'Menu', 'beltoft-services' ),
 			'other_tab' => Takeover::on() ? '' : __( 'Open this tab in the current My Account', 'beltoft-services' ),
 			'ok'       => __( 'OK', 'beltoft-services' ),
+			'readOnly' => __( 'This service is linked to your email address. Log in with the account that bought it to manage it.', 'beltoft-services' ),
 		);
 
 		/**

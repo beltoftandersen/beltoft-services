@@ -500,7 +500,7 @@ final class V2Views implements View {
 		 * @param array<string, mixed> $live     Live part so far.
 		 * @param Resource             $resource The server.
 		 */
-		return (array) apply_filters( 'beltoft_services_v2_server_live', array(
+		return \BeltoftServices\Account\V2\ViewOnly::of( $resource, $user_id ) + (array) apply_filters( 'beltoft_services_v2_server_live', array(
 			'server' => Servers::live( $resource ),
 			'cost'   => \BeltoftServices\Account\V2\Text::plain_text( (string) \BeltoftServices\Usage\Estimate::cost_line( $resource->id() ) ),
 			'head'   => array(

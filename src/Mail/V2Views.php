@@ -373,6 +373,6 @@ final class V2Views implements View {
 			return array();
 		}
 
-		return V2Panes::live( $resource, MailView::data( $resource, array( 'mailboxes', 'aliases' ) ) );
+		return V2Panes::live( $resource, MailView::data( $resource, array( 'mailboxes', 'aliases' ) ) ) + \BeltoftServices\Account\V2\ViewOnly::of( $resource, $user_id );
 	}
 }
