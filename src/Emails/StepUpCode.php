@@ -82,6 +82,9 @@ final class StepUpCode extends \WC_Email {
 	 * @param string   $code    The code.
 	 */
 	public function trigger( \WP_User $user, string $purpose, string $code ): bool {
+		// WooCommerce keeps the first default subject and heading it translated in $this->settings; this object is reused for the next mail
+		// in the process, which would carry the first customer's language. Read the saved settings again for every send.
+		$this->init_settings();
 		$this->setup_locale();
 		$sent = false;
 

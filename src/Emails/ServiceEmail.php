@@ -181,6 +181,9 @@ abstract class ServiceEmail extends \WC_Email {
 		$deliver = function () use ( $build, &$values, &$sent ): void {
 			// WooCommerce's locale set up and restore are inside the language too: the site's language plugin keeps its own
 			// state around them, and one that closes after the language was put back leaves it behind.
+			// WooCommerce keeps the first default subject and heading it translated in $this->settings; this object is reused for the
+			// next mail in the process, which would carry the first customer's language. Read the saved settings again for every send.
+			$this->init_settings();
 			$this->setup_locale();
 
 			try {

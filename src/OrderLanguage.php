@@ -56,11 +56,22 @@ final class OrderLanguage {
 		$key    = trim( (string) Settings::get( 'usage_order_language_meta' ) );
 		$locale = $order && '' !== $key ? self::locale_for( (string) $order->get_meta( $key ) ) : '';
 
+		$customer = $user_id ?: ( $order ? (int) $order->get_customer_id() : 0 );
+
 		if ( '' === $locale && $runner ) {
-			$locale = self::customer_locale( $user_id ?: ( $order ? (int) $order->get_customer_id() : 0 ) );
+			$locale = self::customer_locale( $customer );
 		}
 
-		$switched = '' !== $locale && determine_locale() !== $locale && switch_to_locale( $locale );
+		// A customer with no language to go by gets the site's language, not the language of whoever triggered the mail: an administrator
+		// working in a Danish screen must not make an English customer's mail Danish. The customer's own request is their own signal.
+		if ( '' === $locale && $runner && $customer > 0 && get_current_user_id() !== $customer ) {
+			$locale = self::site_locale();
+		}
+
+		// The filter WooCommerce's locale set up leaves behind when its restore is stood down (the language plugin does that): it is
+		// the state of the request, not of a mail.
+		$had_filter = (bool) has_filter( 'plugin_locale', 'get_locale' );
+		$switched   = '' !== $locale && determine_locale() !== $locale && switch_to_locale( $locale );
 
 		try {
 			if ( $runner && '' !== $locale ) {
@@ -72,7 +83,20 @@ final class OrderLanguage {
 			if ( $switched ) {
 				restore_previous_locale();
 			}
+
+			if ( ! $had_filter && has_filter( 'plugin_locale', 'get_locale' ) ) {
+				remove_filter( 'plugin_locale', 'get_locale' );
+			}
 		}
+	}
+
+	/**
+	 * The installed WordPress locale of the site itself (the language setting, else en_US).
+	 */
+	private static function site_locale(): string {
+		$wplang = (string) get_option( 'WPLANG' );
+
+		return '' !== $wplang ? $wplang : 'en_US';
 	}
 
 	/**

@@ -247,13 +247,93 @@ final class OrderLanguageTest extends TestCase {
 		$this->assertSame( array( 'da' ), $this->called );
 	}
 
-	public function test_a_customer_with_no_source_is_unchanged(): void {
+	public function test_a_customer_with_no_source_gets_the_sites_language_whoever_triggers_the_mail(): void {
 		$this->runner();
 		$message = $this->send( $this->service( '', $this->customer( '' ) ) );
 
-		$this->assertSame( array(), $this->called );
-		$this->assertStringNotContainsString( 'reqlang', $message );
+		$this->assertSame( array( 'en' ), $this->called );
+		$this->assertStringContainsString( 'reqlang=en', $message );
 		$this->assertSame( '', OrderLanguage::customer_locale( 0 ) );
+	}
+
+	public function test_an_administrator_in_a_danish_screen_does_not_make_a_customers_mail_danish(): void {
+		$this->runner();
+		$customer = $this->customer( '' );
+		$admin    = self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $admin );
+		switch_to_locale( 'da_DK' );
+		$inside = '';
+
+		try {
+			OrderLanguage::run_for_mail( null, function () use ( &$inside ): void { $inside = determine_locale() . '/' . $this->active; }, $customer );
+		} finally {
+			restore_previous_locale();
+		}
+
+		$this->assertSame( 'en_US/en', $inside );
+		$this->assertSame( 'en_US', determine_locale() );
+
+		// The customer asking for their own code in their Danish page keeps that language.
+		wp_set_current_user( $customer );
+		switch_to_locale( 'da_DK' );
+
+		try {
+			OrderLanguage::run_for_mail( null, function () use ( &$inside ): void { $inside = determine_locale(); }, $customer );
+		} finally {
+			restore_previous_locale();
+		}
+
+		$this->assertSame( 'da_DK', $inside );
+	}
+
+	public function test_a_reused_email_object_does_not_carry_the_first_mails_language(): void {
+		$this->runner();
+		add_filter( 'gettext', static fn( $t, $o, $d ) => 'beltoft-services' === $d && 'da_DK' === determine_locale() ? 'DA:' . $t : $t, 10, 3 );
+		$email = Emails::get( 'beltoft_services_deletion_warning' );
+		$da    = $this->service( 'da' );
+		$en    = $this->service( 'en' );
+
+		// The same email object is reused: its first translated subject must not stick to it.
+		foreach ( array( $da, $en, $da, $en ) as $i => $r ) {
+			$this->mails = array();
+			$this->assertTrue( $email->trigger( $r, array( 'deletes_at' => time() + DAY_IN_SECONDS ) ) );
+			$expect_da = 0 === $i % 2;
+			$this->assertSame( $expect_da, 0 === strpos( (string) $this->mails[0]['subject'], 'DA:' ), 'mail ' . $i . ': ' . $this->mails[0]['subject'] );
+			$this->assertSame( 'en_US', determine_locale() );
+		}
+	}
+
+	public function test_the_confirmation_code_subject_follows_each_customer_when_one_process_sends_several(): void {
+		$this->runner();
+		add_filter( 'gettext', static fn( $t, $o, $d ) => 'beltoft-services' === $d && 'da_DK' === determine_locale() ? 'DA:' . $t : $t, 10, 3 );
+		$call = new \ReflectionMethod( \BeltoftServices\StepUp::class, 'mail' );
+		$call->setAccessible( true );
+
+		foreach ( array( 'da', 'en', 'da', 'en' ) as $i => $lang ) {
+			$this->mails = array();
+			$call->invoke( null, get_userdata( $this->customer( $lang ) ), 'password', '123456' );
+			$this->assertSame( 'da' === $lang, 0 === strpos( (string) $this->mails[0]['subject'], 'DA:' ), 'mail ' . $i );
+		}
+	}
+
+	public function test_the_plugin_locale_filter_woocommerce_leaves_behind_does_not_outlive_the_mail(): void {
+		OrderLanguage::run_for_mail( null, static function (): void { add_filter( 'plugin_locale', 'get_locale' ); } );
+		$this->assertFalse( has_filter( 'plugin_locale', 'get_locale' ) );
+
+		add_filter( 'plugin_locale', 'get_locale' );
+		OrderLanguage::run_for_mail( null, static function (): void { add_filter( 'plugin_locale', 'get_locale' ); } );
+		$this->assertNotFalse( has_filter( 'plugin_locale', 'get_locale' ), 'A filter that was there before the mail stays.' );
+		remove_filter( 'plugin_locale', 'get_locale' );
+	}
+
+	public function test_a_deleted_order_and_an_order_in_a_language_not_installed_fall_back_without_error(): void {
+		$this->runner();
+		$order = wc_create_order();
+		$order->update_meta_data( '_bs_test_lang', 'xx' );
+		$order->save();
+		OrderLanguage::run_for_mail( $order, static function (): void {}, 0 );
+		OrderLanguage::run_for_mail( false, static function (): void {}, 0 );
+		$this->assertSame( array(), $this->called );
 	}
 
 	public function test_the_confirmation_code_mail_runs_in_the_customers_language(): void {

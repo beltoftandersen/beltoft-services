@@ -28,7 +28,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 <?php require BELTOFT_SERVICES_PATH . 'templates/parts/emails/html-greeting.php'; ?>
 <p><?php echo esc_html( sprintf( /* translators: %s: domain name. */ __( 'Your email domain %s is set up.', 'beltoft-services' ), $mail_domain ) ); ?>
 <?php if ( ! $mail_records ) : ?>
-<?php esc_html_e( 'The DNS records are in place.', 'beltoft-services' ); ?>
+ <?php esc_html_e( 'The DNS records are in place.', 'beltoft-services' ); ?>
 <?php endif; ?>
 </p>
 <?php if ( $mail_records ) : ?>

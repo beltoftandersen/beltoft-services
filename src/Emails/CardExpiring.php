@@ -75,6 +75,9 @@ final class CardExpiring extends \WC_Email {
 	 * @param string   $url     The payment methods page.
 	 */
 	public function trigger( \WP_User $user, string $last4, int $ends, bool $expired, string $url ): bool {
+		// WooCommerce keeps the first default subject and heading it translated in $this->settings; this object is reused for the next mail
+		// in the process, which would carry the first customer's language. Read the saved settings again for every send.
+		$this->init_settings();
 		$this->setup_locale();
 		$sent = false;
 
