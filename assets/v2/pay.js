@@ -18,6 +18,16 @@
 	var logic = window.bsV2PayLogic;
 	var h = ui.h;
 
+	/* The step whose payment was submitted and whose frame is hidden: it still listens (up to LATE_MS) for its order received message. While
+	   there is one, no second step is opened: a second order and frame would run beside the first. { text, step }, or null. */
+	var waiting = null;
+
+	/* Does a step still wait for its payment? { refused, text } (the earlier step's own sentence). The order pages ask it before they place a
+	   line in the cart, so that no second order is made. */
+	function pending() {
+		return logic.startCheck( !! waiting && waiting.step.isConnected, waiting ? waiting.text : '' );
+	}
+
 	/* o: { pay, url, wrap, area, ctx, holder }. Returns true when the step is shown in place of what wrap held, false when the page must leave. */
 	function show( o ) {
 		var origin = window.location.origin;
@@ -42,6 +52,14 @@
 		}
 
 		t = pay.t || {};
+
+		// A payment of an earlier step is still being waited for: this one is refused with the first one's own sentence (true: nothing else to do).
+		if ( pending().refused ) {
+			o.wrap.appendChild( ui.notice( 'info', pending().text, [] ) );
+
+			return true;
+		}
+
 		line = h( 'p', { class: 'v2-muted v2-embed__loading', role: 'status' }, [ t.loading || '' ] );
 		frame = h( 'iframe', { class: 'v2-embed__frame', title: t.title || '', scrolling: 'no' } );
 		step = h( 'div', { class: 'v2-pay', 'data-v2-hold': '' } );
@@ -147,6 +165,9 @@
 		}
 
 		function stop() {
+			if ( waiting && waiting.step === step ) {
+				waiting = null;
+			}
 			window.removeEventListener( 'message', heard );
 			window.removeEventListener( 'popstate', popped, true );
 			window.clearTimeout( timer );
@@ -200,6 +221,7 @@
 				// takes the customer to the service.
 				step.hidden = true;
 				step.style.display = 'none';
+				waiting = { text: t.busy || '', step: step };
 				window.clearTimeout( timer );
 				window.removeEventListener( 'popstate', popped, true );
 				window.setTimeout( function () {
@@ -359,5 +381,5 @@
 		return true;
 	}
 
-	window.bsV2Pay = { show: show };
+	window.bsV2Pay = { show: show, pending: pending };
 } )();

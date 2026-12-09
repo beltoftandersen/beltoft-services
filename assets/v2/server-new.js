@@ -368,6 +368,12 @@
 				logic.appBody( chosen, chosen ? app.args() : null )
 			);
 			body.lang = document.documentElement.getAttribute( 'lang' ) || '';
+			// A payment of an earlier order is still being waited for: no second order is placed beside it.
+			if ( window.bsV2Pay && window.bsV2Pay.pending().refused ) {
+				show( { form: window.bsV2Pay.pending().text } );
+				return;
+			}
+
 			ui.busy( go, true );
 			show( {} );
 

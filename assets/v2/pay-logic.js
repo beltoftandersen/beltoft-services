@@ -137,6 +137,12 @@
 		return true === submitted ? 'hide' : 'remove';
 	}
 
+	/* May a new step be opened? Not while an earlier one still waits for its payment (open: it is on the page; text: its own "Payment in progress.").
+	   Returns { refused, text }: the page tells the customer the text and opens nothing. */
+	function startCheck( open, text ) {
+		return { refused: true === open, text: true === open && 'string' === typeof text ? text : '' };
+	}
+
 	/* The route to go to: the one the server named for the order when it is a plain dashboard route, else the list of the area. */
 	function target( answer, fallback ) {
 		var route = answer && 'string' === typeof answer.route ? answer.route : '';
@@ -147,6 +153,7 @@
 	var api = {
 		backAllowed: backAllowed,
 		closeMode: closeMode,
+		startCheck: startCheck,
 		popAction: popAction,
 		billingComplete: billingComplete,
 		billingLine: billingLine,

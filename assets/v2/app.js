@@ -485,7 +485,8 @@
 			/^(INPUT|TEXTAREA|SELECT)$/.test( el.tagName ) &&
 			! ( 'INPUT' === el.tagName && /^(checkbox|radio|button|submit|reset|image)$/i.test( el.type || '' ) );
 		var answered = typing && el.closest( '.v2-confirm__ask' ) && el.closest( '.v2-confirm__ask' ).querySelector( '[aria-busy]' );
-		return !! ( doc.querySelector( 'dialog[open]' ) || asking || ( typing && ! answered ) );
+		// The step "Review and pay" (its frame, or a hidden one still waiting for its payment) is never drawn over by a refresh.
+		return !! ( doc.querySelector( 'dialog[open]' ) || asking || view.querySelector( '.v2-pay' ) || ( typing && ! answered ) );
 	}
 
 	var pollTimer = 0;
@@ -1097,7 +1098,9 @@
 		} )();
 
 	window.addEventListener( 'popstate', function () {
-		if ( state.nonce ) {
+		// The step "Review and pay" has an entry of its own in the history: Back from it closes the step (pay.js) and the page is not read again.
+		// The step's own listener cannot go first (this one was added earlier), so the step is looked for here.
+		if ( state.nonce && ! view.querySelector( '.v2-pay:not([hidden])' ) ) {
 			go( currentRoute(), false );
 		}
 	} );
