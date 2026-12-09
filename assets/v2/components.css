@@ -15,6 +15,7 @@
 .v2-lines > span { display: block; }
 .v2-list { margin: 0; padding-left: var(--v2-space-5); }
 .v2-steps { margin: var(--v2-space-3) 0; padding-left: var(--v2-space-5); }
+.v2-steps:not(.v2-progress .v2-steps) > li { margin-bottom: var(--v2-space-2); }
 .v2-steps > li > .v2-group { margin-top: var(--v2-space-3); }
 .v2-checklist { margin: 0; padding: 0; list-style: none; }
 .v2-checklist__item { display: flex; align-items: center; gap: var(--v2-space-3); padding: var(--v2-space-2) 0; border-bottom: 1px solid var(--v2-divider); }
@@ -89,6 +90,9 @@
 /* explanatory sentences are in full ink, as in the classic page; the muted tone is for units and hints inside a line */
 .v2-section p.v2-muted, .v2-pane p.v2-muted, .v2-field__hint { color: var(--v2-text); }
 .v2-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--v2-space-6); }
+.v2-nowrap { white-space: nowrap; }
+.v2-pane-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--v2-space-3) var(--v2-space-5); margin-top: var(--v2-space-4); padding-top: var(--v2-space-4); border-top: 1px solid var(--v2-divider); }
+.v2-pane-foot > p { margin: 0; }
 .v2-section.is-panel { padding: var(--bs-card-pad); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
 .v2-danger { margin-top: var(--v2-space-6); padding: var(--v2-space-4); border: 1px solid color-mix(in srgb, var(--v2-status-failed) 30%, transparent); border-radius: var(--v2-radius); background: var(--v2-tint-failed); }
 .v2-danger .v2-section__title { color: var(--v2-status-failed); margin-bottom: var(--v2-space-2); }
@@ -98,6 +102,10 @@
 .v2-facts__row { display: grid; align-content: start; gap: var(--v2-space-1); min-width: 0; padding: var(--v2-space-3) var(--v2-space-4); border: solid var(--v2-box-border); border-width: 0 1px 1px 0; }
 .v2-facts dt { color: var(--v2-text); font-size: var(--v2-text-size-small); font-weight: var(--v2-weight-medium); }
 .v2-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-weight: var(--v2-weight-medium); }
+.v2-facts.is-rows { grid-template-columns: minmax(0, 1fr); }
+.v2-facts.is-rows .v2-facts__row { grid-template-columns: 9em minmax(0, 1fr); align-items: center; border-width: 0 1px 1px 0; }
+.v2-facts.is-rows .v2-copyable { display: flex; flex-wrap: nowrap; width: 100%; }
+.v2-facts.is-rows .v2-copyable .v2-copy { margin-left: auto; }
 .v2-facts__row.is-wide { grid-column: 1 / -1; }
 .v2-tabs ~ .v2-pane .v2-facts, .v2-tabs ~ .v2-pane .v2-empty { background: var(--v2-field-bg); }
 
