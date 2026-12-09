@@ -426,7 +426,7 @@
 		form.appendChild( ui.section( null, h( 'div', {}, [ plansBox, backupsBox ] ) ) );
 		form.appendChild( ui.section( null, choicesBox ) );
 		form.appendChild( ui.section( null, h( 'div', {}, [ name.node, keyBox ] ) ) );
-		form.appendChild( h( 'div', {}, [ summary, h( 'p', {}, [ go ] ) ] ) );
+		form.appendChild( h( 'div', { class: 'v2-buybar' }, [ summary, h( 'p', {}, [ go ] ) ] ) );
 		wrap.appendChild( form );
 
 		return wrap;

@@ -383,3 +383,6 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-embed { display: block; width: 100%; }
 .v2-embed__frame { display: block; width: 100%; height: 0; border: 0; background: transparent; }
 .v2-embed__frame.is-ready { min-height: 120px; }
+
+/* The total and the continue button of an order page stay at the bottom of a phone's screen (the page is long). */
+@media (max-width: 640px) { .v2-buybar { position: sticky; bottom: 0; z-index: 4; padding: var(--v2-space-3) 0; background: var(--v2-page-bg); border-top: 1px solid var(--v2-box-border); } .v2-buybar p { margin: 0; } .v2-buybar p + p { margin-top: var(--v2-space-2); } }
