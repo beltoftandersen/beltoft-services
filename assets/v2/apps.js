@@ -13,7 +13,7 @@
 
 	/* The Open button: a page inside the dashboard, another page in this window, or the app in a new window. */
 	function openButton( ctx, open, tone ) {
-		var target = logic.openTarget( open, ctx.holder ? ctx.holder.nonce : '' );
+		var target = logic.openTarget( open );
 
 		if ( ! target ) {
 			return null;
@@ -25,6 +25,39 @@
 				small: 'secondary' === tone,
 				onClick: function () {
 					ctx.navigate( target.route, true );
+				}
+			} );
+		}
+
+		if ( target.call ) {
+			// The window opens first (a blocked pop-up would lose the link), the route answers with the nonce in a header, then the window goes
+			// to the app. The nonce is never in an address.
+			return ui.button( {
+				label: open.label,
+				tone: tone,
+				small: 'secondary' === tone,
+				onClick: function () {
+					var win = window.open( '', '_blank' );
+
+					if ( win ) {
+						win.opener = null;
+					}
+
+					return window.beltoftApi.call( target.call, { holder: ctx.holder } ).then(
+						function ( reply ) {
+							if ( ! reply.ok || ! reply.data || ! reply.data.url || ! ui.leave( reply.data.url, win ) ) {
+								if ( win ) {
+									win.close();
+								}
+								ui.toast( ( reply.data && reply.data.message ) || ctx.shell.failed || '', 'error', ctx.shell.ok );
+							}
+						},
+						function () {
+							if ( win ) {
+								win.close();
+							}
+						}
+					);
 				}
 			} );
 		}

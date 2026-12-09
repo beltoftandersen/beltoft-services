@@ -188,7 +188,7 @@
 						tone: 'secondary',
 						small: true,
 						onClick: function () {
-							D.download( ctx, d );
+							return D.download( ctx, d );
 						}
 					} )
 				] )

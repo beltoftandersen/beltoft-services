@@ -427,6 +427,14 @@ final class Routes {
 			return self::error( 'beltoft_services_forbidden', __( 'This service is not available.', 'beltoft-services' ), 403 );
 		}
 
+		// The dashboard asks with the nonce in a header and goes to the address itself (format=json): the nonce is not in an address.
+		if ( 'json' === (string) $request->get_param( 'format' ) ) {
+			$json = new \WP_REST_Response( array( 'url' => $location ), 200 );
+			$json->header( 'Cache-Control', 'no-store' );
+
+			return $json;
+		}
+
 		$response = new \WP_REST_Response( null, 302 );
 		$response->header( 'Location', $location );
 		$response->header( 'Cache-Control', 'no-store' );

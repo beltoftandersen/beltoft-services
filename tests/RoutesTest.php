@@ -569,6 +569,13 @@ final class RoutesTest extends TestCase {
 		$this->assertSame( $resource->get( 'uuid' ), $payload['tenant'] );
 		$this->assertSame( array(), $this->http_calls(), 'No request to the service.' );
 
+		// The dashboard's way: format=json answers the address instead of redirecting (the nonce travels in a header).
+		$json_request = new \WP_REST_Request( 'GET', '/beltoft-services/v1/resources/' . $resource->id() . '/open' );
+		$json_request->set_param( 'format', 'json' );
+		$json = rest_get_server()->dispatch( $json_request );
+		$this->assertSame( 200, $json->get_status() );
+		$this->assertSame( 1, preg_match( '#^https://app\.example\.com/open\?t=#', (string) $json->get_data()['url'] ) );
+
 		// Not ready: refused.
 		$resource->set( array( 'state' => 'provisioning' ) );
 		$this->assertSame( 403, $this->request( 'GET', '/resources/' . $resource->id() . '/open', $user )->get_status() );

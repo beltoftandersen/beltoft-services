@@ -497,7 +497,7 @@
 							label: t.downloadCa,
 							tone: 'secondary',
 							onClick: function () {
-								download( ctx, d );
+								return download( ctx, d );
 							}
 						} )
 					] )
@@ -626,12 +626,41 @@
 		return renderList( { data: { rows: rows, buttons: [] }, live: { rows: live } }, ctx ).querySelector( '.v2-table' );
 	} );
 
-	/* The certificate is a plain download of the classic route (the browser follows a link); the address is made when it is clicked, because
-	 * the page may be drawn before the REST nonce has arrived. */
+	/* The certificate is read by the route with the REST nonce in a header (never in an address) and saved by the page as a file. */
 	function download( ctx, d ) {
-		if ( ctx.holder ) {
-			window.location.assign( ctx.holder.root + d.id + '/db-ca?_wpnonce=' + encodeURIComponent( ctx.holder.nonce ) );
+		var t = d.t;
+
+		if ( ! ctx.holder ) {
+			return Promise.resolve();
 		}
+
+		return window
+			.fetch( ctx.holder.root + d.id + '/db-ca', {
+				credentials: 'same-origin',
+				headers: { 'X-WP-Nonce': ctx.holder.nonce }
+			} )
+			.then( function ( response ) {
+				if ( ! response.ok ) {
+					throw new Error( 'ca' );
+				}
+
+				return response.text();
+			} )
+			.then( function ( pem ) {
+				var link = document.createElement( 'a' );
+
+				link.href = window.URL.createObjectURL( new window.Blob( [ pem ], { type: 'application/x-pem-file' } ) );
+				link.download = 'ca.crt';
+				document.body.appendChild( link );
+				link.click();
+				document.body.removeChild( link );
+				window.setTimeout( function () {
+					window.URL.revokeObjectURL( link.href );
+				}, 1000 );
+			} )
+			.catch( function () {
+				ui.toast( t.failed || '', 'error', t.ok );
+			} );
 	}
 
 	window.bsV2Db = {

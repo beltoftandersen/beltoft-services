@@ -36,9 +36,9 @@
 		return head ? { tone: head.tone || 'off', text: head.badge || '' } : { tone: 'off', text: '' };
 	}
 
-	/* The address of the open route with the REST nonce of this page (the route makes the sign-in token when it is clicked). */
-	function withNonce( url, nonce ) {
-		return String( url ) + ( -1 === String( url ).indexOf( '?' ) ? '?' : '&' ) + '_wpnonce=' + encodeURIComponent( nonce || '' );
+	/* The open route asked for its answer as JSON (the nonce goes in a header, never in the address): the address that holds the app's link. */
+	function asJson( url ) {
+		return String( url ) + ( -1 === String( url ).indexOf( '?' ) ? '?' : '&' ) + 'format=json';
 	}
 
 	/* Is the address one of this site (a path, or the site's own origin)? Without a page (the node cases) only a path is. */
@@ -55,9 +55,10 @@
 		return /^\/(?![\/\\])/.test( text ) && ! /[\t\n\r]/.test( text );
 	}
 
-	/* Where an Open button leads: a page inside the dashboard ( { route } ), another page of the site in the same window ( { href } ), or the
-	 * app itself in a new window through the open route ( { href, external: true } ). Null when the app cannot be opened. */
-	function openTarget( open, nonce ) {
+	/* Where an Open button leads: a page inside the dashboard ( { route } ), another page of the site in the same window ( { href } ), the
+	 * app itself in a new window through the open route ( { call, external: true }: the page calls it with the nonce in a header and sends
+	 * the new window to the answer), or another address as it is ( { href, external: true } ). Null when the app cannot be opened. */
+	function openTarget( open ) {
 		if ( ! open ) {
 			return null;
 		}
@@ -65,8 +66,8 @@
 			return open.route ? { route: open.route } : { href: open.url };
 		}
 
-		// The nonce goes only to an address of this site (the open route); any other address is opened as it is.
-		return { href: sameSite( open.url ) ? withNonce( open.url, nonce ) : open.url, external: true };
+		// The route of this site is called by the page; any other address is opened as it is.
+		return sameSite( open.url ) ? { call: asJson( open.url ), external: true } : { href: open.url, external: true };
 	}
 
 	/* Where the name of an app in the list leads: the app's own page inside the dashboard when another plugin draws it (the same place its
@@ -83,7 +84,7 @@
 		rowOf: rowOf,
 		wait: wait,
 		headStatus: headStatus,
-		withNonce: withNonce,
+		asJson: asJson,
 		openTarget: openTarget
 	};
 
