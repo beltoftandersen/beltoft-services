@@ -163,6 +163,15 @@ return array (
     'html' => 'emails/beltoft-services-mail-ready.php',
     'plain' => 'emails/plain/beltoft-services-mail-ready.php',
   ),
+  'beltoft_services_mail_alias' => 
+  array (
+    'title' => 'Alias forwards outside the domain',
+    'description' => 'Sent to the account address each time an alias is created that delivers to an address outside its mail domain. It names the alias, the outside addresses and the time, and says what to do if it was not the customer. It never holds a password or a token.',
+    'subject' => 'A new alias on {domain_name} forwards to another domain',
+    'heading' => 'An alias forwards outside your domain',
+    'html' => 'emails/beltoft-services-mail-alias.php',
+    'plain' => 'emails/plain/beltoft-services-mail-alias.php',
+  ),
   'beltoft_services_dns_reminder' => 
   array (
     'title' => 'DNS records missing',

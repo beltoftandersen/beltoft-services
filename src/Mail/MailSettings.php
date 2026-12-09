@@ -153,6 +153,12 @@ final class MailSettings {
 			'default' => 1,
 			'label'   => __( 'Let aliases forward to other domains', 'beltoft-services' ),
 		);
+		$fields['mail_alias_notice'] = $server + array(
+			'type'    => 'checkbox',
+			'default' => 1,
+			'label'   => __( 'Email the customer when an alias forwards outside the domain', 'beltoft-services' ),
+			'desc'    => __( 'Sent to the account address each time an alias is created that delivers to an address outside its own mail domain, whether it was made in the dashboard, with an API token or by an assistant. It never holds a password or a token.', 'beltoft-services' ),
+		);
 
 		$fields['mail_restart_sogo'] = $server + array(
 			'type'    => 'checkbox',

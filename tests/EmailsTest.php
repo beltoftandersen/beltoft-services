@@ -86,6 +86,10 @@ final class EmailsTest extends TestCase {
 		);
 	}
 
+	private function customer_mails_not_to_licence(): array {
+		return array_values( array_filter( $this->mails, static fn( $mail ) => 'A new alias on' === substr( (string) $mail['subject'], 0, 14 ) ) );
+	}
+
 	public function test_emails_are_woocommerce_emails(): void {
 		$ids = array( 'beltoft_services_ready', 'beltoft_services_paused', 'beltoft_services_deletion_warning', 'beltoft_services_deleted', 'beltoft_services_limit_exceeded', 'beltoft_services_provision_delay' );
 
@@ -303,9 +307,11 @@ final class EmailsTest extends TestCase {
 			}
 		}
 
-		$this->assertCount( 2 * count( Emails::ids() ), $this->customer_mails(), 'Every email was rendered and sent.' );
+		// The alias alert goes to the account's own address, not the licence's: it is counted apart.
+		$this->assertCount( 2 * ( count( Emails::ids() ) - 1 ), $this->customer_mails(), 'Every email was rendered and sent.' );
+		$this->assertCount( 2, $this->customer_mails_not_to_licence(), 'The alias alert too.' );
 
-		foreach ( $this->customer_mails() as $mail ) {
+		foreach ( array_merge( $this->customer_mails(), $this->customer_mails_not_to_licence() ) as $mail ) {
 			$text = (string) $mail['subject'] . "\n" . (string) $mail['message'];
 
 			foreach ( array( self::SECRET, 'Plan-Password-123', 'Meta-Password-456', 'Meta-Secret-789', 'remote-secret-id', $key, $resource->get( 'uuid' ) ) as $secret ) {

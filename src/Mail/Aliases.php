@@ -157,6 +157,8 @@ final class Aliases {
 			return $outcome;
 		}
 
+		AliasNotice::created( $r, $address, $targets );
+
 		return array( 'address' => $address, 'goto' => $targets );
 	}
 

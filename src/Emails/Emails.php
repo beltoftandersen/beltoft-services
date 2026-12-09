@@ -61,6 +61,7 @@ final class Emails {
 		'BeltoftServices_AppDomainLive' => AppDomainLive::class,
 		'BeltoftServices_Notice' => Notice::class,
 		'BeltoftServices_MailReady' => MailReady::class,
+		'BeltoftServices_MailAlias' => MailAlias::class,
 		'BeltoftServices_DnsWatchReminder' => DnsWatchReminder::class,
 		'BeltoftServices_DnsWatchLost' => DnsWatchLost::class,
 		'BeltoftServices_DnsWatchBack' => DnsWatchBack::class,

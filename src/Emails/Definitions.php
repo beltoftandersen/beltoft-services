@@ -165,6 +165,12 @@ final class Definitions {
 				'subject'     => __( 'Your email domain {domain_name} is ready', 'beltoft-services' ),
 				'heading'     => __( 'Your email domain is ready', 'beltoft-services' ),
 			),
+			'beltoft_services_mail_alias' => array(
+				'title'       => __( 'Alias forwards outside the domain', 'beltoft-services' ),
+				'description' => __( 'Sent to the account address each time an alias is created that delivers to an address outside its mail domain. It names the alias, the outside addresses and the time, and says what to do if it was not the customer. It never holds a password or a token.', 'beltoft-services' ),
+				'subject'     => __( 'A new alias on {domain_name} forwards to another domain', 'beltoft-services' ),
+				'heading'     => __( 'An alias forwards outside your domain', 'beltoft-services' ),
+			),
 			'beltoft_services_dns_reminder' => array(
 				'title'       => __( 'DNS records missing', 'beltoft-services' ),
 				'description' => __( 'Sent once, a day after a service on a domain hosted elsewhere was set up, when needed DNS records are still missing. The same text for every service that has DNS records to add (email first).', 'beltoft-services' ),

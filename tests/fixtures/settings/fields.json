@@ -1026,6 +1026,14 @@
         "default": 1,
         "label": "Let aliases forward to other domains"
     },
+    "mail_alias_notice": {
+        "tab": "mail",
+        "section": "mail",
+        "type": "checkbox",
+        "default": 1,
+        "label": "Email the customer when an alias forwards outside the domain",
+        "desc": "Sent to the account address each time an alias is created that delivers to an address outside its own mail domain, whether it was made in the dashboard, with an API token or by an assistant. It never holds a password or a token."
+    },
     "mail_restart_sogo": {
         "tab": "mail",
         "section": "mail",
