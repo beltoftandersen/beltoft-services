@@ -77,9 +77,11 @@ final class DbDiskField {
 		foreach ( $ladder as $extra => $step ) {
 			$free      = self::available( $step );
 			$blocked   = $blocked || ! $free;
+			/* translators: %d: gigabytes of extra storage. */
+			$plain     = sprintf( __( '+%d GB', 'beltoft-services' ), $extra );
 			$choices[] = array(
 				'value'    => (string) $extra,
-				'label'    => 0 === $extra ? __( 'No extra storage', 'beltoft-services' ) : ( null === $base ? sprintf( __( '+%d GB', 'beltoft-services' ), $extra ) : self::step_label( $extra, $base, $step ) ),
+				'label'    => 0 === $extra ? __( 'No extra storage', 'beltoft-services' ) : ( null === $base ? $plain : self::step_label( $extra, $base, $step ) ),
 				'disabled' => ! $free,
 			);
 		}
