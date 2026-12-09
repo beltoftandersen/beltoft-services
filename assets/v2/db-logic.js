@@ -48,6 +48,17 @@
 		return { tone: head.tone || 'off', text: head.badge || '' };
 	}
 
+	/* The state a list row shows: the same rule as the head when the row carries the head's flags (a ready database: Running, Stopped, or Busy
+	 * while a job runs on it), else the word and tone the row came with. live: a row of the live part; words: { running, stopped, busy }. */
+	function rowStatus( live, words ) {
+		live = live || {};
+		if ( live.show_power ) {
+			return headStatus( live, words );
+		}
+
+		return { tone: live.tone, text: live.state || '' };
+	}
+
 	/* The word of the Status row of a ready database: Busy while the head says Busy, Stopped while it is stopped, else the word of the kind
 	 * (Ready). One word for one state: the row does not say Ready under a head that says Busy. */
 	function statusRow( head, ready, words, fallback ) {
@@ -186,6 +197,7 @@
 		dataRoute: dataRoute,
 		rowOf: rowOf,
 		headStatus: headStatus,
+		rowStatus: rowStatus,
 		statusRow: statusRow,
 		wait: wait,
 		withPassword: withPassword,

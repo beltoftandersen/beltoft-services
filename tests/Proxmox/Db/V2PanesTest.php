@@ -321,6 +321,19 @@ class V2PanesTest extends TestCase {
 		$this->assertSame( array(), $empty['body']['data']['rows'] );
 	}
 
+	public function test_a_list_row_carries_the_flags_of_the_head(): void {
+		$r   = $this->ready_db();
+		$uid = (int) $r->license()['user_id'];
+		wp_set_current_user( $uid );
+		$list = Router::answer( $uid, 'databases', 'en' )['body'];
+		$head = $this->answer( $r )['body']['live']['head'];
+		$row  = $list['live']['rows'][ $r->id() ];
+
+		$this->assertSame( $head['show_power'], $row['show_power'] );
+		$this->assertSame( $head['power'], $row['power'] );
+		$this->assertSame( $head['power_busy'], $row['power_busy'] );
+	}
+
 	public function test_the_overview_block_takes_the_place_of_the_classic_databases_section(): void {
 		$r   = $this->ready_db();
 		$uid = (int) $r->license()['user_id'];

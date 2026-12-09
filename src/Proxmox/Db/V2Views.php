@@ -88,6 +88,9 @@ final class V2Views implements View {
 			'database'       => __( 'Database', 'beltoft-services' ),
 			'db_engine'      => __( 'Engine', 'beltoft-services' ),
 			'db_address'     => __( 'Host', 'beltoft-services' ),
+			'db_running'     => __( 'Running', 'beltoft-services' ),
+			'db_stopped'     => __( 'Stopped', 'beltoft-services' ),
+			'db_busy'        => __( 'Busy', 'beltoft-services' ),
 			'new_database'   => __( 'New database', 'beltoft-services' ),
 		);
 	}
@@ -302,7 +305,19 @@ final class V2Views implements View {
 			// The ids come from the cached list: a service that has changed hands since is left out.
 			if ( $resource && ! Resource::gone( $resource ) && $resource->visible_to( get_current_user_id() ) ) {
 				list( $state, $tone ) = ServiceArea::state( $resource );
-				$live[ (int) $row['id'] ] = array( 'state' => $state, 'tone' => $tone );
+				$entry                    = array( 'state' => $state, 'tone' => $tone );
+
+				// A ready database says what its head says: Busy while a job runs on it, Stopped, else Running (the flags the head carries).
+				if ( 'ready' === \BeltoftServices\Account\Panel::group( (string) $resource->get( 'state' ), $resource ) ) {
+					$card  = DbCard::view( $resource );
+					$power = (string) $card['power']['state'];
+
+					$entry['show_power'] = 'ready' === $card['kind'] && ( $card['power']['busy'] || in_array( $power, array( 'running', 'stopped' ), true ) );
+					$entry['power']      = $power;
+					$entry['power_busy'] = (bool) $card['power']['busy'];
+				}
+
+				$live[ (int) $row['id'] ] = $entry;
 			}
 		}
 

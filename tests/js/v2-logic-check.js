@@ -233,6 +233,9 @@ same( db.headStatus( { show_power: true, power: 'stopped' }, dbWords ), { tone: 
 same( db.headStatus( { show_power: true, power: 'running', power_busy: true }, dbWords ), { tone: 'busy', text: 'Busy' }, 'a power change in progress' );
 same( db.headStatus( { show_power: false, badge: 'Being set up', tone: 'busy' }, dbWords ), { tone: 'busy', text: 'Being set up' }, 'a database that is not ready shows its state' );
 same( db.headStatus( null, dbWords ).text, '', 'no head, no word' );
+same( db.rowStatus( { state: 'Ready', tone: 'ok', show_power: true, power: 'running', power_busy: true }, dbWords ), { tone: 'busy', text: 'Busy' }, 'a list row of a database the head calls Busy says Busy, not Ready' );
+same( db.rowStatus( { state: 'Ready', tone: 'ok', show_power: true, power: 'stopped' }, dbWords ), { tone: 'off', text: 'Stopped' }, 'a list row of a stopped database' );
+same( db.rowStatus( { state: 'Being set up', tone: 'busy' }, dbWords ), { tone: 'busy', text: 'Being set up' }, 'a row with no flags keeps its own word' );
 same( [ db.statusRow( { show_power: true, power: 'running', power_busy: true }, true, dbWords, 'Ready' ), db.statusRow( { show_power: true, power: 'stopped' }, true, dbWords, 'Ready' ), db.statusRow( { show_power: true, power: 'running' }, true, dbWords, 'Ready' ), db.statusRow( { show_power: false, power_busy: true }, false, dbWords, 'Being set up' ) ], [ 'Busy', 'Stopped', 'Ready', 'Being set up' ], 'the Status row says Busy while the head says Busy' );
 same( [ db.wait( { name: 'databases' } ), db.wait( { name: 'database', live: { head: { busy: true } } } ), db.wait( { name: 'database', live: { flags: { resetting: true } } } ),
 	db.wait( { name: 'database', live: { flags: { policy_working: true } } } ), db.wait( { name: 'database', live: { head: { group: 'getting-ready' } } } ),

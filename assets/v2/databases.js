@@ -140,9 +140,9 @@
 					{
 						label: shell.state,
 						node: function ( row ) {
-							var l = live[ row.id ] || {};
+							var st = logic.rowStatus( live[ row.id ], { running: shell.db_running, stopped: shell.db_stopped, busy: shell.db_busy } );
 
-							return h( 'span', { class: 'v2-cell-state' }, [ ui.status( l.tone, l.state || '' ) ] );
+							return h( 'span', { class: 'v2-cell-state' }, [ ui.status( st.tone, st.text ) ] );
 						}
 					},
 					{
