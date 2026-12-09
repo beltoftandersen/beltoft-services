@@ -24,7 +24,7 @@
 			ui.pageHeader( {
 				title: shell.licences,
 				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'secondary', href: b.url } );
+					return ui.button( { label: b.label, tone: 'primary', href: b.url } );
 				} )
 			} )
 		);
@@ -44,25 +44,24 @@
 						label: shell.licences_name,
 						width: 'wide',
 						node: function ( row ) {
+							var l = live[ row.id ] || {};
+
 							return h( 'span', { class: 'v2-cell-name' }, [
-								h( 'a', { href: row.route ? ctx.routeUrl( row.route ) : row.url, 'data-v2': row.route ? true : null }, [
-									row.name
-								] )
+								h( 'span', { class: 'v2-cell-line' }, [
+									h( 'a', { href: row.route ? ctx.routeUrl( row.route ) : row.url, 'data-v2': row.route ? true : null }, [
+										row.name
+									] ),
+									h( 'span', { class: 'v2-cell-state' }, [ ui.status( l.tone, l.state || '' ) ] )
+								] ),
+								l.details ? h( 'span', {}, [ l.details ] ) : null
 							] );
 						}
 					},
 					{
 						label: shell.licences_address,
-						node: function ( row ) {
-							return h( 'span', { class: 'v2-muted' }, [ ( live[ row.id ] || {} ).details || '' ] );
-						}
-					},
-					{
-						label: shell.state,
-						node: function ( row ) {
-							var l = live[ row.id ] || {};
-
-							return h( 'span', { class: 'v2-cell-state' }, [ ui.status( l.tone, l.state || '' ) ] );
+						align: 'end',
+						node: function () {
+							return h( 'span', { class: 'v2-cell-figure' }, [ h( 'span', { class: 'v2-chevron', 'aria-hidden': 'true' } ) ] );
 						}
 					}
 				],
@@ -186,7 +185,7 @@
 			h( 'p', {}, [
 				ui.button( {
 					label: t.licChange,
-					tone: 'secondary',
+					tone: 'primary',
 					onClick: function ( btn ) {
 						openForm( btn );
 					}
@@ -205,7 +204,10 @@
 		var pane = h( 'div', { class: 'v2-pane' } );
 
 		wrap.appendChild( header( body, ctx ) );
-		pane.appendChild( ui.section( t.licDetails, [ ui.facts( live.facts || [], t ) ] ) );
+		var facts = ui.facts( live.facts || [], t );
+
+		facts.classList.add( 'v2-facts--rows' );
+		pane.appendChild( ui.section( t.licDetails, [ facts ] ) );
 		if ( 'ended' === live.phase ) {
 			pane.appendChild( ui.notice( 'info', t.licEnded ) );
 		} else if ( 'preparing' === live.phase ) {
@@ -252,8 +254,7 @@
 					cls: 'v2-table--servers',
 					columns: [
 						{ label: shell.licences_name, width: 'wide', node: cell( 'long' ) },
-						{ label: shell.licences_address, node: cell( 'mid' ) },
-						{ label: shell.state, node: cell( 'short' ) }
+						{ label: shell.licences_address, align: 'end', node: cell( 'short' ) }
 					],
 					rows: [ {}, {}, {} ]
 				} )

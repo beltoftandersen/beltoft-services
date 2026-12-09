@@ -116,7 +116,7 @@
 			ui.pageHeader( {
 				title: shell.storage,
 				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'secondary', href: b.url } );
+					return ui.button( { label: b.label, tone: 'primary', href: b.url } );
 				} )
 			} )
 		);
@@ -136,23 +136,24 @@
 						label: shell.storage_box,
 						width: 'wide',
 						node: function ( row ) {
-							return h( 'a', { href: row.route ? ctx.routeUrl( row.route ) : row.url, 'data-v2': row.route ? true : null }, [
-								row.name
+							var l = live[ row.id ] || {};
+
+							return h( 'span', { class: 'v2-cell-name' }, [
+								h( 'span', { class: 'v2-cell-line' }, [
+									h( 'a', { href: row.route ? ctx.routeUrl( row.route ) : row.url, 'data-v2': row.route ? true : null }, [
+										row.name
+									] ),
+									h( 'span', { class: 'v2-cell-state' }, [ ui.status( l.tone, l.state || '' ) ] )
+								] ),
+								l.details ? h( 'span', {}, [ l.details ] ) : null
 							] );
 						}
 					},
 					{
-						label: shell.state,
-						node: function ( row ) {
-							var l = live[ row.id ] || {};
-
-							return h( 'span', { class: 'v2-cell-state' }, [ ui.status( l.tone, l.state || '' ) ] );
-						}
-					},
-					{
 						label: shell.storage_size,
-						node: function ( row ) {
-							return h( 'span', { class: 'v2-muted' }, [ ( live[ row.id ] || {} ).details || '' ] );
+						align: 'end',
+						node: function () {
+							return h( 'span', { class: 'v2-cell-figure' }, [ h( 'span', { class: 'v2-chevron', 'aria-hidden': 'true' } ) ] );
 						}
 					}
 				],
@@ -286,8 +287,7 @@
 					cls: 'v2-table--servers',
 					columns: [
 						{ label: shell.storage_box, width: 'wide', node: cell( 'long' ) },
-						{ label: shell.state, node: cell( 'short' ) },
-						{ label: shell.storage_size, node: cell( 'mid' ) }
+						{ label: shell.storage_size, align: 'end', node: cell( 'short' ) }
 					],
 					rows: [ {}, {}, {} ]
 				} )

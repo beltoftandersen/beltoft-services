@@ -152,7 +152,7 @@
 			} );
 		}
 
-		return ui.button( { label: action.label, tone: 'secondary', small: true, href: action.url } );
+		return ui.button( { label: action.label, tone: 'pay' === action.key ? 'primary' : 'secondary', small: true, href: action.url } );
 	}
 
 	function buttons( ctx, t, list, ask ) {
@@ -165,13 +165,27 @@
 		);
 	}
 
+	/* A data table as the classic page has it: inside a panel. */
+	function panel( table ) {
+		table.classList.add( 'v2-table--panel' );
+
+		return table;
+	}
+
+	/* Key and value rows (label left, value beside it) in a panel, as the classic detail tables. */
+	function rowFacts( list ) {
+		list.classList.add( 'v2-facts--rows' );
+
+		return list;
+	}
+
 	/* The two address blocks of an order or a subscription. */
 	function addresses( d ) {
 		var t = d.t;
-		var out = [ ui.section( t.bBilling, ui.lines( d.address.billing ) ) ];
+		var out = [ ui.section( t.bBilling, h( 'div', { class: 'v2-note-box' }, [ ui.lines( d.address.billing ) ] ) ) ];
 
 		if ( d.address.shipping ) {
-			out.push( ui.section( t.bShipping, ui.lines( d.address.shipping ) ) );
+			out.push( ui.section( t.bShipping, h( 'div', { class: 'v2-note-box' }, [ ui.lines( d.address.shipping ) ] ) ) );
 		}
 
 		return out;
@@ -237,19 +251,59 @@
 			],
 			rows: rows
 		} );
-		var facts = ui.facts(
+		var foot = h(
+			'tfoot',
+			{},
 			d.totals.map( function ( row ) {
-				return { label: row.label, value: row.value };
-			} ),
-			d.t
+				return h( 'tr', { class: 'v2-total-row' }, [ h( 'th', { scope: 'row' }, [ row.label ] ), h( 'td', { class: 'is-end' }, [ row.value ] ) ] );
+			} )
 		);
 
-		return [ table, facts ];
+		table.querySelector( 'table' ).appendChild( foot );
+
+		return [ panel( table ) ];
 	}
 
 	/* A table of orders: number (a link to the order page), date, status, total, and the actions of each. */
-	function orderTable( ctx, t, rows, actions, ask ) {
-		return ui.table( {
+	function orderTable( ctx, t, rows, actions, ask, cards ) {
+		if ( cards ) {
+			return ui.table( {
+				label: t.bOrder,
+				cls: 'v2-table--servers',
+				columns: [
+					{
+						label: t.bOrder,
+						width: 'wide',
+						node: function ( row ) {
+							return h( 'span', { class: 'v2-cell-name' }, [
+								h( 'span', { class: 'v2-cell-line' }, [ link( ctx, row.route, '#' + row.number ), ui.status( row.tone, row.status ) ] ),
+								h( 'span', { class: 'v2-muted' }, [ row.date ] )
+							] );
+						}
+					},
+					{
+						label: t.bTotal,
+						node: function ( row ) {
+							return row.total;
+						}
+					},
+					{
+						label: '',
+						sr: t.bActions,
+						align: 'end',
+						node: function ( row ) {
+							return h( 'span', { class: 'v2-row-actions' }, [
+								ui.button( { label: t.bView, tone: 'secondary', small: true, href: ctx.routeUrl( row.route ) } ),
+								buttons( ctx, t, ( actions || {} )[ row.id ], ask )
+							] );
+						}
+					}
+				],
+				rows: rows
+			} );
+		}
+
+		return panel( ui.table( {
 			label: t.bOrder,
 			columns: [
 				{
@@ -286,7 +340,7 @@
 				}
 			],
 			rows: rows
-		} );
+		} ) );
 	}
 
 	// -- the usage of a pay as you go account ---------------------------------------------------------------------
@@ -303,7 +357,7 @@
 		}
 		if ( u.full && u.rows.length ) {
 			kids.push(
-				ui.table( {
+				panel( ui.table( {
 					label: t.bUsageTitle,
 					columns: [
 						{
@@ -320,7 +374,7 @@
 						{ label: t.bAmount, align: 'end', key: 'amount' }
 					],
 					rows: u.rows
-				} )
+				} ) )
 			);
 		}
 		u.notes.forEach( function ( note ) {
@@ -333,6 +387,59 @@
 		return ui.section( u.full ? t.bUsageTitle : t.bPaygTitle, kids );
 	}
 
+	/* The pay as you go account on the subscription list: one row as the classic list (the name with its state,
+	 * the month so far on the right), the notes in a box under it. */
+	function paygRow( ctx, d, u ) {
+		var t = d.t;
+		var row = ui.table( {
+			label: t.bPaygTitle,
+			cls: 'v2-table--servers',
+			columns: [
+				{
+					label: t.bPaygTitle,
+					width: 'wide',
+					node: function () {
+						return h( 'span', { class: 'v2-cell-name' }, [
+							h( 'span', { class: 'v2-cell-line' }, [
+								link( ctx, u.route, t.bPaygTitle ),
+								h( 'span', { class: 'v2-cell-state' }, [ ui.status( u.tone, u.state ) ] )
+							] )
+						] );
+					}
+				},
+				{
+					label: t.bTotal,
+					align: 'end',
+					node: function () {
+						return h( 'span', { class: 'v2-cell-figure' }, [
+							h( 'span', { class: 'v2-cell-money' }, [
+								u.empty ? h( 'span', {}, [ t.bNoUsage ] ) : h( 'strong', {}, [ u.total ] ),
+								u.empty ? null : h( 'span', {}, [ u.incl ] )
+							] ),
+							h( 'span', { class: 'v2-chevron', 'aria-hidden': 'true' } )
+						] );
+					}
+				}
+			],
+			rows: [ u ]
+		} );
+		var kids = [ row ];
+
+		kids.push(
+			h(
+				'div',
+				{ class: 'v2-note-box' },
+				u.notes
+					.map( function ( note ) {
+						return h( 'p', {}, [ note ] );
+					} )
+					.concat( [ h( 'p', {}, [ link( ctx, u.route, t.bSeeUsage + ' ›' ) ] ) ] )
+			)
+		);
+
+		return h( 'div', { class: 'v2-payg' }, kids );
+	}
+
 	// -- tabs -------------------------------------------------------------------------------------------------------
 
 	panes.subscriptions = function ( d, live, ctx ) {
@@ -341,6 +448,7 @@
 		var rows = d.pane.rows;
 		var ended = d.pane.ended;
 
+		/* A row as the classic list: the name with its state and the number under it, the price with the next payment under it, a chevron. */
 		function table( list ) {
 			return ui.table( {
 				label: t.bSubscription,
@@ -351,28 +459,25 @@
 						width: 'wide',
 						node: function ( row ) {
 							return h( 'span', { class: 'v2-cell-name' }, [
-								link( ctx, row.route, row.name ),
+								h( 'span', { class: 'v2-cell-line' }, [
+									link( ctx, row.route, row.name ),
+									h( 'span', { class: 'v2-cell-state' }, [ ui.status( row.tone, row.status ) ] )
+								] ),
 								row.sub ? h( 'span', { class: 'v2-muted' }, [ row.sub ] ) : null
 							] );
-						}
-					},
-					{
-						label: t.bStatus,
-						node: function ( row ) {
-							return h( 'span', { class: 'v2-cell-state' }, [ ui.status( row.tone, row.status ) ] );
-						}
-					},
-					{
-						label: t.bNextPayment,
-						node: function ( row ) {
-							return h( 'span', { class: 'v2-muted' }, [ logic.withoutLabel( row.note, t.bNextPayment ) ] );
 						}
 					},
 					{
 						label: t.bTotal,
 						align: 'end',
 						node: function ( row ) {
-							return h( 'span', { style: 'white-space: nowrap' }, [ row.price ] );
+							return h( 'span', { class: 'v2-cell-figure' }, [
+								h( 'span', { class: 'v2-cell-money' }, [
+									h( 'strong', { style: 'white-space: nowrap' }, [ row.price ] ),
+									h( 'span', {}, [ row.note ] )
+								] ),
+								h( 'span', { class: 'v2-chevron', 'aria-hidden': 'true' } )
+							] );
 						}
 					}
 				],
@@ -381,7 +486,7 @@
 		}
 
 		if ( live.usage ) {
-			put( wrap, usageBlock( ctx, d, live.usage ) );
+			put( wrap, live.usage.full ? usageBlock( ctx, d, live.usage ) : paygRow( ctx, d, live.usage ) );
 		}
 		if ( ! rows.length && ! ended.length ) {
 			if ( ! d.pane.payg ) {
@@ -391,7 +496,7 @@
 			return wrap;
 		}
 		if ( rows.length ) {
-			wrap.appendChild( ui.section( null, table( rows ) ) );
+			wrap.appendChild( ui.section( live.usage ? t.bBackSubs : null, table( rows ) ) );
 		}
 		if ( ended.length ) {
 			wrap.appendChild( ui.disclosure( fill( t.bEnded, ended.length ), table( ended ) ) );
@@ -438,7 +543,7 @@
 
 			return wrap;
 		}
-		put( wrap, orderTable( ctx, t, d.pane.rows, live.actions, t.bOrderCancelAsk ) );
+		put( wrap, orderTable( ctx, t, d.pane.rows, live.actions, t.bOrderCancelAsk, true ) );
 		put( wrap, pager( ctx, t, d.pane ) );
 
 		return wrap;
@@ -495,7 +600,7 @@
 			rows.push( { label: t.bActions, node: buttons( ctx, t, live.actions, t.bCancelAsk ), wide: true } );
 		}
 
-		return ui.facts( rows, t );
+		return rowFacts( ui.facts( rows, t ) );
 	}
 
 	function itemExtras( ctx, t, live ) {
@@ -624,7 +729,7 @@
 			wrap.appendChild(
 				ui.section(
 					t.bRelatedSubs,
-					ui.table( {
+					panel( ui.table( {
 						label: t.bRelatedSubs,
 						columns: [
 							{
@@ -643,7 +748,7 @@
 							{ label: t.bTotal, align: 'end', key: 'price' }
 						],
 						rows: d.subs
-					} )
+					} ) )
 				)
 			);
 		}
@@ -783,6 +888,8 @@
 		panes: panes,
 		send: send,
 		follow: follow,
+		panel: panel,
+		rowFacts: rowFacts,
 		link: link
 	};
 } )();
