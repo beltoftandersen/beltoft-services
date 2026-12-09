@@ -99,6 +99,16 @@ class DnsClaimRoutesTest extends TestCase {
 		$this->assertSame( array(), $this->call( 'GET', '', $this->other )->get_data() );
 	}
 
+	public function test_a_request_naming_its_language_gets_the_date_format_of_that_language(): void {
+		$claim = $this->claim();
+		wp_set_current_user( $this->user );
+		$request = new \WP_REST_Request( 'GET', '/beltoft-services/v1/domains/dns-claims/' . $claim['id'] );
+		$request->set_param( 'lang', 'da' );
+		$label = rest_get_server()->dispatch( $request )->get_data()['expires_label'];
+
+		$this->assertMatchesRegularExpression( '/^\d{1,2}\. \p{L}+ \d{4}, \d{2}:\d{2}$/u', $label );
+	}
+
 	public function test_create_returns_the_view_and_never_leaks_internals(): void {
 		$response = $this->call( 'POST', '', $this->user, array( 'domain' => 'Example.COM' ) );
 		$data     = $response->get_data();

@@ -31,8 +31,12 @@
 
 		/* One call; a refusal carries the server's own words. Resolves to the answer's data. */
 		function request( method, path, payload ) {
+			// The language of the page, so the dates and words of the answer are those of the page.
+			var target = d.claims + path;
+			target += ( target.indexOf( '?' ) < 0 ? '?' : '&' ) + 'lang=' + encodeURIComponent( document.documentElement.getAttribute( 'lang' ) || '' );
+
 			return window.beltoftApi
-				.call( d.claims + path, { method: method, body: payload || undefined, holder: ctx.holder } )
+				.call( target, { method: method, body: payload || undefined, holder: ctx.holder } )
 				.then( function ( reply ) {
 					var error;
 

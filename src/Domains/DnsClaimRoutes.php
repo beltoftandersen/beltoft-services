@@ -7,6 +7,7 @@
 
 namespace BeltoftServices\Domains;
 
+use BeltoftServices\Account\V2\Lang;
 use BeltoftServices\Api\Routes;
 use BeltoftServices\RateLimit;
 use BeltoftServices\Resource;
@@ -61,8 +62,11 @@ final class DnsClaimRoutes {
 				array(
 					'methods'             => $route[1],
 					'callback'            => static function ( \WP_REST_Request $request ) use ( $route ) {
-						$handler  = array( __CLASS__, $route[2] );
-						$response = DnsClaimsFeature::enabled() ? $handler( $request ) : self::error( 'dns_claims_disabled', __( 'This is not available.', 'beltoft-services' ), 404 );
+						$handler = array( __CLASS__, $route[2] );
+						$run     = static fn() => DnsClaimsFeature::enabled() ? $handler( $request ) : self::error( 'dns_claims_disabled', __( 'This is not available.', 'beltoft-services' ), 404 );
+						$lang    = $request->get_param( 'lang' );
+						// The new dashboard says the language of its page: the answer's words and dates are those of that language.
+						$response = Lang::known( $lang ) ? Lang::with( (string) $lang, $run ) : $run();
 						$response->header( 'Cache-Control', 'no-store' );
 
 						return $response;
