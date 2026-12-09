@@ -373,4 +373,115 @@ class V2OrderAddonsTest extends BackupTestCase {
 		$this->assertArrayHasKey( 'options.disk', $reply->get_data()['errors'], 'The extra disk is a server choice.' );
 		$this->assertArrayHasKey( 'options.ipv4', $reply->get_data()['errors'], 'A database takes one address, not three.' );
 	}
+
+	// -- Every label states what the cart charges -------------------------------------------------------
+
+	/**
+	 * The first number of a label's text: its price.
+	 *
+	 * @param string $label Label.
+	 */
+	private function amount( string $label ): float {
+		$this->assertSame( 1, preg_match( '/\+\D*([0-9]+(?:\.[0-9]+)?)/', str_replace( ',', '', $label ), $m ), $label );
+
+		return (float) $m[1];
+	}
+
+	/**
+	 * The backups option and what the cart charges extra for backups, for each storage step of the plan.
+	 *
+	 * @param bool $usage Pay as you go.
+	 */
+	private function walk_backups( bool $usage ): void {
+		$data    = $this->page();
+		$options = $this->options_of( $data );
+		$labels  = $options['backups']['labels']['storage'];
+
+		$this->assertSame( array( '0', '50' ), array_map( 'strval', array_keys( $labels ) ), 'A label for every storage step.' );
+
+		foreach ( array( 0, 50 ) as $extra ) {
+			$without = $this->classic( array( 'storage' => $extra ) );
+			$with    = $this->classic( array( 'storage' => $extra, 'backups' => true ) );
+			$paid    = $usage
+				? \BeltoftServices\Usage\Rates::monthly_difference( wc_get_product( $without[0]['variation_id'] ), wc_get_product( $with[0]['variation_id'] ) )
+				: (float) $with[0]['subtotal'] - (float) $without[0]['subtotal'];
+
+			$this->assertGreaterThan( 0, $paid );
+			$this->assertEqualsWithDelta( $paid, $this->amount( $labels[ (string) $extra ] ), 0.001, 'Storage ' . $extra . ': the label says what the cart charges.' );
+		}
+
+		$this->assertNotSame( $labels['0'], $labels['50'], 'The two steps have different differences, so the label must follow the storage.' );
+	}
+
+	public function test_the_backups_label_is_true_for_every_storage_step(): void {
+		$this->v['e50-d']->set_regular_price( '20' );
+		$this->v['e50-d']->save();
+		$this->walk_backups( false );
+	}
+
+	public function test_the_backups_label_is_true_for_every_storage_step_of_a_pay_as_you_go_plan(): void {
+		foreach ( array( 'e0-n' => '12', 'e0-d' => '15', 'e50-n' => '16', 'e50-d' => '22' ) as $key => $monthly ) {
+			$this->v[ $key ]->update_meta_data( \BeltoftServices\Usage\Rates::META_BILLING, 'usage' );
+			$this->v[ $key ]->update_meta_data( \BeltoftServices\Usage\Rates::META_MONTHLY, $monthly );
+			$this->v[ $key ]->set_regular_price( '0' );
+			$this->v[ $key ]->save();
+		}
+
+		$options = $this->options_of( $this->page() );
+		$this->assertStringContainsString( 'Billed by the hour, like the database.', $options['backups']['hint'] );
+		$this->assertStringContainsString( 'Billed by the hour, like the database.', $options['storage']['hint'] );
+		$this->assertStringContainsString( 'per month', $options['storage']['choices'][1]['label'] );
+		$this->assertStringContainsString( 'per month', $options['backups']['label'] );
+		$this->walk_backups( true );
+	}
+
+	public function test_the_other_labels_state_the_price_of_their_cart_line(): void {
+		$options = $this->options_of( $this->page() );
+		$storage = $this->amount( preg_replace( '/^\+[0-9]+ GB/', '', $options['storage']['choices'][1]['label'] ) );
+		$none    = $this->classic( array() );
+		$step    = $this->classic( array( 'storage' => 50 ) );
+
+		$this->assertEqualsWithDelta( (float) $step[0]['subtotal'] - (float) $none[0]['subtotal'], $storage, 0.001, 'Extra storage.' );
+
+		foreach ( array( 'managed' => 'managed_for', 'priority' => 'priority', 'ipv4' => 'ipv4_for' ) as $id => $key ) {
+			$label = $options[ $id ]['label'];
+			WC()->cart->empty_cart();
+			$reply = $this->order( array( 'plan' => (string) $this->v['e0-n']->get_id(), 'options' => array( $id => '1' ) ) );
+			$line  = array_values( array_filter( $this->lines(), static fn( $l ) => null !== $l[ $key ] ) );
+
+			$this->assertSame( 200, $reply->get_status(), $id );
+			$this->assertCount( 1, $line, $id );
+			$this->assertEqualsWithDelta( (float) $line[0]['subtotal'], $this->amount( '+' . str_replace( 'IPv4', '', $label ) ), 0.001, $id );
+		}
+	}
+
+	// -- Nothing half-built -------------------------------------------------------------------------
+
+	public function test_a_refusal_in_the_second_option_leaves_the_cart_as_it_was(): void {
+		$product = new \WC_Product_Simple();
+		$product->set_name( 'Mug' );
+		$product->set_status( 'publish' );
+		$product->set_regular_price( '5' );
+		$product->save();
+		$mug = (string) WC()->cart->add_to_cart( $product->get_id() );
+
+		$reply = $this->order( array( 'plan' => (string) $this->v['e0-n']->get_id(), 'options' => array( 'storage' => '50', 'managed' => '1', 'ipv4' => '9' ) ) );
+
+		$this->assertSame( 422, $reply->get_status() );
+		$this->assertSame( array( $mug ), array_map( 'strval', array_keys( WC()->cart->get_cart() ) ) );
+
+		add_filter(
+			'beltoft_services_order_apply',
+			static function () {
+				throw new \RuntimeException( 'boom' );
+			},
+			99
+		);
+		$reply = $this->order( array( 'plan' => (string) $this->v['e0-n']->get_id(), 'options' => array( 'managed' => '1' ) ) );
+		remove_all_filters( 'beltoft_services_order_apply' );
+
+		$this->assertSame( 500, $reply->get_status() );
+		$this->assertSame( 'The database could not be added. Please try again.', $reply->get_data()['errors']['form'] );
+		$this->assertSame( array( $mug ), array_map( 'strval', array_keys( WC()->cart->get_cart() ) ) );
+	}
 }

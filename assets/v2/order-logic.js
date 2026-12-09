@@ -246,6 +246,23 @@
 		return out;
 	}
 
+	/* The words of a choice for what is chosen now: an option may carry labels by the value of another choice ( labels: { storage: { 50: text } } ),
+	 * built by the server with the functions the cart uses (the price of backups depends on the storage step). No such text: its own label. */
+	function optionLabel( option, values ) {
+		var by = option.labels || {};
+		var found = option.label;
+
+		Object.keys( by ).forEach( function ( other ) {
+			var value = values ? values[ other ] : undefined;
+
+			if ( undefined !== value && null !== value && 'string' === typeof by[ other ][ String( value ) ] ) {
+				found = by[ other ][ String( value ) ];
+			}
+		} );
+
+		return found;
+	}
+
 	/* Can a value chosen for a select before still be chosen: the plan's choice of that id offers it and it is not greyed out. */
 	function canKeep( option, value ) {
 		return ( option.choices || [] ).some( function ( choice ) {
@@ -362,6 +379,7 @@
 		optionsBody: optionsBody,
 		optionErrors: optionErrors,
 		canKeep: canKeep,
+		optionLabel: optionLabel,
 		refusals: refusals
 	};
 

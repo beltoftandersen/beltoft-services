@@ -94,7 +94,23 @@ final class BackupField {
 			$days
 		) : '';
 
-		$options[] = array( 'id' => 'backups', 'type' => 'check', 'label' => self::label( $without, $with, Backups::price_difference( $without, $with ) ), 'hint' => $hint, 'order' => 2 );
+		// What the box says follows the extra storage chosen: the storage step is its own variation, with its own backups sibling, and the
+		// cart charges the difference of that pair. One label for each step, built as the classic box builds it for the line it holds.
+		$labels = array();
+
+		foreach ( \BeltoftServices\Proxmox\Db\DbDisk::ladder( $without ) as $extra => $step ) {
+			$pair = Backups::sibling( $step, true, true );
+
+			if ( null !== $pair ) {
+				$labels['storage'][ (string) $extra ] = self::label( $step, $pair, Backups::price_difference( $step, $pair ) );
+			}
+		}
+
+		if ( \BeltoftServices\Usage\Rates::is_usage( $without ) ) {
+			$hint = trim( $hint . ' ' . \BeltoftServices\Usage\Breakdown::addon_note_text( true ) );
+		}
+
+		$options[] = array( 'id' => 'backups', 'type' => 'check', 'label' => self::label( $without, $with, Backups::price_difference( $without, $with ) ), 'labels' => $labels, 'hint' => $hint, 'order' => 2 );
 
 		return $options;
 	}

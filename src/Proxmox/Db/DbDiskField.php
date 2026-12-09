@@ -89,6 +89,10 @@ final class DbDiskField {
 			$hint .= ' ' . __( 'Some sizes are not available right now.', 'beltoft-services' );
 		}
 
+		if ( \BeltoftServices\Usage\Rates::is_usage( $plan ) ) {
+			$hint .= ' ' . \BeltoftServices\Usage\Breakdown::addon_note_text( true );
+		}
+
 		$options[] = array( 'id' => 'storage', 'type' => 'select', 'label' => __( 'Extra storage', 'beltoft-services' ), 'hint' => $hint, 'choices' => $choices, 'order' => 3 );
 
 		return $options;

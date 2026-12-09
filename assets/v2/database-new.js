@@ -95,7 +95,7 @@
 
 			extrasKey = key;
 			ui.clear( extrasBox );
-			extras = list.length ? ui.optionsForm( list ) : null;
+			extras = list.length ? ui.optionsForm( list, logic.optionLabel ) : null;
 			extrasSection.hidden = ! extras;
 
 			if ( extras ) {
@@ -110,6 +110,7 @@
 						}
 					}
 				} );
+				extras.relabel();
 				extrasBox.appendChild( extras.node );
 			}
 		}

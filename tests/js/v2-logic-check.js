@@ -612,6 +612,9 @@ same( order.optionsBody( addOns, { disk: '77', ipv4: 2, managed: true, priority:
 same( order.optionsBody( addOns, {} ), { disk: '', ipv4: '', managed: '0', priority: '0' }, 'a choice not made is sent as off' );
 same( order.optionsBody( null, { a: 1 } ), {}, 'no choices offered: nothing is sent' );
 same( [ order.canKeep( { choices: [ { value: '1' }, { value: '2', disabled: true } ] }, '1' ), order.canKeep( { choices: [ { value: '2', disabled: true } ] }, '2' ), order.canKeep( {}, '1' ) ], [ true, false, false ], 'an earlier choice stays only when the new plan still offers it' );
+const backupsOption = { id: 'backups', label: 'Daily backups (+3)', labels: { storage: { 0: 'Daily backups (+3)', 50: 'Daily backups (+4)' } } };
+same( [ order.optionLabel( backupsOption, { storage: '50' } ), order.optionLabel( backupsOption, { storage: '0' } ), order.optionLabel( backupsOption, { storage: '75' } ), order.optionLabel( backupsOption, {} ), order.optionLabel( { label: 'x' }, { storage: '50' } ) ],
+	[ 'Daily backups (+4)', 'Daily backups (+3)', 'Daily backups (+3)', 'Daily backups (+3)', 'x' ], 'the label follows the storage step chosen; a step it has no text for keeps the plan label' );
 same( order.optionErrors( { name: 'x', 'options.ipv4': 'Too many', 'options.': 'odd', 'options.managed': '' } ), { ipv4: 'Too many' }, 'the refusals of the add-ons by choice' );
 same( [ order.firstError( { 'options.disk': 'x', ssh_key: 'y' } ), order.firstError( { 'options.disk': 'x', form: 'z' } ), order.firstError( { 'options.managed': 'x', 'options.disk': 'y' } ) ], [ 'ssh_key', 'options.disk', 'options.managed' ], 'the add-ons stand under the name and key and over the form' );
 same( order.refusals( { status: 422, data: { errors: { 'options.ipv4': 'No address', mystery: 'Odd' } } }, refuse ), { 'options.ipv4': 'No address', form: 'Odd' }, 'a refused add-on keeps its field' );
