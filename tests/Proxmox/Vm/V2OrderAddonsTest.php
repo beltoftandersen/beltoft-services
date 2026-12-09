@@ -276,7 +276,7 @@ class V2OrderAddonsTest extends BackupTestCase {
 	public function test_the_page_offers_each_add_on_with_the_classic_words_and_prices(): void {
 		$options = $this->options_of( $this->page(), $this->v['a-None'] );
 
-		$this->assertSame( array( 'disk', 'ipv4', 'managed', 'priority' ), array_keys( $options ), 'In the order of the classic step.' );
+		$this->assertSame( array( 'ipv4', 'managed', 'priority', 'disk' ), array_keys( $options ), 'In the order of the classic step.' );
 
 		$this->assertSame( 'select', $options['ipv4']['type'] );
 		$this->assertStringStartsWith( 'Extra IPv4 addresses, ', $options['ipv4']['label'] );
@@ -421,6 +421,7 @@ class V2OrderAddonsTest extends BackupTestCase {
 		$this->assertStringContainsString( 'billed by the hour', $options['disk']['choices'][1]['label'] );
 		$this->assertStringContainsString( 'billed by the hour', $options['ipv4']['label'], 'The address terms are the pay as you go ones.' );
 		$this->assertStringContainsString( 'per month', $options['disk']['choices'][1]['label'], 'The size says its period.' );
+		$this->assertSame( 'Billed by the hour, like the server.', $options['disk']['hint'], 'The classic step says it under the add-ons of a pay as you go server.' );
 		foreach ( array( 'ipv4', 'managed', 'priority' ) as $id ) {
 			if ( isset( $options[ $id ] ) ) {
 				$this->assertMatchesRegularExpression( '/per month|per hour|\/hour|\/month|billed by the hour/', $options[ $id ]['label'], $id . ' says its billing period on a pay as you go plan.' );
@@ -454,7 +455,7 @@ class V2OrderAddonsTest extends BackupTestCase {
 
 			$this->assertSame( 422, $reply->get_status(), $bad );
 			$this->assertSame( array( 'options.ipv4' ), array_keys( $reply->get_data()['errors'] ), $bad );
-			$this->assertSame( OrderOptions::refusal(), $reply->get_data()['errors']['options.ipv4'] );
+			$this->assertSame( 'The IPv4 address could not be changed. Reload the page and try again.', $reply->get_data()['errors']['options.ipv4'] );
 		}
 	}
 
@@ -606,5 +607,55 @@ class V2OrderAddonsTest extends BackupTestCase {
 			$this->assertCount( 1, $lines, $name );
 			$this->assertEqualsWithDelta( $case[0], (float) $lines[0]['subtotal'], 0.001, $name . ': the label says what the cart charges' );
 		}
+	}
+
+	/**
+	 * The cart's lines as a test compares them: key, product, variation, quantity and the plugin's own line data, in order.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function cart_state(): array {
+		$out = array();
+
+		foreach ( WC()->cart->get_cart() as $key => $item ) {
+			$own = array_filter( $item, static fn( $k ) => 0 === strpos( (string) $k, 'beltoft_services_' ), ARRAY_FILTER_USE_KEY );
+			ksort( $own );
+			$out[] = array( 'key' => (string) $key, 'product' => (int) $item['product_id'], 'variation' => (int) $item['variation_id'], 'quantity' => (int) $item['quantity'], 'own' => $own );
+		}
+
+		return $out;
+	}
+
+	public function test_a_refused_try_leaves_an_earlier_valid_try_whole(): void {
+		$plan = (string) $this->v['a-None']->get_id();
+		$ok   = $this->order( array( 'plan' => $plan, 'name' => 'web', 'os' => '9000', 'options' => array( 'ipv4' => '2', 'managed' => '1' ) ) );
+		$this->assertSame( 200, $ok->get_status(), wp_json_encode( $ok->get_data() ) );
+		$before = $this->cart_state();
+		$this->assertCount( 4, $before );
+
+		$bad = $this->order( array( 'plan' => $plan, 'name' => 'web', 'os' => '9000', 'options' => array( 'ipv4' => '99', 'managed' => '1' ) ) );
+		$this->assertSame( 422, $bad->get_status() );
+		$this->assertArrayHasKey( 'options.ipv4', $bad->get_data()['errors'] );
+		$this->assertSame( 'The IPv4 address could not be changed. Reload the page and try again.', $bad->get_data()['errors']['options.ipv4'] );
+		$this->assertSame( $before, $this->cart_state(), 'A refusal touches nothing: line by line the same cart.' );
+
+		// An error that nobody foresaw, after the cart was changed, is put right too.
+		add_filter(
+			'beltoft_services_order_apply',
+			static function () {
+				throw new \RuntimeException( 'boom' );
+			},
+			99
+		);
+		$boom = $this->order( array( 'plan' => $plan, 'name' => 'web2', 'os' => '9000', 'options' => array( 'ipv4' => '1' ) ) );
+		remove_all_filters( 'beltoft_services_order_apply' );
+		$this->assertSame( 500, $boom->get_status() );
+		$this->assertSame( $before, $this->cart_state(), 'After a rollback the cart holds exactly what it held.' );
+	}
+
+	public function test_the_fields_come_in_the_order_of_the_classic_step(): void {
+		$ids = array_column( $this->options_of( $this->page(), $this->v['a-None'] ), 'id' );
+		$this->assertSame( array( 'ipv4', 'managed', 'priority', 'disk' ), array_values( array_intersect( array( 'ipv4', 'managed', 'priority', 'disk' ), $ids ) ) );
+		$this->assertSame( array( 'ipv4', 'managed', 'priority', 'disk' ), $ids );
 	}
 }

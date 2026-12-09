@@ -118,13 +118,21 @@ final class OrderOptions {
 	 * @return array{redirect: string, errors: array<string, string>, status: int}
 	 */
 	public static function run( callable $place, string $kind, int $variation, array $chosen, int $user, string $failed ): array {
-		$before = self::keys();
+		// Everything that can be refused is judged first, so a refused try never touches the cart (an earlier try stays as it was).
+		$refused = self::check( $kind, $variation, $chosen, $user );
+
+		if ( array() !== $refused ) {
+			return self::refused( $refused );
+		}
+
+		$cart     = function_exists( 'WC' ) ? WC()->cart : null;
+		$snapshot = $cart ? $cart->get_cart_contents() : array();
 
 		try {
 			$result = $place();
 
 			if ( array() !== $result['errors'] ) {
-				self::forget( $before );
+				self::restore( $snapshot );
 
 				return array( 'redirect' => '', 'errors' => $result['errors'], 'status' => 422 );
 			}
@@ -132,65 +140,63 @@ final class OrderOptions {
 			$refused = self::apply( $kind, $variation, $chosen, $user );
 
 			if ( array() !== $refused ) {
-				self::forget( $before );
-				$errors = array();
+				self::restore( $snapshot );
 
-				foreach ( $refused as $id => $message ) {
-					$errors[ 'options.' . $id ] = $message;
-				}
-
-				return array( 'redirect' => '', 'errors' => $errors, 'status' => 422 );
+				return self::refused( $refused );
 			}
 
 			return array( 'redirect' => (string) $result['redirect'], 'errors' => array(), 'status' => 200 );
 		} catch ( \Throwable $e ) {
-			self::forget( $before );
+			self::restore( $snapshot );
 
 			return array( 'redirect' => '', 'errors' => array( 'form' => $failed ), 'status' => 500 );
 		}
 	}
 
 	/**
-	 * The keys of the lines the cart holds now.
+	 * Refusals by option id as the order route answers them.
 	 *
-	 * @return array<int, string>
+	 * @param array<string, string> $refused Refusals by option id.
+	 * @return array{redirect: string, errors: array<string, string>, status: int}
 	 */
-	private static function keys(): array {
-		return function_exists( 'WC' ) && WC()->cart ? array_map( 'strval', array_keys( WC()->cart->get_cart() ) ) : array();
+	private static function refused( array $refused ): array {
+		$errors = array();
+
+		foreach ( $refused as $id => $message ) {
+			$errors[ 'options.' . $id ] = $message;
+		}
+
+		return array( 'redirect' => '', 'errors' => $errors, 'status' => 422 );
 	}
 
 	/**
-	 * Takes out the lines that are not in $before (this attempt's: the service and its add-on lines).
+	 * Puts the cart back as it was before the attempt: the same lines under the same keys (an earlier try stays whole), as the backups
+	 * swap sets contents.
 	 *
-	 * @param array<int, string> $before Keys before the attempt.
+	 * @param array<string, array<string, mixed>> $snapshot The cart's contents before the attempt.
 	 */
-	private static function forget( array $before ): void {
+	private static function restore( array $snapshot ): void {
 		$cart = function_exists( 'WC' ) ? WC()->cart : null;
 
 		if ( ! $cart ) {
 			return;
 		}
 
-		// A removal can take other lines with it (the add-ons of a removed service), so each key is looked up again.
-		foreach ( array_reverse( array_keys( $cart->get_cart() ) ) as $key ) {
-			if ( ! in_array( (string) $key, $before, true ) && isset( $cart->get_cart()[ $key ] ) ) {
-				$cart->remove_cart_item( (string) $key );
-			}
-		}
-
+		$cart->set_cart_contents( $snapshot );
 		$cart->calculate_totals();
+		$cart->set_session();
 	}
 
 	/**
-	 * Puts the choices in the cart. Call it after the new service is in the cart.
+	 * Reads what the customer chose against what the order offers.
 	 *
 	 * @param string               $kind      Kind of the order.
-	 * @param int                  $variation Variation id of the plan the customer chose.
-	 * @param array<string, mixed> $chosen    The customer's choices by option id (`1`/`0` for a check, the value for a select).
+	 * @param int                  $variation Variation id of the plan.
+	 * @param array<string, mixed> $chosen    The customer's choices by option id.
 	 * @param int                  $user      Customer.
-	 * @return array<string, string> Refusals by option id; empty when every choice is in the cart.
+	 * @return array{0: array<string, string>, 1: array<string, string>} Refusals by option id, the offered options' values by id.
 	 */
-	public static function apply( string $kind, int $variation, array $chosen, int $user ): array {
+	private static function read( string $kind, int $variation, array $chosen, int $user ): array {
 		$offered = array_column( self::options( $kind, $variation, $user ), null, 'id' );
 		$errors  = array();
 		$values  = array();
@@ -225,6 +231,52 @@ final class OrderOptions {
 				$values[ $id ] = $raw;
 			}
 		}
+
+		return array( $errors, $values );
+	}
+
+	/**
+	 * Judges every choice before the cart is touched: the shape, what the plan offers, and each feature's own limits (the filter
+	 * `beltoft_services_order_check`, answered with the feature's classic rule). Nothing is put in the cart.
+	 *
+	 * @param string               $kind      Kind of the order.
+	 * @param int                  $variation Variation id of the plan the customer chose.
+	 * @param array<string, mixed> $chosen    The customer's choices by option id.
+	 * @param int                  $user      Customer.
+	 * @return array<string, string> Refusals by option id; empty when every choice can be put in the cart.
+	 */
+	public static function check( string $kind, int $variation, array $chosen, int $user ): array {
+		list( $errors, $values ) = self::read( $kind, $variation, $chosen, $user );
+
+		if ( array() !== $errors ) {
+			return $errors;
+		}
+
+		/**
+		 * Judges the choices a feature owns, without changing the cart.
+		 *
+		 * @param array<string, string> $errors    Refusals so far.
+		 * @param string                $kind      `server` or `database`.
+		 * @param array<string, string> $values    The offered options' values by id.
+		 * @param int                   $variation Variation id of the plan.
+		 * @param int                   $user      Customer.
+		 */
+		$errors = apply_filters( 'beltoft_services_order_check', array(), $kind, $values, $variation, $user );
+
+		return is_array( $errors ) ? array_map( 'strval', $errors ) : array();
+	}
+
+	/**
+	 * Puts the choices in the cart. Call it after the new service is in the cart.
+	 *
+	 * @param string               $kind      Kind of the order.
+	 * @param int                  $variation Variation id of the plan the customer chose.
+	 * @param array<string, mixed> $chosen    The customer's choices by option id (`1`/`0` for a check, the value for a select).
+	 * @param int                  $user      Customer.
+	 * @return array<string, string> Refusals by option id; empty when every choice is in the cart.
+	 */
+	public static function apply( string $kind, int $variation, array $chosen, int $user ): array {
+		list( $errors, $values ) = self::read( $kind, $variation, $chosen, $user );
 
 		if ( array() !== $errors ) {
 			return $errors;

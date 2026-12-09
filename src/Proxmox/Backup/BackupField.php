@@ -110,7 +110,7 @@ final class BackupField {
 			$hint = trim( $hint . ' ' . \BeltoftServices\Usage\Breakdown::addon_note_text( true ) );
 		}
 
-		$options[] = array( 'id' => 'backups', 'type' => 'check', 'label' => self::label( $without, $with, Backups::price_difference( $without, $with ) ), 'labels' => $labels, 'hint' => $hint, 'order' => 2 );
+		$options[] = array( 'id' => 'backups', 'type' => 'check', 'label' => self::label( $without, $with, Backups::price_difference( $without, $with ) ), 'labels' => $labels, 'hint' => $hint, 'order' => 5 );
 
 		return $options;
 	}
@@ -132,7 +132,7 @@ final class BackupField {
 		}
 
 		if ( ! self::swap( '1' === (string) $values['backups'] )['ok'] ) {
-			$errors['backups'] = \BeltoftServices\Checkout\OrderOptions::refusal();
+			$errors['backups'] = __( 'The backups option could not be changed. Please reload the page and try again.', 'beltoft-services' );
 		}
 
 		return $errors;

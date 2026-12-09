@@ -246,7 +246,7 @@ class V2OrderAddonsTest extends BackupTestCase {
 	public function test_the_page_offers_each_add_on_with_the_classic_words_and_prices(): void {
 		$options = $this->options_of( $this->page() );
 
-		$this->assertSame( array( 'backups', 'storage', 'ipv4', 'managed', 'priority' ), array_keys( $options ) );
+		$this->assertSame( array( 'backups', 'ipv4', 'managed', 'priority', 'storage' ), array_keys( $options ) );
 
 		$this->assertSame( 'check', $options['backups']['type'] );
 		$this->assertSame( BackupField::label( $this->v['e0-n'], $this->v['e0-d'], Backups::price_difference( $this->v['e0-n'], $this->v['e0-d'] ) ), $options['backups']['label'] );
@@ -340,7 +340,7 @@ class V2OrderAddonsTest extends BackupTestCase {
 
 			$this->assertSame( 422, $reply->get_status(), $bad );
 			$this->assertSame( array( 'options.storage' ), array_keys( $reply->get_data()['errors'] ), $bad );
-			$this->assertSame( OrderOptions::refusal(), $reply->get_data()['errors']['options.storage'] );
+			$this->assertSame( 'The extra storage could not be changed. Please reload the page and try again.', $reply->get_data()['errors']['options.storage'] );
 		}
 	}
 
@@ -483,5 +483,52 @@ class V2OrderAddonsTest extends BackupTestCase {
 		$this->assertSame( 500, $reply->get_status() );
 		$this->assertSame( 'The database could not be added. Please try again.', $reply->get_data()['errors']['form'] );
 		$this->assertSame( array( $mug ), array_map( 'strval', array_keys( WC()->cart->get_cart() ) ) );
+	}
+
+	/**
+	 * The cart's lines as a test compares them: key, product, variation, quantity and the plugin's own line data, in order.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	private function cart_state(): array {
+		$out = array();
+
+		foreach ( WC()->cart->get_cart() as $key => $item ) {
+			$own = array_filter( $item, static fn( $k ) => 0 === strpos( (string) $k, 'beltoft_services_' ), ARRAY_FILTER_USE_KEY );
+			ksort( $own );
+			$out[] = array( 'key' => (string) $key, 'product' => (int) $item['product_id'], 'variation' => (int) $item['variation_id'], 'quantity' => (int) $item['quantity'], 'own' => $own );
+		}
+
+		return $out;
+	}
+
+	public function test_a_refused_try_leaves_an_earlier_valid_try_whole(): void {
+		$plan = (string) $this->v['e0-n']->get_id();
+		$ok   = $this->order( array( 'plan' => $plan, 'options' => array( 'storage' => '50', 'managed' => '1', 'ipv4' => '1' ) ) );
+		$this->assertSame( 200, $ok->get_status(), wp_json_encode( $ok->get_data() ) );
+		$before = $this->cart_state();
+		$this->assertGreaterThanOrEqual( 3, count( $before ) );
+
+		$bad = $this->order( array( 'plan' => $plan, 'options' => array( 'storage' => '75', 'managed' => '1' ) ) );
+		$this->assertSame( 422, $bad->get_status() );
+		$this->assertSame( 'The extra storage could not be changed. Please reload the page and try again.', $bad->get_data()['errors']['options.storage'] );
+		$this->assertSame( $before, $this->cart_state() );
+
+		add_filter(
+			'beltoft_services_order_apply',
+			static function () {
+				throw new \RuntimeException( 'boom' );
+			},
+			99
+		);
+		$boom = $this->order( array( 'plan' => $plan, 'options' => array( 'managed' => '1' ) ) );
+		remove_all_filters( 'beltoft_services_order_apply' );
+		$this->assertSame( 500, $boom->get_status() );
+		$this->assertSame( $before, $this->cart_state() );
+	}
+
+	public function test_the_fields_come_in_the_order_of_the_classic_step(): void {
+		$ids = array_column( $this->options_of( $this->page() ), 'id' );
+		$this->assertSame( array( 'backups', 'ipv4', 'managed', 'priority', 'storage' ), $ids );
 	}
 }

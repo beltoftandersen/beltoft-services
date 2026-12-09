@@ -25,7 +25,7 @@ class OrderOptionsTest extends TestCase {
 	 */
 	private $seen = array();
 
-	private const HOOKS = array( 'beltoft_services_order_options', 'beltoft_services_order_apply' );
+	private const HOOKS = array( 'beltoft_services_order_options', 'beltoft_services_order_apply', 'beltoft_services_order_check' );
 
 	/**
 	 * The hooks put aside.
@@ -150,5 +150,33 @@ class OrderOptionsTest extends TestCase {
 
 		$source = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'src/Checkout/OrderOptions.php' );
 		$this->assertDoesNotMatchRegularExpression( '/Proxmox|Ipv4|Managed|Priority|DiskField|BackupField/', $source, 'The core class names no feature.' );
+	}
+
+	public function test_a_choice_a_feature_refuses_in_the_check_is_refused_before_the_service_is_placed(): void {
+		$this->feature();
+		add_filter(
+			'beltoft_services_order_check',
+			static function ( $errors, $kind, $values ) {
+				if ( '3' === ( $values['pick'] ?? '' ) ) {
+					$errors['pick'] = 'Too big';
+				}
+
+				return $errors;
+			},
+			10,
+			3
+		);
+		$placed = 0;
+		$place  = static function () use ( &$placed ): array {
+			++$placed;
+
+			return array( 'redirect' => 'x', 'errors' => array() );
+		};
+
+		$result = OrderOptions::run( $place, 'database', 1, array( 'pick' => '3' ), 1, 'failed' );
+
+		$this->assertSame( 0, $placed, 'The cart is not touched by a refused try.' );
+		$this->assertSame( 422, $result['status'] );
+		$this->assertSame( array( 'options.pick' => 'Too big' ), $result['errors'] );
 	}
 }

@@ -40,6 +40,7 @@ final class Ipv4Field {
 		add_action( 'woocommerce_cart_item_removed', array( __CLASS__, 'clean_orphan' ) );
 		add_action( 'woocommerce_check_cart_items', array( __CLASS__, 'trim_excess' ), 5 );
 		add_filter( 'beltoft_services_order_options', array( __CLASS__, 'order_options' ), 20, 4 );
+		add_filter( 'beltoft_services_order_check', array( __CLASS__, 'order_check' ), 20, 5 );
 		add_filter( 'beltoft_services_order_apply', array( __CLASS__, 'order_apply' ), 20, 4 );
 	}
 
@@ -294,27 +295,19 @@ final class Ipv4Field {
 			return $errors;
 		}
 
-		$target = self::target();
-		// A choice that was not made is none.
-		$raw    = '' === (string) $values['ipv4'] ? '0' : (string) $values['ipv4'];
+		$target  = self::target();
+		$refusal = self::problem( (string) $values['ipv4'], null === $target ? null : (int) $target['max'], self::chosen() );
 
-		// A number from 0 up to what the line allows; text, a negative number or a larger number is a refusal, never rounded.
-		if ( 1 !== preg_match( '/^[0-9]{1,3}$/D', $raw ) || null === $target || (int) $raw > (int) $target['max'] ) {
-			$errors['ipv4'] = \BeltoftServices\Checkout\OrderOptions::refusal();
+		if ( null !== $refusal ) {
+			$errors['ipv4'] = $refusal;
 
 			return $errors;
 		}
 
-		$count = (int) $raw;
-
-		if ( $count > self::chosen() && IpPool::available_for_addon() < $count ) {
-			$errors['ipv4'] = __( 'No IPv4 address is free right now. You can add one later from your dashboard.', 'beltoft-services' );
-
-			return $errors;
-		}
+		$count = (int) ( '' === (string) $values['ipv4'] ? '0' : (string) $values['ipv4'] );
 
 		if ( ! self::choose( $count )['ok'] ) {
-			$errors['ipv4'] = \BeltoftServices\Checkout\OrderOptions::refusal();
+			$errors['ipv4'] = self::failed_text();
 		}
 
 		return $errors;
@@ -438,6 +431,62 @@ final class Ipv4Field {
 		}
 
 		return array( 'ok' => true, 'count' => self::chosen() );
+	}
+
+	/**
+	 * Filter beltoft_services_order_check: the address count against the plan's limit and the free pool, before the cart is touched.
+	 *
+	 * @param mixed $errors    Refusals so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $values    The offered options' values.
+	 * @param mixed $variation Plan variation id.
+	 * @return array<string, string>
+	 */
+	public static function order_check( $errors, $kind = '', $values = array(), $variation = 0 ): array {
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( ! is_array( $values ) || ! isset( $values['ipv4'] ) ) {
+			return $errors;
+		}
+
+		$planned = self::planned( (string) $kind, (int) $variation );
+		$problem = self::problem( (string) $values['ipv4'], null === $planned ? null : (int) $planned['max'], 0 );
+
+		if ( null !== $problem ) {
+			$errors['ipv4'] = $problem;
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * What is wrong with a count of extra addresses, or null: a number from 0 up to the limit, and as many free as are asked for beyond
+	 * those already chosen. One rule for the check and the apply.
+	 *
+	 * @param string   $raw  The posted count ('' is none).
+	 * @param int|null $max  What the line allows (null: the line is not there).
+	 * @param int      $have Addresses chosen already.
+	 */
+	private static function problem( string $raw, ?int $max, int $have ): ?string {
+		$raw = '' === $raw ? '0' : $raw;
+
+		// Text, a negative number or a larger number is a refusal, never rounded.
+		if ( 1 !== preg_match( '/^[0-9]{1,3}$/D', $raw ) || null === $max || (int) $raw > $max ) {
+			return self::failed_text();
+		}
+
+		if ( (int) $raw > $have && IpPool::available_for_addon() < (int) $raw ) {
+			return __( 'No IPv4 address is free right now. You can add one later from your dashboard.', 'beltoft-services' );
+		}
+
+		return null;
+	}
+
+	/**
+	 * The classic field's words for an address count it could not take.
+	 */
+	private static function failed_text(): string {
+		return __( 'The IPv4 address could not be changed. Reload the page and try again.', 'beltoft-services' );
 	}
 
 	/**
