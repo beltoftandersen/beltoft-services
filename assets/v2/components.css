@@ -25,6 +25,7 @@
 .v2-checklist__mark { flex: none; box-sizing: border-box; width: 18px; height: 18px; border: 1px solid var(--v2-text-muted); border-radius: var(--v2-radius); background: var(--v2-field-bg); color: transparent; font-size: var(--v2-text-size-small); line-height: 16px; text-align: center; }
 .v2-checklist__item.is-done .v2-checklist__mark { border-color: var(--v2-accent); background: var(--v2-accent); color: var(--v2-box-bg); }
 .v2-checklist__label { min-width: 0; overflow-wrap: anywhere; }
+.v2-checklist__item .v2-btn { white-space: nowrap; }
 .v2-checklist__item.is-done .v2-checklist__label { color: var(--v2-text-muted); }
 .v2-details { margin: var(--v2-space-3) 0; }
 .v2-details > summary { cursor: pointer; font-weight: var(--v2-weight-medium); }
@@ -76,7 +77,7 @@
 
 /* tab bar: always one line that scrolls sideways; the side that has more tabs behind it fades out (ui.js writes data-edge), the current tab has a line under it */
 .v2-tabs { margin: 0 0 var(--v2-space-5); border-bottom: 1px solid var(--v2-divider); }
-.v2-tabs__list { display: flex; flex-wrap: nowrap; gap: 0 var(--v2-space-1); overflow-x: auto; scrollbar-width: none; }
+.v2-tabs__list { display: flex; flex-wrap: nowrap; gap: 0; overflow-x: auto; scrollbar-width: none; }
 .v2-tabs__list:not([data-edge="none"]) { padding-right: var(--v2-space-6); -webkit-mask-image: linear-gradient(90deg, var(--v2-text) calc(100% - var(--v2-space-6)), transparent); mask-image: linear-gradient(90deg, var(--v2-text) calc(100% - var(--v2-space-6)), transparent); }
 .v2-tabs__list[data-edge="middle"] { -webkit-mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6), var(--v2-text) calc(100% - var(--v2-space-6)), transparent); mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6), var(--v2-text) calc(100% - var(--v2-space-6)), transparent); }
 .v2-tabs__list[data-edge="end"] { -webkit-mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6)); mask-image: linear-gradient(90deg, transparent, var(--v2-text) var(--v2-space-6)); }
@@ -530,6 +531,13 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 	.v2-table .is-end { text-align: right; }
 	.v2-table .v2-usage { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; flex: 1 1 100%; }
 	.v2-facts__row { grid-template-columns: minmax(0, 1fr); gap: var(--v2-space-1); }
+	.v2-facts__row { padding-left: var(--v2-space-3); padding-right: var(--v2-space-3); }
+	/* a row of a panel table keeps its side padding when the cells stack */
+	.v2-table--panel tbody tr { padding-left: var(--v2-space-3); padding-right: var(--v2-space-3); }
+	/* a checklist row: the text on top, the button under it, never a wrapped label inside a button */
+	.v2-checklist__item { flex-wrap: wrap; }
+	.v2-checklist__item > .v2-checklist__label { flex: 1 1 calc(100% - 30px); }
+	.v2-checklist__item > :last-child:not(.v2-checklist__label) { margin-left: 30px; }
 	.v2-header__actions { width: 100%; }
 }
 /* touch: a hit area of 40px for the small controls (a desktop row keeps its height) */

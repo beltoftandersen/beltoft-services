@@ -278,7 +278,7 @@
 					{ label: t.acctFirst, value: l.values.first_name || '–' },
 					{ label: t.acctLast, value: l.values.last_name || '–' },
 					{ label: t.acctDisplay, value: l.values.display_name || '–' },
-					{ label: t.acctEmail, value: l.values.email || '–' }
+					{ label: t.acctEmail, value: l.values.email || '–', wide: true }
 				] ),
 				h( 'p', { class: 'v2-actions' }, [
 					ui.button( {
