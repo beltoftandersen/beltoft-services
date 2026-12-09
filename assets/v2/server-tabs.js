@@ -23,6 +23,19 @@
 		return h( 'p', { class: 'v2-muted' }, [ text ] );
 	}
 
+	/* A boxed row that opens on a press, as the classic tabs fold the rare actions. */
+	function fold( title, kids ) {
+		return h( 'details', { class: 'v2-fold' }, [ h( 'summary', {}, [ title ] ), h( 'div', { class: 'v2-fold__body' }, kids ) ] );
+	}
+
+	/* The slots used: a short bar under its words, as the classic tab draws it. */
+	function slotsStat( o ) {
+		var node = ui.stat( o );
+
+		node.classList.add( 'is-slots' );
+		return node;
+	}
+
 	/* "Buy" tiles: each is a link to the shop's cart with the price under it. */
 	function tiles( title, items ) {
 		return ui.section(
@@ -44,6 +57,7 @@
 	S.paragraphs = paragraphs;
 	S.lines = lines;
 	S.tiles = tiles;
+	S.fold = fold;
 
 	/* What another feature adds to the Reinstall form, by the key of its data in pane.extra: function ( data, env ) -> { node, args(),
 	 * summary(), ... }. The app choice is registered by app-tab.js. */
@@ -59,7 +73,7 @@
 
 		wrap.appendChild(
 			ui.section( t.snapshots, [
-				ui.stat( {
+				slotsStat( {
 					label: p.text.used + ( p.text.split ? ' ' + p.text.split : '' ),
 					percent: p.slots > 0 ? ( p.used / p.slots ) * 100 : 0,
 					value: ''
@@ -305,7 +319,7 @@
 				}
 			} );
 			wrap.appendChild(
-				ui.section( t.restoreFromBackup, [
+				fold( t.restoreFromBackup, [
 					lines( t.restoreText ),
 					p.restore_warning ? ui.notice( 'warn', p.restore_warning ) : null,
 					p.extra_disks ? lines( t.restoreDisks ) : null,
@@ -344,7 +358,7 @@
 			}
 			kids.push( h( 'p', {}, [ t.diskEmpty ] ) );
 			kids.push(
-				h( 'details', { class: 'v2-details', id: x.guide.id }, [
+				h( 'details', { class: 'v2-details v2-fold', id: x.guide.id }, [
 					h( 'summary', {}, [ t.setUpDisk ] ),
 					h( 'p', { class: 'v2-strong' }, [ guide.warning ] ),
 					h( 'p', {}, [ guide.intro ] ),
@@ -450,7 +464,10 @@
 			kids.push( h( 'div', { class: 'v2-actions' }, actions ) );
 		}
 
-		return ui.section( x.name + ': ' + x.size + ' GB', kids, null, [ h( 'span', { class: 'v2-muted' }, [ x.state ] ) ] );
+		var block = ui.section( x.name + ': ' + x.size + ' GB', kids, null, [ h( 'span', {}, [ x.state ] ) ] );
+
+		block.classList.add( 'v2-disk' );
+		return block;
 	}
 
 	panes.disks = function ( p, d, live, ctx ) {
@@ -591,7 +608,7 @@
 				h( 'p', {}, [
 					ui.dangerButton( {
 						label: t.resetYes,
-						tone: 'secondary',
+						tone: 'primary',
 						confirmTone: 'danger',
 						confirmLabel: t.resetYes,
 						text: t.resetText,
@@ -621,7 +638,7 @@
 				h( 'p', {}, [
 					ui.button( {
 						label: p.has_key ? t.replaceKey : t.addKey,
-						tone: 'secondary',
+						tone: 'primary',
 						onClick: function ( btn ) {
 							var f = ui.field( {
 								kind: 'textarea',

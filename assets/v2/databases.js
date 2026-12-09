@@ -102,7 +102,7 @@
 			ui.pageHeader( {
 				title: shell.databases,
 				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+					var btn = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					// The New database page is inside the dashboard.
 					if ( b.route ) {
@@ -208,6 +208,7 @@
 		} );
 		var wrap = h( 'div', { class: 'v2-server-head' }, [ node ] );
 
+		node.classList.add( 'is-stacked' );
 		if ( head.group && 'ready' !== head.group && head.message ) {
 			wrap.appendChild( ui.notice( 'failed' === head.group ? 'error' : 'info', head.message ) );
 		}
@@ -331,7 +332,11 @@
 			);
 		}
 
-		return h( 'section', { class: 'v2-section v2-danger' }, [ h( 'h3', { class: 'v2-section__title' }, [ del.title ] ), kids ] );
+		// Folded, as the classic page keeps it: one boxed row that opens on a press.
+		return h( 'details', { class: 'v2-fold is-danger' }, [
+			h( 'summary', {}, [ del.title ] ),
+			h( 'div', { class: 'v2-fold__body' }, kids )
+		] );
 	}
 
 	function storage( ctx, d, s ) {
@@ -499,7 +504,7 @@
 					h( 'p', {}, [
 						ui.button( {
 							label: t.downloadCa,
-							tone: 'secondary',
+							tone: 'primary',
 							onClick: function () {
 								return download( ctx, d );
 							}

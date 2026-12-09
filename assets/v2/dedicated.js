@@ -255,6 +255,7 @@
 			} )
 		] );
 
+		wrap.firstChild.classList.add( 'is-stacked' );
 		if ( head.group && 'ready' !== head.group && head.message ) {
 			wrap.appendChild( ui.notice( 'failed' === head.group ? 'error' : 'info', head.message ) );
 		}
@@ -372,7 +373,11 @@
 			);
 		}
 
-		return h( 'section', { class: 'v2-section v2-danger' }, [ h( 'h3', { class: 'v2-section__title' }, [ del.title ] ), kids ] );
+		// Folded, as the classic page keeps it: one boxed row that opens on a press.
+		return h( 'details', { class: 'v2-fold is-danger' }, [
+			h( 'summary', {}, [ del.title ] ),
+			h( 'div', { class: 'v2-fold__body' }, kids )
+		] );
 	}
 
 	panes.overview = function ( p, d, live, ctx ) {

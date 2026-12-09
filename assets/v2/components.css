@@ -44,6 +44,14 @@
 /* always shown: a control that appears on hover only is not found, and a phone has no hover */
 .v2-header__hint { color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); text-decoration: underline; text-underline-offset: 0.2em; transition: color var(--v2-fast) var(--v2-ease); }
 .v2-header__rename:hover .v2-header__hint, .v2-header__rename:focus-visible .v2-header__hint { color: var(--v2-text); }
+/* The head of one thing as the classic page has it: the way back and the buttons on one row, the name, then the state with the product line. */
+.v2-header.is-stacked { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--v2-space-4); }
+.v2-header.is-stacked .v2-header__back { grid-column: 1; grid-row: 1; }
+.v2-header.is-stacked .v2-header__row, .v2-header.is-stacked .v2-header__line { display: contents; }
+.v2-header.is-stacked .v2-header__actions { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+.v2-header.is-stacked .v2-header__id { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--v2-space-4); margin-top: var(--v2-space-3); }
+.v2-header.is-stacked .v2-header__title { grid-column: 1 / -1; margin-bottom: var(--v2-space-2); }
+.v2-header.is-stacked .v2-header__meta { margin: 0; color: var(--v2-text); font-size: var(--v2-text-size-small); }
 .v2-server-head > .v2-notice, .v2-server-head > p { margin-top: var(--v2-space-3); }
 
 /* state: a dot and the word, in the tone */
@@ -82,6 +90,20 @@
 /* explanatory sentences are in full ink, as in the classic page; the muted tone is for units and hints inside a line */
 .v2-section p.v2-muted, .v2-pane p.v2-muted, .v2-field__hint { color: var(--v2-text); }
 .v2-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--v2-space-6); }
+.v2-disk { padding-top: var(--v2-space-4); border-top: 1px solid var(--v2-divider); }
+.v2-disk .v2-section__head { justify-content: flex-start; gap: var(--v2-space-2); }
+.v2-disk .v2-section__title { font-size: var(--v2-text-size-body); font-weight: var(--v2-weight-strong); }
+/* a folded row in a box (Delete, Set up this disk): the title is the row, a chevron at the end, the content opens inside */
+.v2-fold { margin: var(--v2-space-4) 0 0; border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
+.v2-fold > summary { position: relative; display: block; padding: var(--v2-space-4) var(--v2-space-6) var(--v2-space-4) var(--v2-space-4); cursor: pointer; list-style: none; font-weight: var(--v2-weight-medium); color: var(--v2-text); }
+.v2-fold > summary::-webkit-details-marker { display: none; }
+.v2-fold > summary::after { content: ""; position: absolute; right: var(--v2-space-5); top: 50%; width: 7px; height: 7px; border: solid currentcolor; border-width: 0 2px 2px 0; transform: translateY(-75%) rotate(45deg); }
+.v2-fold[open] > summary::after { transform: translateY(-25%) rotate(225deg); }
+.v2-fold > :not(summary) { margin-left: var(--v2-space-4); margin-right: var(--v2-space-4); }
+.v2-fold > :last-child { margin-bottom: var(--v2-space-4); }
+.v2-fold__body { padding-top: 0; }
+.v2-fold.is-danger { border-color: color-mix(in srgb, var(--v2-status-failed) 30%, transparent); background: var(--v2-tint-failed); }
+.v2-fold.is-danger > summary { color: var(--v2-status-failed); }
 .v2-danger { margin-top: var(--v2-space-6); padding: var(--v2-space-4); border: 1px solid color-mix(in srgb, var(--v2-status-failed) 30%, transparent); border-radius: var(--v2-radius); background: var(--v2-tint-failed); }
 .v2-danger .v2-section__title { color: var(--v2-status-failed); margin-bottom: var(--v2-space-2); }
 
@@ -124,6 +146,9 @@
 .v2-meter { display: block; height: var(--v2-bar-thickness); margin-top: var(--v2-space-1); border-radius: var(--v2-radius); background: var(--v2-divider); overflow: hidden; }
 .v2-meter i { display: block; height: 100%; background: var(--v2-accent); transition: width var(--v2-slow) var(--v2-ease); }
 .v2-stat.is-high .v2-meter i { background: var(--v2-status-failed); }
+.v2-stat.is-slots { max-width: var(--v2-field-width); }
+.v2-stat.is-slots .v2-stat__label { color: var(--v2-text); font-weight: var(--v2-weight-medium); font-size: var(--v2-text-size-body); }
+.v2-stat.is-slots .v2-stat__value { display: none; }
 .v2-stat__sub { display: block; margin-top: var(--v2-space-1); color: var(--v2-text-muted); font-size: var(--v2-text-size-small); overflow-wrap: anywhere; }
 .v2-stat__sub:empty { display: none; }
 
@@ -137,6 +162,8 @@
 .v2-table table { width: 100%; border-collapse: collapse; }
 .v2-table th { padding: var(--v2-space-2) var(--v2-space-4); border-bottom: 1px solid var(--v2-divider); color: var(--v2-text); font-size: var(--v2-text-size-small); font-weight: var(--v2-weight-medium); text-align: left; }
 .v2-table td { padding: var(--v2-space-2) var(--v2-space-4); border-bottom: 1px solid var(--v2-divider); vertical-align: top; overflow-wrap: anywhere; }
+.v2-tabs ~ .v2-pane .v2-table :is(th, td):first-child { padding-left: 0; }
+.v2-tabs ~ .v2-pane .v2-table :is(th, td):last-child { padding-right: 0; }
 .v2-table .is-end { text-align: right; }
 .v2-table .is-action .v2-btn { white-space: nowrap; }
 @media (min-width: 641px) { .v2-table .is-action .v2-confirm { flex-wrap: nowrap; } }
@@ -174,6 +201,14 @@
 	.v2-table.v2-table--servers td:last-child { border-right-width: 1px; border-radius: 0 var(--v2-radius) var(--v2-radius) 0; }
 	.v2-cols .v2-table.v2-table--servers td:nth-child(3) { border-right-width: 1px; border-radius: 0 var(--v2-radius) var(--v2-radius) 0; }
 	.v2-table.v2-table--servers tr:hover td { background: var(--v2-box-bg-hover); }
+	/* on the overview's two columns a row is one card as in the classic page: name and state on the first line, the usage under them */
+	.v2-cols .v2-table.v2-table--servers table, .v2-cols .v2-table.v2-table--servers tbody { display: block; border-spacing: 0; margin: 0; }
+	.v2-cols .v2-table.v2-table--servers tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--v2-space-2) var(--v2-space-3); margin: 0 0 var(--bs-list-gap); padding: var(--bs-list-pad-y) var(--bs-list-pad-x); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
+	.v2-cols .v2-table.v2-table--servers tr:hover { background: var(--v2-box-bg-hover); }
+	.v2-cols .v2-table.v2-table--servers tr > td:is(:nth-child(n)) { display: block; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+	.v2-cols .v2-table.v2-table--servers tr > td:nth-child(3) { grid-column: 2; grid-row: 2; text-align: right; }
+	.v2-cols .v2-table.v2-table--servers tr > td:nth-child(3):has(.v2-usage) { grid-column: 1 / -1; text-align: left; }
+	.v2-cols .v2-table.v2-table--servers tr > td:nth-child(n+4), .v2-cols .v2-table.v2-table--servers tr > td:empty, .v2-cols .v2-table.v2-table--servers tr > td:nth-child(3):has(> :only-child:empty) { display: none; }
 }
 
 /* buttons */
@@ -183,6 +218,8 @@
 .v2-btn.is-secondary:hover, .v2-btn.is-secondary:focus-visible { border-color: var(--v2-button-second-border-hover); background: var(--v2-box-bg); color: var(--v2-button-second-text); }
 .v2-btn.is-danger { background: none; border-color: color-mix(in srgb, var(--v2-button-danger) 60%, transparent); color: var(--v2-button-danger); }
 .v2-btn.is-danger:hover, .v2-btn.is-danger:focus-visible { background: color-mix(in srgb, var(--v2-button-danger) 8%, transparent); border-color: var(--v2-button-danger); color: var(--v2-button-danger); }
+.v2-btn.is-link, .v2-btn.is-link.is-small { min-height: 0; font-size: inherit; padding: 0; border-color: transparent; background: none; color: var(--v2-text); text-decoration: underline; }
+.v2-btn.is-link:hover, .v2-btn.is-link:focus-visible { background: none; border-color: transparent; color: var(--v2-text); }
 .v2-btn.is-small { min-height: var(--v2-button-height-small); padding: 0 var(--v2-space-3); font-size: var(--v2-text-size-small); }
 /* a button with no label draws nothing (a header once offered one: an empty box) */
 .v2-btn:empty { display: none; }
@@ -265,12 +302,16 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 .v2-disclosure pre { margin: var(--v2-space-2) 0 0; padding: var(--v2-space-3); overflow-x: auto; white-space: pre-wrap; border-radius: var(--v2-radius); background: var(--v2-field-bg); font: var(--v2-text-size-small) var(--v2-font-code); }
 .v2-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(14em, 1fr)); gap: var(--v2-space-2); margin: 0 0 var(--v2-space-4); padding: 0; border: 0; }
 .v2-choices > legend, .v2-choices > .v2-field__error { grid-column: 1 / -1; padding: 0; }
+.v2-choices > legend { margin-bottom: var(--v2-space-1); color: var(--v2-text); font-weight: var(--v2-weight-strong); }
+.v2-choices { margin-top: var(--v2-space-5); }
 .v2-choice { position: relative; }
 .v2-choice input { position: absolute; opacity: 0; }
 .v2-choice label { display: flex; flex-direction: column; padding: var(--v2-space-3) var(--v2-space-4); border: 1px solid var(--v2-divider); border-radius: var(--v2-radius); cursor: pointer; transition: border-color var(--v2-fast) var(--v2-ease), background var(--v2-fast) var(--v2-ease); }
 .v2-choice label:hover, .v2-choice label:focus-visible { background: var(--v2-box-bg); }
-.v2-choice input:checked + label { border-color: var(--v2-accent); background: var(--v2-selected-bg); box-shadow: inset 0 0 0 1px var(--v2-accent); }
-.v2-choice input:checked + label::after { content: ""; position: absolute; top: var(--v2-space-3); right: var(--v2-space-3); width: 5px; height: 10px; border: solid var(--v2-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.v2-choice input:checked + label { border-color: var(--v2-accent); background: var(--v2-selected-bg); box-shadow: var(--bs-choice-sel-ring); }
+/* the check badge: a filled circle with a tick, as the classic tiles */
+.v2-choice input:checked + label::before { content: ""; position: absolute; top: var(--v2-space-3); right: var(--v2-space-3); width: 20px; height: 20px; border-radius: 50%; background: var(--v2-accent); }
+.v2-choice input:checked + label::after { content: ""; position: absolute; top: calc(var(--v2-space-3) + 4px); right: calc(var(--v2-space-3) + 7px); width: 5px; height: 9px; border: solid var(--v2-page-bg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .v2-choice input:focus-visible + label { border-color: var(--v2-accent); background: var(--v2-box-bg); }
 .v2-choice label { height: 100%; box-sizing: border-box; gap: var(--v2-space-1); }
 .v2-choice__name { font-weight: var(--v2-weight-medium); }
@@ -287,7 +328,8 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 .v2-choices.is-list { grid-template-columns: minmax(0, 1fr); max-width: var(--v2-field-width); gap: var(--v2-space-3); }
 .v2-choices.is-list .v2-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--v2-space-3); align-items: start; }
 .v2-choices.is-list .v2-choice input { position: static; opacity: 1; margin-top: var(--v2-space-1); accent-color: var(--v2-accent); }
-.v2-choices.is-list .v2-choice label, .v2-choices.is-list .v2-choice input:checked + label, .v2-choices.is-list .v2-choice input:focus-visible + label { padding: 0; border: 0; background: none; }
+.v2-choices.is-list .v2-choice label, .v2-choices.is-list .v2-choice input:checked + label, .v2-choices.is-list .v2-choice input:focus-visible + label { padding: 0; border: 0; background: none; box-shadow: none; }
+.v2-choices.is-list .v2-choice input:checked + label::before, .v2-choices.is-list .v2-choice input:checked + label::after { display: none; }
 .v2-choices-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--v2-space-4); margin: var(--v2-space-4) 0; }
 .v2-switch input, .v2-choice input[type=checkbox], .v2-ack input { accent-color: var(--v2-accent); }
 .v2-switch label { display: inline-flex; align-items: center; gap: var(--v2-space-2); cursor: pointer; }
@@ -298,12 +340,14 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 .v2-presets { display: inline-flex; flex-wrap: wrap; gap: var(--v2-space-2); }
 
 /* tiles: things you can add, each a link with its price */
-.v2-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10em, 1fr)); gap: var(--v2-space-3); }
+.v2-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(10em, 12em)); gap: var(--v2-space-3); }
 .v2-tile { display: flex; flex-direction: column; gap: var(--v2-space-1); padding: var(--v2-space-3) var(--v2-space-4); border: 1px solid var(--v2-divider); border-radius: var(--v2-radius); color: var(--v2-text); text-decoration: none; transition: border-color var(--v2-fast) var(--v2-ease), background var(--v2-fast) var(--v2-ease); }
 .v2-cols { columns: 2; column-gap: var(--v2-space-5); }
 .v2-cols > .v2-section { break-inside: avoid; }
 .v2-figure { display: flex; flex-direction: column; gap: var(--v2-space-1); margin: 0 0 var(--v2-space-3); }
 .v2-figure strong { font-size: var(--v2-text-size-title); font-weight: var(--v2-weight-strong); font-variant-numeric: tabular-nums; }
+.v2-glance .v2-tile .v2-muted { color: var(--v2-text); font-size: var(--v2-text-size-small); font-weight: var(--v2-weight-medium); }
+.v2-glance .v2-tile__name { font-weight: var(--v2-weight-medium); }
 .v2-glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); gap: var(--v2-space-3); margin: var(--v2-space-4) 0; }
 .v2-progress { margin: var(--v2-space-3) 0; padding: var(--v2-space-4) var(--v2-space-5); border-radius: var(--v2-radius); background: var(--v2-tint-info); }
 .v2-progress p { margin: 0 0 var(--v2-space-2); }
@@ -332,6 +376,11 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 @keyframes v2-turn { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .is-current > .v2-steps__dot { animation: none; border-color: var(--v2-status-working); } }
 .v2-tile:hover, .v2-tile:focus-visible { border-color: var(--v2-accent); background: var(--v2-box-bg); }
+/* the things you can add: filled tiles, the name over its price, as the classic page draws them */
+.v2-tiles .v2-tile { border-color: transparent; background: var(--v2-tile-bg); }
+.v2-tiles .v2-tile:hover, .v2-tiles .v2-tile:focus-visible { border-color: var(--v2-accent); background: var(--v2-tile-bg); }
+.v2-tiles .v2-tile__name { font-size: var(--v2-text-size-title); }
+.v2-tiles .v2-tile .v2-muted { color: var(--v2-text); font-size: var(--v2-text-size-small); }
 .v2-tile__name { font-weight: var(--v2-weight-strong); }
 
 /* modal: the browser's dialog, so focus stays inside and Escape closes it */
@@ -422,6 +471,7 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 	.v2-activity .v2-table th:first-child, .v2-activity .v2-table td:first-child { width: 1%; white-space: nowrap; padding-right: var(--v2-space-5); }
 	.v2-activity .v2-table .is-wide { width: auto; }
 }
+.v2-activity .v2-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .v2-activity__day { margin: var(--v2-space-4) 0 var(--v2-space-2); font-size: var(--v2-text-size-small); color: var(--v2-text-muted); }
 .v2-overview-page > .v2-section { margin-top: var(--v2-space-6); }
 

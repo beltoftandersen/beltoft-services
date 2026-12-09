@@ -185,7 +185,7 @@
 					t.dbCaFile + ' ',
 					ui.button( {
 						label: t.downloadCa,
-						tone: 'secondary',
+						tone: 'primary',
 						small: true,
 						onClick: function () {
 							return D.download( ctx, d );
@@ -584,7 +584,7 @@
 				} )
 			} );
 			wrap.appendChild(
-				ui.section( t.restoreFromBackup, [
+				S.fold( t.restoreFromBackup, [
 					lines( t.dbRestoreText ),
 					pick.node,
 					h( 'p', {}, [

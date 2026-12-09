@@ -74,6 +74,7 @@
 	--v2-on-accent: var(--bs-on-dark);
 	/* lines */
 	--v2-box-border: var(--v2-p-line4);
+	--v2-tile-bg: var(--v2-p-line4);
 	--v2-divider: var(--v2-p-dim);
 	--v2-field-border: var(--bs-input-border);
 	/* tones: ok, busy (working), off (quiet), bad (failed), each with a tint for notices */

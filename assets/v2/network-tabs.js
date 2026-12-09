@@ -296,7 +296,7 @@
 					dr.on
 						? ui.dangerButton( {
 								label: fs.turnOff,
-								tone: 'secondary',
+								tone: 'danger',
 								confirmLabel: fs.turnOff,
 								text: fs.offBody,
 								t: { cancel: fs.cancel },
@@ -354,7 +354,7 @@
 										return ui.button( {
 											label: fs.remove,
 											small: true,
-											tone: 'secondary',
+											tone: 'link',
 											disabled: busy,
 											onClick: function () {
 												dr.rules = dr.rules.filter( function ( o ) {
@@ -385,7 +385,7 @@
 							return ui.button( {
 								label: pr[ 0 ],
 								small: true,
-								tone: 'secondary',
+								tone: 'link',
 								disabled: busy,
 								onClick: function () {
 									var rules =
@@ -501,7 +501,7 @@
 					: h( 'p', {}, [
 							ui.dangerButton( {
 								label: fs.reset,
-								tone: 'secondary',
+								tone: 'primary',
 								confirmLabel: fs.reset,
 								text: fs.resetBody,
 								t: { cancel: fs.cancel },

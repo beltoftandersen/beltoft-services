@@ -44,4 +44,18 @@ final class ClassicLookTest extends TestCase {
 		$this->assertStringContainsString( '.v2-table.v2-table--servers td', $css );
 		$this->assertStringContainsString( '.v2-btn:empty { display: none; }', $css );
 	}
+	public function test_the_page_phase_rules_of_the_first_group_are_in_the_sheet(): void {
+		$css = $this->css( 'components.css' );
+
+		$this->assertStringContainsString( '.v2-header.is-stacked {', $css );
+		$this->assertStringContainsString( '.v2-fold {', $css );
+		$this->assertStringContainsString( '.v2-fold.is-danger', $css );
+		$this->assertStringContainsString( '.v2-btn.is-link', $css );
+		$this->assertStringContainsString( '.v2-tiles .v2-tile { border-color: transparent; background: var(--v2-tile-bg); }', $css );
+		$this->assertStringContainsString( '--v2-tile-bg: var(--v2-p-line4);', $this->css( 'tokens.css' ) );
+		// The delete block is a folded row, not an always open card.
+		foreach ( array( 'servers.js', 'databases.js', 'dedicated.js' ) as $file ) {
+			$this->assertStringContainsString( "class: 'v2-fold is-danger'", $this->css( $file ), $file );
+		}
+	}
 }

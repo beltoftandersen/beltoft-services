@@ -12,7 +12,7 @@
 	var h = ui.h;
 
 	/* The Open button: a page inside the dashboard, another page in this window, or the app in a new window. */
-	function openButton( ctx, open, tone ) {
+	function openButton( ctx, open, tone, small ) {
 		var target = logic.openTarget( open );
 
 		if ( ! target ) {
@@ -22,7 +22,7 @@
 			return ui.button( {
 				label: open.label,
 				tone: tone,
-				small: 'secondary' === tone,
+				small: !! small,
 				onClick: function () {
 					ctx.navigate( target.route, true );
 				}
@@ -35,7 +35,7 @@
 			return ui.button( {
 				label: open.label,
 				tone: tone,
-				small: 'secondary' === tone,
+				small: !! small,
 				onClick: function () {
 					var win = window.open( '', '_blank' );
 
@@ -62,7 +62,7 @@
 			} );
 		}
 
-		return ui.button( { label: open.label, tone: tone, small: 'secondary' === tone, href: target.href, external: !! target.external } );
+		return ui.button( { label: open.label, tone: tone, small: !! small, href: target.href, external: !! target.external } );
 	}
 
 	// -- the list -------------------------------------------------------------------------------------------------
@@ -77,7 +77,7 @@
 			ui.pageHeader( {
 				title: shell.apps,
 				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'secondary', href: b.url } );
+					return ui.button( { label: b.label, tone: 'primary', href: b.url } );
 				} )
 			} )
 		);
@@ -121,7 +121,7 @@
 					{
 						label: '',
 						node: function ( row ) {
-							return openButton( ctx, ( live[ row.id ] || {} ).open, 'secondary' );
+							return openButton( ctx, ( live[ row.id ] || {} ).open, 'primary', true );
 						}
 					}
 				],
@@ -147,6 +147,7 @@
 			} )
 		] );
 
+		wrap.firstChild.classList.add( 'is-stacked' );
 		if ( head.group && 'ready' !== head.group && head.message ) {
 			wrap.appendChild( ui.notice( 'failed' === head.group ? 'error' : 'info', head.message ) );
 		}

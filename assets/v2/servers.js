@@ -169,7 +169,7 @@
 			ui.pageHeader( {
 				title: shell.servers,
 				actions: ( rows.length || others.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+					var btn = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					// The New server page is inside the dashboard.
 					if ( b.route ) {
@@ -258,7 +258,7 @@
 				var go = null;
 
 				if ( o.reusable && b ) {
-					go = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+					go = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 					if ( b.route ) {
 						go.setAttribute( 'data-v2', 'true' );
 					}
@@ -382,12 +382,19 @@
 			titleNode: renameNode( ctx, d, pane ),
 			status: ui.status( l.tone, l.state || '' ),
 			meta: [ d.plan_name && d.plan_name !== d.name ? d.plan_name : '', d.renews ],
-			actions: ( head.actions || [] ).map( function ( name ) {
-				return powerButton( ctx, d, name );
-			} )
+			// Restart stands before Shut down, as in the classic page.
+			actions: ( head.actions || [] )
+				.slice()
+				.sort( function ( a, b ) {
+					return ( 'reboot' === b ? 1 : 0 ) - ( 'reboot' === a ? 1 : 0 );
+				} )
+				.map( function ( name ) {
+					return powerButton( ctx, d, name );
+				} )
 		} );
 		var wrap = h( 'div', { class: 'v2-server-head' }, [ node ] );
 
+		node.classList.add( 'is-stacked' );
 		if ( l.note ) {
 			wrap.appendChild( h( 'p', { class: 'v2-muted' }, [ l.note ] ) );
 		}
@@ -1028,7 +1035,11 @@
 				] )
 			);
 		}
-		return h( 'section', { class: 'v2-section v2-danger' }, [ h( 'h3', { class: 'v2-section__title' }, [ del.title ] ), kids ] );
+		// Folded, as the classic page keeps it: one boxed row that opens on a press.
+		return h( 'details', { class: 'v2-fold is-danger' }, [
+			h( 'summary', {}, [ del.title ] ),
+			h( 'div', { class: 'v2-fold__body' }, kids )
+		] );
 	}
 
 	panes.overview = function ( p, d, live, ctx ) {
