@@ -136,7 +136,8 @@ final class Orders {
 
 			$out[] = array(
 				'key'   => sanitize_key( (string) $key ),
-				'label' => Text::plain_text( (string) ( $action['name'] ?? '' ) ),
+				// The shop's own "Cancel" is Danish with an accent in its language pack; this plugin's word is the one the rest of the dashboard uses.
+				'label' => 'cancel' === $key ? __( 'Cancel', 'beltoft-services' ) : Text::plain_text( (string) ( $action['name'] ?? '' ) ),
 				'url'   => Subs::url( (string) $action['url'] ),
 				// A cancel link of the shop is followed in place (it carries a nonce); everything else is a page or a download.
 				'mode'  => 'cancel' === $key ? 'get' : 'open',

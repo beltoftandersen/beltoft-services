@@ -138,6 +138,14 @@ final class SubscriptionPages {
 		if ( ! $ended && ! $subscription->is_manual() && $subscription->has_status( 'active' ) && $subscription->get_time( 'next_payment' ) > 0 ) {
 			// The gateway's own title ("Google Pay"); the "customer" display text starts with "Via", which reads badly after "#id,".
 			$method = trim( (string) $subscription->get_payment_method_title() );
+			// The stored title is in the language the subscription was bought in; the gateway's own title is in the language of the page.
+			$gateways = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+			$gateway  = $gateways[ (string) $subscription->get_payment_method() ] ?? null;
+
+			if ( $gateway instanceof \WC_Payment_Gateway && '' !== trim( wp_strip_all_tags( (string) $gateway->get_title() ) ) ) {
+				$method = trim( wp_strip_all_tags( (string) $gateway->get_title() ) );
+			}
+
 			$method = '' !== $method ? $method : trim( (string) $subscription->get_payment_method_to_display( 'customer' ) );
 			$sub    = '' !== $method ? sprintf( '%1$s, %2$s', $id, $method ) : $id;
 		}

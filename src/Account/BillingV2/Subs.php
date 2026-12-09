@@ -137,6 +137,11 @@ final class Subs {
 			return trim( wp_strip_all_tags( (string) $gateway->get_title() ) );
 		}
 
+		// No gateway: a manual renewal. WooCommerce Subscriptions' own text capitalises the second word ("Via Manual Renewal"); this line does not.
+		if ( $sub->is_manual() ) {
+			return __( 'Via manual renewal', 'beltoft-services' );
+		}
+
 		return (string) $sub->get_payment_method_to_display( 'customer' );
 	}
 
@@ -172,7 +177,13 @@ final class Subs {
 		foreach ( $totals as $row ) {
 			// The tax name is stored with the order in the language it was bought in: the word VAT is written in the language of the page.
 			$label = (string) preg_replace( '/\bVAT\b/', __( 'VAT', 'beltoft-services' ), (string) ( $row['label'] ?? '' ) );
-			$out[] = array( 'label' => Text::plain_text( $label ), 'value' => Text::plain_text( (string) ( $row['value'] ?? '' ) ) );
+			// The value of a total can say "(includes 3,13 € VAT 25%)" with the stored rate name: the shop's own rate label filter writes it in the page's language.
+			$value = (string) preg_replace_callback(
+				'/\bVAT\s+\d+(?:[.,]\d+)?\s?%/u',
+				static fn( array $m ): string => (string) apply_filters( 'woocommerce_rate_label', $m[0] ), // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce's hook.
+				(string) ( $row['value'] ?? '' )
+			);
+			$out[] = array( 'label' => Text::plain_text( $label ), 'value' => Text::plain_text( $value ) );
 		}
 
 		return $out;

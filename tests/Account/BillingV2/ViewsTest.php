@@ -250,6 +250,25 @@ final class ViewsTest extends UsageTestCase {
 		$this->assertSame( array( 'Test' ), array( explode( ' ', $data['address']['billing'][0] )[0] ) );
 	}
 
+	public function test_the_stored_rate_name_in_a_total_is_written_by_the_rate_label_filter(): void {
+		add_filter( 'woocommerce_rate_label', static fn( $label ) => preg_replace( '/^VAT (\d+%)$/', '$1 Moms', (string) $label ) );
+
+		$out = Subs::totals( array( 'order_total' => array( 'label' => 'Total:', 'value' => '25,00 € <small>(includes 5,00 € VAT 25%)</small>' ) ) );
+
+		$this->assertSame( '25,00 € (includes 5,00 € 25% Moms)', $out[0]['value'] );
+	}
+
+	public function test_the_cancel_button_of_an_order_has_the_dashboards_word(): void {
+		add_filter(
+			'woocommerce_my_account_my_orders_actions',
+			static fn( $actions ) => $actions + array( 'cancel' => array( 'url' => 'https://x.test/?cancel_order=1', 'name' => 'Annullér' ) )
+		);
+
+		$labels = array_column( Orders::actions( $this->order( $this->user, 'pending' ) ), 'label', 'key' );
+
+		$this->assertSame( __( 'Cancel', 'beltoft-services' ), $labels['cancel'] ?? null );
+	}
+
 	public function test_what_the_plugins_print_after_the_order_table_is_taken_as_links_and_sentences(): void {
 		$out = Orders::parse( '<section class="odoowoo-invoices"><h2>Invoices</h2><ul><li><a href="https://x.test/wp-admin/admin-post.php?action=odoowoo_invoice&amp;order=5&amp;invoice=9">Download invoice 12</a></li></ul></section><p class="beltoft-eu-vat-reverse-charge">Reverse charge: VAT is to be accounted for by the customer.</p><p class="order-again"><a href="https://x.test/?order_again=5&amp;_wpnonce=abc">Order again</a></p>' );
 

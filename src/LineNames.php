@@ -152,6 +152,16 @@ final class LineNames {
 			}
 		}
 
+		// A product with no variations (Domain name, DNS hosting) is shown with its own title, which is in the language of the page; the stored
+		// name is in the language it was bought in.
+		if ( $item instanceof \WC_Order_Item_Product ) {
+			$product = $item->get_product();
+
+			if ( $product instanceof \WC_Product && ! $product instanceof \WC_Product_Variation && '' !== $product->get_name() ) {
+				return $product->get_name();
+			}
+		}
+
 		return (string) $item->get_name();
 	}
 
