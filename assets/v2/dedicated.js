@@ -193,7 +193,7 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.dedicated,
-				actions: ( body.data.buttons || [] ).map( function ( b ) {
+				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
 					return ui.button( { label: b.label, tone: 'secondary', href: b.url } );
 				} )
 			} )

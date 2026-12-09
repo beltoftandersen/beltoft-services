@@ -64,7 +64,7 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.domains,
-				actions: ( body.data.buttons || [] ).map( function ( b ) {
+				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
 					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					if ( b.route ) {

@@ -39,7 +39,7 @@
 .v2-header__title { margin: 0; font: var(--v2-weight-strong) var(--v2-text-size-title) / var(--bs-lh-title) var(--v2-font-heading); color: var(--v2-text); }
 .v2-header__meta { display: flex; flex-wrap: wrap; gap: var(--v2-space-1) var(--v2-space-4); margin: var(--v2-space-1) 0 0; color: var(--v2-text-muted); font-size: var(--v2-text-size-small); }
 .v2-header__actions { position: relative; }
-.v2-header__actions .v2-confirm__ask { position: absolute; top: 100%; right: 0; z-index: 4; width: 26em; max-width: calc(100vw - var(--v2-space-6)); margin-top: var(--v2-space-2); box-shadow: 0 0 0 1px var(--v2-divider); background: var(--v2-box-bg-hover); }
+.v2-header__actions .v2-confirm__ask { width: 26em; max-width: calc(100vw - var(--v2-space-6)); margin-top: var(--v2-space-2); box-shadow: 0 0 0 1px var(--v2-divider); background: var(--v2-box-bg-hover); }
 .v2-header__rename { display: inline-flex; align-items: baseline; gap: var(--v2-space-3); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 /* always shown: a control that appears on hover only is not found, and a phone has no hover */
 .v2-header__hint { color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); text-decoration: underline; text-underline-offset: 0.2em; transition: color var(--v2-fast) var(--v2-ease); }
@@ -143,6 +143,9 @@
 .v2-cell-name a { font-weight: var(--v2-weight-medium); color: var(--v2-text); text-decoration: none; }
 .v2-cell-name a:hover, .v2-cell-name a:focus-visible { color: var(--v2-accent); text-decoration: underline; }
 .v2-cell-state { display: flex; flex-direction: column; align-items: flex-start; gap: var(--v2-space-1); }
+/* the long sentence behind a short state word: a title hint on desktop, a muted second line in the phone card */
+.v2-cell-state__long { display: none; color: var(--v2-text-muted); font-weight: var(--v2-weight-regular, 400); }
+@media (max-width: 600px) { .v2-cell-state__long { display: block; } }
 /* a table cell that holds buttons ('end' column): the buttons stand at the end of the row, flush with the right edge of the header over them */
 .v2-table td.is-action > .v2-actions, .v2-table td.is-action > .v2-row-actions { display: flex; justify-content: flex-end; margin: 0; }
 .v2-table .v2-usage { grid-template-columns: repeat(auto-fit, minmax(5.5em, 1fr)); gap: var(--v2-space-3); min-width: 0; }
@@ -361,7 +364,6 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 	.v2-table .v2-usage { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; flex: 1 1 100%; }
 	.v2-facts__row { grid-template-columns: minmax(0, 1fr); gap: var(--v2-space-1); }
 	.v2-header__actions { width: 100%; }
-	.v2-header__actions .v2-confirm__ask { left: 0; right: auto; }
 }
 /* touch: a hit area of 40px for the small controls (a desktop row keeps its height) */
 @media (max-width: 900px), (pointer: coarse) {

@@ -167,7 +167,7 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.servers,
-				actions: ( body.data.buttons || [] ).map( function ( b ) {
+				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
 					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					// The New server page is inside the dashboard.
@@ -209,6 +209,7 @@
 							var st = logic.listState( l );
 							return h( 'span', { class: 'v2-cell-state', title: st.hint || null }, [
 								ui.status( l.tone, st.text ),
+								st.hint ? h( 'span', { class: 'v2-cell-state__long' }, [ st.hint ] ) : null,
 								l.note ? h( 'span', { class: 'v2-muted' }, [ l.note ] ) : null
 							] );
 						}
