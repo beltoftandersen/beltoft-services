@@ -57,9 +57,26 @@
 		var key;
 		var settings = options || {};
 		var holder = settings.holder || window.beltoftServicesAccount || {};
+		var again;
 		var method = settings.method || 'GET';
 		var headers = { 'X-WP-Nonce': holder.nonce };
 		var body = settings.body;
+
+		// A holder that is not known yet (the v2 page drawn from its stored copy before the boot answer) says so with pending, a promise of the
+		// real holder: the call waits for it instead of going to an address made from the page's own.
+		if ( holder.pending && 'function' === typeof holder.pending.then ) {
+			return holder.pending.then( function ( real ) {
+				again = {};
+				for ( key in settings ) {
+					if ( Object.prototype.hasOwnProperty.call( settings, key ) ) {
+						again[ key ] = settings[ key ];
+					}
+				}
+				again.holder = real;
+
+				return call( target, again );
+			} );
+		}
 
 		for ( key in settings ) {
 			if ( Object.prototype.hasOwnProperty.call( settings, key ) && -1 === [ 'method', 'body', 'holder', 'headers' ].indexOf( key ) ) {

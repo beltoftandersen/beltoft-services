@@ -625,6 +625,33 @@ same( order.dbStart( { engines: [ { id: 'valkey' } ], plans: [ dbData.plans[ 3 ]
 same( [ order.dbFirst( dbData, 'postgres' ), order.dbFirst( dbData, 'valkey' ), order.dbFirst( { plans: [ dbData.plans[ 3 ] ] }, 'valkey' ) ], [ 2, 3, 0 ], 'the plan an engine starts on' );
 same( [ order.dbCardLines( dbData.plans[ 0 ] ), order.dbCardLines( dbData.plans[ 1 ] ) ], [ [ 'PostgreSQL 18, 1 vCPU', 'P1' ], [ 'PostgreSQL 18', 'P2', 'H2' ] ], 'the lines of a database plan card' );
 
-actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
+// -- api.js: a call made before the holder is known waits for it (a page drawn from the stored copy) ----------------
+async function pendingHolder() {
+	const seen = [];
+	const keep = global.window;
+	let later;
+	const pending = new Promise( ( resolve ) => {
+		later = resolve;
+	} );
+	global.window = {
+		location: { href: 'https://example.test/en/my-account/servers/x/firewall', origin: 'https://example.test' },
+		fetch: ( url, opts ) => {
+			seen.push( url );
+			return Promise.resolve( { ok: true, status: 200, headers: { get: () => null }, json: () => Promise.resolve( {} ) } );
+		}
+	};
+	delete require.cache[ require.resolve( plugin + 'assets/api.js' ) ];
+	require( plugin + 'assets/api.js' );
+	const api = global.window.beltoftApi;
+	const first = api.call( '7/firewall', { holder: { pending: pending } } );
+	await Promise.resolve();
+	same( seen, [], 'a call with a holder that is not known yet is not sent' );
+	later( { root: 'https://example.test/wp-json/beltoft-services/v1/resources/', nonce: 'n' } );
+	await first;
+	same( seen, [ 'https://example.test/wp-json/beltoft-services/v1/resources/7/firewall' ], 'it is sent from the REST root once the holder is known' );
+	global.window = keep;
+}
+
+actions().then( pendingHolder ).catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
 } );

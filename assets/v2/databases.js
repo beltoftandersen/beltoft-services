@@ -634,7 +634,7 @@
 	function download( ctx, d ) {
 		var t = d.t;
 
-		if ( ! ctx.holder ) {
+		if ( ! ctx.holder.root ) {
 			return Promise.resolve();
 		}
 

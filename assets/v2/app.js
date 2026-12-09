@@ -28,7 +28,11 @@
 	var menuHere = doc.getElementById( 'bs-v2-menu-here' );
 	var rail = doc.getElementById( 'bs-v2-rail' );
 	var baseTitle = doc.title;
-	var state = { nonce: '', n: '', data: '', user: 0, usage: null, logout: '', holder: null };
+	var state = { nonce: '', n: '', data: '', user: 0, usage: null, logout: '', holder: null, holderSet: null };
+	// The holder of the REST calls, known when the boot answer came: a call made earlier (a page drawn from the stored copy) waits for it.
+	var holderLater = new Promise( function ( resolve ) {
+		state.holderSet = resolve;
+	} );
 	var memory = {};
 	var kinds = {};
 	var current = null;
@@ -329,7 +333,7 @@
 		return {
 			// Read when used, not when drawn: a page painted from the stored copy is drawn before the boot answer set them.
 			get holder() {
-				return state.holder;
+				return state.holder || { pending: holderLater };
 			},
 			get usage() {
 				return state.usage;
@@ -990,6 +994,7 @@
 
 				state.nonce = boot.nonce;
 				state.holder = { root: boot.api.root, stepUpUrl: boot.api.stepUp, nonce: boot.nonce, strings: boot.api.strings || {} };
+				state.holderSet( state.holder );
 				state.n = boot.n;
 				state.data = boot.data;
 				state.user = boot.user.id;
