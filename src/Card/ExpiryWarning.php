@@ -254,7 +254,8 @@ final class ExpiryWarning {
 				$send = function () use ( $user, $warning, &$sent ): void {
 					foreach ( WC()->mailer()->get_emails() as $email ) {
 						if ( $email instanceof CardExpiring ) {
-							$sent = $email->trigger( $user, $warning['last4'], $warning['ends'], $warning['expired'], $warning['url'] );
+							// The link is built here, inside the customer's language, not taken from the warning built before it.
+							$sent = $email->trigger( $user, $warning['last4'], $warning['ends'], $warning['expired'], Card::url() );
 							return;
 						}
 					}

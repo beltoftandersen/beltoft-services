@@ -274,18 +274,7 @@ final class Views implements View {
 	 * @return mixed
 	 */
 	private static function in_language( callable $fn ) {
-		/**
-		 * The runner that puts the request in a language for the length of a callback.
-		 *
-		 * @param callable|null $runner function ( string $language, callable $fn ): mixed.
-		 */
-		$runner = apply_filters( 'beltoft_services_language_runner', null );
-
-		if ( ! is_callable( $runner ) ) {
-			return $fn();
-		}
-
-		return $runner( strtolower( substr( determine_locale(), 0, 2 ) ), $fn );
+		return \BeltoftServices\OrderLanguage::through_runner( strtolower( substr( determine_locale(), 0, 2 ) ), $fn );
 	}
 
 	/** @inheritDoc */

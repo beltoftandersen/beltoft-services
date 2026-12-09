@@ -335,6 +335,49 @@ final class ExpiryWarningTest extends \BeltoftServices\Tests\Usage\UsageTestCase
 		$this->assertSame( 'da_DK', $locale );
 	}
 
+	public function test_the_link_of_the_mail_is_built_inside_the_language_runner_of_the_first_order(): void {
+		$this->settings( array( 'usage_order_language_meta' => '_bs_test_lang' ) );
+		add_filter( 'get_available_languages', static fn( $l ) => array_merge( (array) $l, array( 'da_DK' ) ) );
+		$old                           = $GLOBALS['wp_locale_switcher'];
+		$GLOBALS['wp_locale_switcher'] = new \WP_Locale_Switcher();
+		$GLOBALS['wp_locale_switcher']->init();
+
+		$active = '';
+		$called = array();
+		add_filter( 'woocommerce_get_endpoint_url', static function ( $url ) use ( &$active ) {
+			return '' !== $active ? add_query_arg( 'reqlang', $active, $url ) : $url;
+		} );
+		add_filter(
+			'beltoft_services_language_runner',
+			static function () use ( &$active, &$called ) {
+				return static function ( string $language, callable $fn ) use ( &$active, &$called ) {
+					$called[] = $language;
+					$active   = $language;
+
+					try {
+						return $fn();
+					} finally {
+						$active = '';
+					}
+				};
+			}
+		);
+
+		$user  = $this->customer( 0 );
+		$order = wc_create_order();
+		$order->update_meta_data( '_bs_test_lang', 'da' );
+		$order->save();
+		$account = Account::for_user( $user );
+		$account->set_parent_id( $order->get_id() );
+		$account->save();
+
+		$this->assertSame( 1, ExpiryWarning::run() );
+		$GLOBALS['wp_locale_switcher'] = $old;
+
+		$this->assertSame( array( 'da' ), $called );
+		$this->assertStringContainsString( 'reqlang=da', (string) $this->mails[0]['message'] );
+	}
+
 	public function test_a_card_that_expires_in_december_is_warned_about_with_the_last_day_of_the_year(): void {
 		$user = $this->customer( 12 - (int) gmdate( 'n' ) );
 		$item = ExpiryWarning::item( $user );

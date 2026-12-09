@@ -17,7 +17,11 @@ final class OrderLanguage {
 
 	/**
 	 * Runs a callback in the language of an order: the order meta named by the setting usage_order_language_meta ("da", "da_DK")
-	 * picks an installed WordPress locale; the site's locale is put back afterwards, also when the callback throws.
+	 * picks an installed WordPress locale; the site's locale is put back afterwards, also when the callback throws. With a language
+	 * resolved, the callback also runs through the language runner of the site (the filter beltoft_services_language_runner), so the
+	 * links the site's language plugin translates by the request's language (account pages, shop pages) are those of that language.
+	 * The language code is the first two letters of the locale ("da", "en"); an English order is run through the runner too, so a
+	 * request on a Danish page still builds English links. No language resolved: the callback runs as it is.
 	 *
 	 * @param \WC_Order $order Order.
 	 * @param callable  $fn    What to run.
@@ -28,12 +32,36 @@ final class OrderLanguage {
 		$switched = '' !== $locale && determine_locale() !== $locale && switch_to_locale( $locale );
 
 		try {
-			$fn();
+			if ( '' !== $locale ) {
+				self::through_runner( strtolower( substr( $locale, 0, 2 ) ), $fn );
+			} else {
+				$fn();
+			}
 		} finally {
 			if ( $switched ) {
 				restore_previous_locale();
 			}
 		}
+	}
+
+	/**
+	 * Runs a callback through the language runner of the site's language plugin, when there is one: function ( string $language,
+	 * callable $fn ) puts the request in a language for the length of the callback and returns its result, also when it throws. With no
+	 * runner the callback runs as it is.
+	 *
+	 * @param string   $language Language code ("da").
+	 * @param callable $fn       What to run.
+	 * @return mixed What the callback returned.
+	 */
+	public static function through_runner( string $language, callable $fn ) {
+		/**
+		 * The runner that puts the request in a language for the length of a callback.
+		 *
+		 * @param callable|null $runner function ( string $language, callable $fn ): mixed.
+		 */
+		$runner = apply_filters( 'beltoft_services_language_runner', null );
+
+		return is_callable( $runner ) ? $runner( $language, $fn ) : $fn();
 	}
 
 	/**

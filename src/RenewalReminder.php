@@ -222,6 +222,19 @@ final class RenewalReminder {
 				$names[] = (string) $item->get_name();
 			}
 
+			// The link to the order is built in the language the customer ordered in (the subscription's first order).
+			$view_url = (string) $subscription->get_view_order_url();
+			$parent   = $subscription->get_parent();
+
+			if ( $parent instanceof \WC_Order ) {
+				\BeltoftServices\OrderLanguage::run(
+					$parent,
+					static function () use ( $subscription, &$view_url ): void {
+						$view_url = (string) $subscription->get_view_order_url();
+					}
+				);
+			}
+
 			$sent = Emails::send(
 				'beltoft_services_renewal_reminder',
 				$resource,
@@ -230,7 +243,7 @@ final class RenewalReminder {
 						'date'       => wp_date( 'j F Y', $next ),
 						'plan'       => implode( ', ', array_filter( $names ) ),
 						'price_html' => (string) $price_html,
-						'view_url'   => (string) $subscription->get_view_order_url(),
+						'view_url'   => $view_url,
 					),
 				)
 			);

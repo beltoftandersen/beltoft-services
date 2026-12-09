@@ -179,21 +179,26 @@ abstract class ServiceEmail extends \WC_Email {
 				$values = apply_filters( 'beltoft_services_email_values', $values, $r, $data, $this );
 			};
 
-			if ( $order instanceof \WC_Order ) {
-				\BeltoftServices\OrderLanguage::run( $order, $build );
-			} else {
+			// The whole mail runs in the order's language: values, then subject, heading and the template with its links.
+			$deliver = function () use ( $build, &$values, &$sent ): void {
 				$build();
-			}
 
-			$this->values = is_array( $values ) ? $values : array();
+				$this->values = is_array( $values ) ? $values : array();
 
-			$this->placeholders['{product_name}']  = $this->values['product_name'];
-			$this->placeholders['{deletion_date}'] = $this->values['deletion_date'];
-			$this->placeholders['{domain_name}']   = $this->values['domain_name'];
-			$this->placeholders['{renewal_date}']  = $this->values['renewal']['date'];
+				$this->placeholders['{product_name}']  = $this->values['product_name'];
+				$this->placeholders['{deletion_date}'] = $this->values['deletion_date'];
+				$this->placeholders['{domain_name}']   = $this->values['domain_name'];
+				$this->placeholders['{renewal_date}']  = $this->values['renewal']['date'];
 
-			if ( $this->is_enabled() && $this->get_recipient() ) {
-				$sent = (bool) $this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments() );
+				if ( $this->is_enabled() && $this->get_recipient() ) {
+					$sent = (bool) $this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments() );
+				}
+			};
+
+			if ( $order instanceof \WC_Order ) {
+				\BeltoftServices\OrderLanguage::run( $order, $deliver );
+			} else {
+				$deliver();
 			}
 		} finally {
 			// Also when a filter or the mailer throws.
