@@ -268,7 +268,7 @@ final class Acts {
 
 			if ( $new !== $old[ $key ] ) {
 				$changes[] = $key . ': "' . $old[ $key ] . '" to "' . $new . '"';
-				$shown[]   = array( 'label' => self::address_label( $key ), 'old' => $old[ $key ], 'new' => $new );
+				$shown[]   = array( 'key' => $key, 'old' => $old[ $key ], 'new' => $new );
 			}
 		}
 
@@ -320,9 +320,20 @@ final class Acts {
 	 * (its header and footer, the site's From address). A plain note, no new kind of e-mail.
 	 *
 	 * @param int                                              $user_id Customer.
-	 * @param array<int, array{label: string, old: string, new: string}> $changes What changed, with the field's name for the customer.
+	 * @param array<int, array{key?: string, label?: string, old: string, new: string}> $changes What changed, with the field's name for the customer.
 	 */
 	private static function tell_customer( int $user_id, array $changes ): void {
+		// The whole mail (text, field names, links) in the customer's language.
+		\BeltoftServices\OrderLanguage::run_for_mail( null, static fn() => self::tell_customer_now( $user_id, $changes ), $user_id );
+	}
+
+	/**
+	 * The mail of tell_customer(), built in the customer's language.
+	 *
+	 * @param int                                                      $user_id Customer.
+	 * @param array<int, array{key?: string, label?: string, old: string, new: string}> $changes What changed.
+	 */
+	private static function tell_customer_now( int $user_id, array $changes ): void {
 		$user = get_userdata( $user_id );
 
 		if ( ! $user || '' === (string) $user->user_email ) {
@@ -340,7 +351,7 @@ final class Acts {
 		foreach ( $changes as $line ) {
 			$old   = '' !== $line['old'] ? '"' . $line['old'] . '"' : __( '(empty)', 'beltoft-services' );
 			$new   = '' !== $line['new'] ? '"' . $line['new'] . '"' : __( '(empty)', 'beltoft-services' );
-			$body .= '<li>' . esc_html( sprintf( /* translators: 1: field name, 2: old value, 3: new value. */ __( '%1$s: from %2$s to %3$s', 'beltoft-services' ), $line['label'], $old, $new ) ) . '</li>';
+			$body .= '<li>' . esc_html( sprintf( /* translators: 1: field name, 2: old value, 3: new value. */ __( '%1$s: from %2$s to %3$s', 'beltoft-services' ), $line['label'] ?? self::address_label( $line['key'] ), $old, $new ) ) . '</li>';
 		}
 
 		$body .= '</ul><p>' . esc_html__( 'If this was not you, disconnect the app under Account details, Security, and change your password.', 'beltoft-services' ) . '</p>';

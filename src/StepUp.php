@@ -381,11 +381,23 @@ final class StepUp {
 	 */
 	private static function mail( \WP_User $user, string $purpose, string $code ): bool {
 		try {
-			foreach ( WC()->mailer()->get_emails() as $email ) {
-				if ( $email instanceof StepUpCode ) {
-					return $email->trigger( $user, $purpose, $code );
-				}
-			}
+			$sent = false;
+
+			// The whole mail (text, subject, links) in the customer's language: there is no order, so the customer's own is looked up.
+			OrderLanguage::run_for_mail(
+				null,
+				static function () use ( $user, $purpose, $code, &$sent ): void {
+					foreach ( WC()->mailer()->get_emails() as $email ) {
+						if ( $email instanceof StepUpCode ) {
+							$sent = $email->trigger( $user, $purpose, $code );
+							return;
+						}
+					}
+				},
+				(int) $user->ID
+			);
+
+			return $sent;
 		} catch ( \Throwable $e ) {
 			// The message of the exception stays out of the log: the code travels in the mail body.
 			error_log( 'Beltoft Services: step-up email failed.' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Only record of a failed send, no code in it.

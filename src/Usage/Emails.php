@@ -146,6 +146,18 @@ final class Emails {
 			return $subject;
 		}
 
+		$text = $subject;
+		\BeltoftServices\OrderLanguage::run_for_mail( $order, function () use ( &$text, $order ): void { $text = self::customer_subject_text( $order ); } );
+
+		return $text;
+	}
+
+	/**
+	 * The text of customer_subject(), built in the order's language.
+	 *
+	 * @param \WC_Order $order Usage invoice.
+	 */
+	private static function customer_subject_text( \WC_Order $order ): string {
 		$name  = self::name( $order );
 		$month = self::month( $order );
 
@@ -169,6 +181,19 @@ final class Emails {
 		if ( ! self::is_usage( $order ) ) {
 			return $heading;
 		}
+
+		$text = $heading;
+		\BeltoftServices\OrderLanguage::run_for_mail( $order, function () use ( &$text, $order ): void { $text = self::customer_heading_text( $order ); } );
+
+		return $text;
+	}
+
+	/**
+	 * The text of customer_heading(), built in the order's language.
+	 *
+	 * @param \WC_Order $order Usage invoice.
+	 */
+	private static function customer_heading_text( \WC_Order $order ): string {
 
 		// Which email this is, for its own filter: the invoice to pay, or the receipt of a processing or completed order.
 		$id = $order->needs_payment() ? 'customer_renewal_invoice' : ( $order->has_status( 'completed' ) ? 'customer_completed_renewal_order' : 'customer_processing_renewal_order' );

@@ -264,11 +264,7 @@ final class ExpiryWarning {
 				// The job has no page language: the mail is built in the language the customer ordered in (the account's first order).
 				$order = $fresh->get_parent();
 
-				if ( $order instanceof \WC_Order ) {
-					OrderLanguage::run( $order, $send );
-				} else {
-					$send();
-				}
+				OrderLanguage::run_for_mail( $order, $send, (int) $user->ID );
 
 				if ( $sent ) {
 					$fresh->update_meta_data( self::META, $mark );

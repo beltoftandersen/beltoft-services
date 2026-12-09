@@ -226,14 +226,13 @@ final class RenewalReminder {
 			$view_url = (string) $subscription->get_view_order_url();
 			$parent   = $subscription->get_parent();
 
-			if ( $parent instanceof \WC_Order ) {
-				\BeltoftServices\OrderLanguage::run(
-					$parent,
-					static function () use ( $subscription, &$view_url ): void {
-						$view_url = (string) $subscription->get_view_order_url();
-					}
-				);
-			}
+			\BeltoftServices\OrderLanguage::run_for_mail(
+				$parent,
+				static function () use ( $subscription, &$view_url ): void {
+					$view_url = (string) $subscription->get_view_order_url();
+				},
+				(int) $subscription->get_customer_id()
+			);
 
 			$sent = Emails::send(
 				'beltoft_services_renewal_reminder',

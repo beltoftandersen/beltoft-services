@@ -259,7 +259,7 @@ The settings, connections, clusters, IP pool, VM records, breach marks, DNS host
 == Changelog ==
 
 = 0.78.1 =
-* Emails to Danish customers: the links in the email (account pages, order and card pages) now go to the Danish pages, not the English ones.
+* Emails to Danish customers: the links in the email (account pages, order and card pages) now go to the Danish pages, not the English ones. Mails with no order language (confirmation codes, connected app notices, usage invoices, services with no order) use the customer's latest order language or saved language.
 
 = 0.78.0 =
 * New dashboard: the inner pages look like the original dashboard. Detail pages have one head (back link and buttons, then the name, then status and product), lists are boxed rows, tab content sits in a boxed panel, the main action of a block is filled, small actions are links and deletion is a folded red row. The top bar names the item on a detail page. No function changed.

@@ -195,11 +195,8 @@ abstract class ServiceEmail extends \WC_Email {
 				}
 			};
 
-			if ( $order instanceof \WC_Order ) {
-				\BeltoftServices\OrderLanguage::run( $order, $deliver );
-			} else {
-				$deliver();
-			}
+			// The order's language; with no order or none recorded, the customer's own (OrderLanguage::customer_locale()).
+			\BeltoftServices\OrderLanguage::run_for_mail( $order, $deliver, $user ? (int) $user->ID : 0 );
 		} finally {
 			// Also when a filter or the mailer throws.
 			$this->restore_locale();

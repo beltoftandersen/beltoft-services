@@ -166,7 +166,12 @@ final class Told {
 	 * @param int                  $user_id Customer.
 	 */
 	public static function done( string $name, array $args, int $user_id ): void {
-		self::send( $user_id, self::service_of( $user_id, $args ), 'app_action', self::phrase( $name, $args ) );
+		// The sentence and the mail in the customer's language.
+		\BeltoftServices\OrderLanguage::run_for_mail(
+			null,
+			fn() => self::send( $user_id, self::service_of( $user_id, $args ), 'app_action', self::phrase( $name, $args ) ),
+			$user_id
+		);
 	}
 
 	/**
@@ -179,6 +184,18 @@ final class Told {
 	 * @param string               $what    What the app did, for kind app_action.
 	 */
 	public static function send( int $user_id, ?Resource $r, string $kind, string $what ): void {
+		\BeltoftServices\OrderLanguage::run_for_mail( null, static fn() => self::send_now( $user_id, $r, $kind, $what ), $user_id );
+	}
+
+	/**
+	 * The body of send(), in the customer's language.
+	 *
+	 * @param int           $user_id Customer.
+	 * @param Resource|null $r       The service, if any.
+	 * @param string        $kind    Notice kind.
+	 * @param string        $what    What the app did.
+	 */
+	private static function send_now( int $user_id, ?Resource $r, string $kind, string $what ): void {
 		$sent = false;
 
 		try {

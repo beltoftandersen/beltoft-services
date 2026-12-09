@@ -273,9 +273,20 @@ final class Notices {
 			'expiry_date' => $fmt( $stage['expiry'] ),
 			'deadline'    => $fmt( $end ),
 			'vat'         => 'incl' === TaxNote::display() ? __( 'including VAT', 'beltoft-services' ) : __( 'excluding VAT', 'beltoft-services' ),
-			'pay_url'     => Stage::pay_url( $r ),
-			'restore_url' => (string) apply_filters( 'beltoft_services_domain_restore_url', '', $r ),
+			'pay_url'     => '',
+			'restore_url' => '',
 		);
+
+		// The links are account pages the site's language plugin translates by the request's language: built in the language of the
+		// licence's order, like the rest of the mail. No order language: as the request has them.
+		$links = static function () use ( $r, &$facts ): void {
+			$facts['pay_url']     = Stage::pay_url( $r );
+			$facts['restore_url'] = (string) apply_filters( 'beltoft_services_domain_restore_url', '', $r );
+		};
+		$license = $r->license();
+		$order   = ! empty( $license['order_id'] ) ? wc_get_order( (int) $license['order_id'] ) : false;
+
+		\BeltoftServices\OrderLanguage::run_for_mail( $order, $links, (int) ( $license['user_id'] ?? 0 ) );
 
 		$list = Prices::price( (string) ( RestoreFacts::row( $domain )[0] ), $currency );
 		$base = null === $list ? null : (float) $list;
