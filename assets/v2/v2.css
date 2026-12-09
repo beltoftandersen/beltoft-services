@@ -5,7 +5,7 @@ html { background: var(--v2-page-bg); color-scheme: dark; }
 body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); font-family: var(--v2-font-text); font-size: var(--v2-text-size-body); line-height: var(--bs-lh-text); }
 .bs-v2 *, .bs-v2 *::before, .bs-v2 *::after { box-sizing: border-box; }
 .bs-v2 a:where(:not(.v2-btn)) { color: var(--v2-text); }
-.bs-v2 h1, .bs-v2 h2, .bs-v2 h3, .bs-v2 h4 { font-family: var(--v2-font-heading); color: var(--v2-text); }
+.bs-v2 h1, .bs-v2 h2, .bs-v2 h3, .bs-v2 h4 { font-family: var(--v2-font-heading); color: var(--v2-text); word-spacing: var(--v2-heading-spacing); }
 /* no focus ring anywhere on this page (owner 2026-11-30). What the keyboard has reached takes the look it has under the pointer instead:
    every :hover rule of these sheets also names :focus-visible, so a keyboard user still sees where the focus is. */
 .bs-v2 :focus, .bs-v2 :focus-visible { outline: 0; }
@@ -53,6 +53,8 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 .bs-v2__create-list a:hover, .bs-v2__create-list a:focus-visible { background: var(--v2-menu-current-bg); }
 
 .bs-v2__main { min-width: 0; max-width: calc(var(--v2-content-width) + 2 * var(--v2-edge)); padding: var(--v2-space-5) var(--v2-edge) calc(var(--v2-space-6) * 2); outline: 0; }
+/* the wide variant: the pages that hold two columns of blocks or a grid of graphs keep the wide column (the overview, the monitoring graphs); a page can ask for it with .v2-wide */
+.bs-v2__main:has(.v2-cols, .v2-charts, .v2-wide) { max-width: calc(var(--v2-wide-width) + 2 * var(--v2-edge)); }
 .bs-v2__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; outline: 0; }
 .bs-v2__more { margin: var(--v2-space-5) 0 0; font-size: var(--v2-text-size-small); }
 .bs-v2__error { padding: var(--v2-space-5); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
