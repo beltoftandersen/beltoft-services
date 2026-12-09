@@ -575,6 +575,8 @@ class OverviewTest extends MonitoringTestCase {
 		$html = $this->html( 'next_payment' );
 		remove_filter( 'woocommerce_payment_gateways', $add );
 		WC()->payment_gateways()->init();
+		// init() keeps a gateway it knew: take the test's own one out, or later tests see a gateway that takes a card.
+		WC()->payment_gateways()->payment_gateways = array_filter( WC()->payment_gateways()->payment_gateways, static fn( $g ) => $g !== $gateway );
 
 		$this->assertStringContainsString( 'Title of today', $html, 'The title stored at purchase is in the language of the purchase; the gateway gives the one of the page.' );
 		$this->assertStringNotContainsString( 'Stored title', $html );

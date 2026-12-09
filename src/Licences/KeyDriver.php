@@ -34,7 +34,7 @@ final class KeyDriver implements Driver, InternalActions {
 
 	public function unit_label( int $used, int $max ): string {
 		/* translators: 1: licences used, 2: licences allowed. */
-		return sprintf( _n( '%1$d of %2$d license', '%1$d of %2$d licences', $max, 'beltoft-services' ), $used, $max );
+		return sprintf( _n( '%1$d of %2$d license', '%1$d of %2$d licenses', $max, 'beltoft-services' ), $used, $max );
 	}
 
 	/**

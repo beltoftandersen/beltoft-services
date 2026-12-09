@@ -163,6 +163,10 @@ final class Mailboxes {
 			static function () use ( $r, $email, $typed, &$error ): bool {
 				try {
 					MailAccess::begin( $r, $email, $typed );
+					// A new create of an address deleted before its first create ran: the old cancel mark must not outlive it.
+					if ( in_array( $email, (array) $r->get( 'mail_cancelled' ), true ) ) {
+						$r->set( array( 'mail_cancelled' => array_values( array_diff( (array) $r->get( 'mail_cancelled' ), array( $email ) ) ) ) );
+					}
 				} catch ( \Throwable $e ) {
 					$error = new \WP_Error( 'unavailable', __( 'The password could not be stored. Try again later.', 'beltoft-services' ) );
 				}

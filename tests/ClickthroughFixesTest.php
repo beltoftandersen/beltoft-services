@@ -62,7 +62,7 @@ final class ClickthroughFixesTest extends TestCase {
 			)
 		);
 
-		$this->assertSame( wp_date( 'd/m/Y H:i', strtotime( '2026-11-17 16:04:17 UTC' ) ), $view['expires_label'] );
+		$this->assertSame( wp_date( get_option( 'date_format' ) . ', H:i', strtotime( '2026-11-17 16:04:17 UTC' ) ), $view['expires_label'] );
 		$this->assertSame( wp_date( 'H:i', strtotime( '2026-11-16 09:05:00 UTC' ) ), $view['checked_label'] );
 		$this->assertStringContainsString( 'claim.expires_label', $this->js( 'dns-claim.js' ) );
 	}

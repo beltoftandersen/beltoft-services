@@ -48,7 +48,7 @@ final class AppLicenceDriver implements Driver, \BeltoftServices\Drivers\UsageIt
 
 	public function unit_label( int $used, int $max ): string {
 		/* translators: 1: app licences used, 2: app licences allowed. */
-		return sprintf( _n( '%1$d of %2$d app license', '%1$d of %2$d app licences', $max, 'beltoft-services' ), $used, $max );
+		return sprintf( _n( '%1$d of %2$d app license', '%1$d of %2$d app licenses', $max, 'beltoft-services' ), $used, $max );
 	}
 
 	/**
