@@ -174,7 +174,7 @@
 					if ( input && undefined !== kept[ option.id ] ) {
 						if ( 'check' === option.type ) {
 							input.checked = !! kept[ option.id ] && ! option.disabled;
-						} else if ( ( option.choices || [] ).some( function ( c ) { return c.value === kept[ option.id ] && ! c.disabled; } ) ) {
+						} else if ( logic.canKeep( option, kept[ option.id ] ) ) {
 							input.value = kept[ option.id ];
 						}
 					}
@@ -362,7 +362,7 @@
 					name: name.input,
 					ssh_key: key.input,
 					form: formError
-				}[ first ] || ( extras && logic.optionErrors( errors )[ first.slice( 8 ) ] ? extras.input( first.slice( 8 ) ) : null );
+				}[ first ] || ( extras ? extras.input( first.slice( 8 ) ) : null );
 
 			if ( target ) {
 				if ( 'form' === first ) {

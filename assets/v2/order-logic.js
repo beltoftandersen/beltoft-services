@@ -246,6 +246,13 @@
 		return out;
 	}
 
+	/* Can a value chosen for a select before still be chosen: the plan's choice of that id offers it and it is not greyed out. */
+	function canKeep( option, value ) {
+		return ( option.choices || [] ).some( function ( choice ) {
+			return choice.value === value && ! choice.disabled;
+		} );
+	}
+
 	/* The refusals an add-on form shows: the ones under "options.<id>", by the id of the choice. */
 	function optionErrors( errors ) {
 		var out = {};
@@ -354,6 +361,7 @@
 		firstError: firstError,
 		optionsBody: optionsBody,
 		optionErrors: optionErrors,
+		canKeep: canKeep,
 		refusals: refusals
 	};
 
