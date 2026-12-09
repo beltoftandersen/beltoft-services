@@ -597,6 +597,7 @@
 
 		function openForm( opener ) {
 			var local = ui.field( { label: t.mailLocal, name: 'local', maxlength: 64, placeholder: 'info', hint: '@' + p.shown } );
+			local.node.classList.add( 'has-suffix' );
 			var name = ui.field( { label: t.mailNameShown, name: 'name', maxlength: 100 } );
 			var pw = secretField( { label: t.mailPassword, name: 'password', hint: p.password.hint } );
 			var again = secretField( { label: t.mailRepeat, name: 'password_again' } );

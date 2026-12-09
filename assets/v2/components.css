@@ -91,6 +91,9 @@
 /* explanatory sentences are in full ink, as in the classic page; the muted tone is for units and hints inside a line */
 .v2-section p.v2-muted, .v2-pane p.v2-muted, .v2-field__hint { color: var(--v2-text); }
 .v2-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--v2-space-6); }
+.v2-field.has-suffix { display: grid; grid-template-columns: minmax(0, var(--v2-field-width)) auto; column-gap: var(--v2-space-3); align-items: center; }
+.v2-field.has-suffix > label { grid-column: 1 / -1; }
+.v2-field.has-suffix > .v2-field__hint { margin: 0; }
 .v2-end { text-align: right; }
 .v2-nowrap { white-space: nowrap; }
 .v2-pane-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--v2-space-3) var(--v2-space-5); margin-top: var(--v2-space-4); padding-top: var(--v2-space-4); border-top: 1px solid var(--v2-divider); }
@@ -119,10 +122,9 @@
 .v2-copy:hover, .v2-copy:focus-visible { border-color: var(--v2-accent); color: var(--v2-text); }
 
 .v2-records { margin: 0; padding: 0; list-style: none; }
-.v2-records__item { display: grid; gap: var(--v2-space-2); padding: var(--v2-space-3) 0; border-top: 1px solid var(--v2-divider); }
-.v2-records__item:first-child { border-top: 0; }
+.v2-records__item { display: grid; gap: var(--v2-space-2); margin: 0 0 var(--v2-space-2); padding: var(--v2-space-3) var(--v2-space-4); border-radius: var(--v2-radius); background: var(--v2-box-bg-hover); }
 .v2-records__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--v2-space-1) var(--v2-space-3); }
-.v2-records__tag { flex: none; padding: 0 var(--v2-space-2); border-radius: var(--v2-radius); background: var(--v2-field-bg); font-family: var(--v2-font-code); font-size: var(--v2-text-size-small); white-space: nowrap; }
+.v2-records__tag { flex: none; padding: 0; border-radius: var(--v2-radius); background: none; font-weight: var(--v2-weight-strong); font-family: var(--v2-font-code); font-size: var(--v2-text-size-small); white-space: nowrap; }
 .v2-records__text { flex: 1 1 16em; min-width: 0; }
 .v2-records__state { flex: none; max-width: 100%; margin-left: auto; font-size: var(--v2-text-size-small); }
 .v2-records__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--v2-space-2) var(--v2-space-4); }
