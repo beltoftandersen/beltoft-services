@@ -259,7 +259,7 @@ The settings, connections, clusters, IP pool, VM records, breach marks, DNS host
 == Changelog ==
 
 = 0.76.1 =
-* The progress of a service being made shows its steps as a line of dots with a bar above (dashboard) and the same dots on the order page.
+* The progress of a service being made shows its steps in the dashboard as a line of dots with a bar above, each with its state.
 * The pay step's way back says Back.
 
 = 0.76.0 =

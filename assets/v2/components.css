@@ -287,8 +287,8 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-progress p { margin: 0 0 var(--v2-space-2); }
 .v2-progress__text { font-weight: var(--v2-weight-strong); }
 /* the bar: how far the steps are */
-.v2-progress__bar { height: 4px; margin: var(--v2-space-3) 0 var(--v2-space-4); border-radius: 2px; background: var(--v2-divider); overflow: hidden; }
-.v2-progress__bar > span { display: block; height: 100%; border-radius: 2px; background: var(--v2-status-ok); transition: width var(--v2-slow) ease; }
+.v2-progress__bar { height: 4px; margin: var(--v2-space-3) 0 var(--v2-space-4); border-radius: var(--v2-radius); background: var(--v2-divider); overflow: hidden; }
+.v2-progress__bar > span { display: block; height: 100%; border-radius: var(--v2-radius); background: var(--v2-status-ok); transition: width var(--v2-slow) ease; }
 .v2-progress.is-failed .v2-progress__bar > span { background: var(--v2-status-failed); }
 /* the steps as a line of dots: done is filled with a tick, the one at work turns, the rest are open rings */
 .v2-progress .v2-steps { margin: 0 0 var(--v2-space-3); padding: 0; list-style: none; }
