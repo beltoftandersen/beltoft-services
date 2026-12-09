@@ -130,7 +130,14 @@
 		return { text: String( l.state || '' ), hint: '' };
 	}
 
+	/* The word beside a step of the first-run list: a finished step says its word on screen (the colour alone does not say it); every other
+	 * step keeps its word for a screen reader. step: { status, status_label }. */
+	function stepWord( step ) {
+		return { text: String( ( step && step.status_label ) || '' ), visible: !! step && 'done' === step.status };
+	}
+
 	var api = {
+		stepWord: stepWord,
 		listState: listState,
 		fill: fill,
 		problem: problem,

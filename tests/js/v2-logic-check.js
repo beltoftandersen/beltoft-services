@@ -116,6 +116,7 @@ same( server.runsOn( [], 'ubuntu-26.04' ), true, 'no app, or one for every syste
 same( server.listState( { state: 'Point app.example.com to 203.0.113.9', short: 'Waiting for you' } ), { text: 'Waiting for you', hint: 'Point app.example.com to 203.0.113.9' }, 'a long app sentence is a hint, the cell holds the short word' );
 same( server.listState( { state: 'Running', short: '' } ), { text: 'Running', hint: '' }, 'a plain state stays' );
 same( server.runsOn( [ 'ubuntu-24.04' ], '' ), true, 'a system without a family is not judged' );
+same( [ server.stepWord( { status: 'done', status_label: 'Done' } ), server.stepWord( { status: 'todo', status_label: 'Waiting' } ), server.stepWord( { status: 'current', status_label: 'In progress' } ) ], [ { text: 'Done', visible: true }, { text: 'Waiting', visible: false }, { text: 'In progress', visible: false } ], 'only a finished step says its word on screen' );
 
 // -- app: refresh, versions, the record we made ---------------------------------------------------------------
 same( app.wait( { kind: 'ready', dns: { name: 'x' } } ), 60000, 'waiting for DNS: a minute' );

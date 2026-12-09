@@ -286,7 +286,9 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-progress { margin: var(--v2-space-3) 0; padding: var(--v2-space-3) var(--v2-space-4); border-left: 3px solid var(--v2-accent); border-radius: var(--v2-radius); background: var(--v2-tint-info); }
 .v2-progress p { margin: 0 0 var(--v2-space-2); }
 .v2-progress .v2-steps li.is-current { font-weight: 600; }
-.v2-progress .v2-steps li.is-pending { color: var(--v2-text-muted, inherit); opacity: .7; }
+.v2-progress .v2-steps li.is-done { color: var(--v2-text-muted); }
+.v2-progress .v2-steps li.is-todo { color: var(--v2-text); }
+.v2-steps__state { margin-inline-start: var(--v2-space-2); }
 .v2-tile:hover, .v2-tile:focus-visible { border-color: var(--v2-accent); background: var(--v2-box-bg); }
 .v2-tile__name { font-weight: var(--v2-weight-strong); }
 

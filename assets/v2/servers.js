@@ -304,9 +304,11 @@
 						'ol',
 						{ class: 'v2-steps' },
 						p.steps.map( function ( x ) {
+							var word = logic.stepWord( x );
+
 							return h( 'li', { class: 'is-' + x.status, 'aria-current': 'current' === x.status ? 'step' : null }, [
 								x.label,
-								x.status_label ? h( 'span', { class: 'v2-sr' }, [ ' ' + x.status_label ] ) : null
+								word.text ? h( 'span', { class: word.visible ? 'v2-steps__state' : 'v2-sr' }, [ ' ' + word.text ] ) : null
 							] );
 						} )
 				  )
