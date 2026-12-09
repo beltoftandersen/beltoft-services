@@ -75,8 +75,19 @@ abstract class TestCase extends \WP_UnitTestCase {
 		return array_diff_key( $map, array_flip( $this->optional( $kind ) ) );
 	}
 
+	/**
+	 * Options that a test which commits (a table, an order purge) leaves behind and that the tests after it must find as they were.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $kept_options = array();
+
 	public function set_up(): void {
 		parent::set_up();
+
+		foreach ( array( 'woocommerce_currency', 'admin_email', 'beltoft_services_settings' ) as $name ) {
+			$this->kept_options[ $name ] = get_option( $name, null );
+		}
 		// The IPv4 pool mails (running low, empty) are the subject of their own test; elsewhere an emptied pool must not add a mail.
 		add_filter( 'beltoft_services_ipv4_alerts', '__return_false' );
 		// A feature with static memos of its own resets them here (hosting: tests/Hosting/bootstrap-hosting.php).
@@ -143,7 +154,15 @@ abstract class TestCase extends \WP_UnitTestCase {
 
 		parent::tear_down();
 
-		// After the rollback: only what a test committed is left to delete.
+		// After the rollback: only what a test committed is left to repair or delete.
+		foreach ( $this->kept_options as $name => $value ) {
+			if ( null === $value ) {
+				delete_option( $name );
+			} else {
+				update_option( $name, $value );
+			}
+		}
+
 		$this->purge_committed_orders();
 	}
 

@@ -107,4 +107,38 @@ final class AliasNoticeTest extends MailTestCase {
 		$this->assertStringContainsString( wc_get_account_endpoint_url( 'email' ), $plain );
 		$this->assertStringContainsString( 'Hi Anna,', $plain );
 	}
+
+	public function test_targets_given_as_one_comma_string_and_an_upper_case_domain(): void {
+		$r = $this->mine( 'Upper.Example' );
+		$this->assertIsArray( Aliases::create( $r, 'team', 'Anna@UPPER.example, Out@Elsewhere.EXAMPLE,out@elsewhere.example' ) );
+
+		$this->assertCount( 1, $this->mails );
+		$text = wp_strip_all_tags( (string) $this->mails[0]['message'] );
+		$this->assertStringContainsString( 'out@elsewhere.example', $text );
+		$this->assertSame( 1, substr_count( $text, 'out@elsewhere.example' ), 'Once, though given twice.' );
+		$this->assertStringNotContainsString( 'anna@upper.example', $text );
+	}
+
+	public function test_a_deleted_and_created_again_alias_sends_again(): void {
+		$r = $this->mine( 'again.example' );
+		$this->assertIsArray( Aliases::create( $r, 'sales', 'x@elsewhere.example' ) );
+		$this->assertTrue( Aliases::delete( $r, 'sales@again.example' ) );
+		$this->assertIsArray( Aliases::create( $r, 'sales', 'x@elsewhere.example' ) );
+
+		$this->assertCount( 2, $this->mails );
+	}
+
+	public function test_a_throwing_mailer_does_not_fail_the_create(): void {
+		$r = $this->mine( 'throws.example' );
+		add_filter(
+			'pre_wp_mail',
+			static function () {
+				throw new \RuntimeException( 'mailer down' );
+			},
+			1
+		);
+
+		$this->assertIsArray( Aliases::create( $r, 'sales', 'x@elsewhere.example' ) );
+		$this->assertCount( 1, Aliases::all( $r ) );
+	}
 }

@@ -273,6 +273,7 @@ class RenewalTest extends UsageTestCase {
 	}
 
 	public function test_a_month_with_two_rates_prints_hours_times_price_that_comes_to_the_charge(): void {
+		update_option( 'woocommerce_currency', 'EUR' ); // It read the euro an earlier test left behind.
 		$user = $this->new_user();
 		$sub  = $this->usage_account( $user );
 		$this->hours( 501, $user, 100, 0.01, 'server', 151 );
