@@ -426,4 +426,20 @@ class ScriptTest extends \WP_UnitTestCase {
 		// The frame's quiet timer does nothing for a customer who has left.
 		$this->assertStringContainsString( '! box.isConnected', (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/ui.js' ) );
 	}
+	/** A view drawn from the stored copy reads before the boot answer: its calls wait for the REST root, never go to an address of the page. */
+	public function test_a_call_before_the_boot_answer_waits_for_the_rest_root(): void {
+		$js  = $this->js();
+		$api = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/api.js' );
+		$this->assertStringContainsString( 'return state.holder || { pending: holderLater };', $js );
+		$this->assertStringContainsString( 'state.holderSet( state.holder );', $js );
+		$this->assertStringContainsString( 'holder.pending.then(', $api );
+	}
+
+	/** A deleted server's monitoring reads nothing more, and an answer 404 ends the reading. */
+	public function test_the_monitoring_of_a_deleted_server_stops(): void {
+		$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/servers.js' );
+		$this->assertStringContainsString( 'gone[ d.id ] = true;', $js );
+		$this->assertStringContainsString( 'if ( gone[ d.id ] ) {', $js );
+		$this->assertStringContainsString( '404 === reply.status', $js );
+	}
 }

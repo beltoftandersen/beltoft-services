@@ -372,6 +372,8 @@
 	/* The power state is kept for an hour by the server. When it is not known (first visit after a quiet hour) the live usage route reads it
 	 * from the node, as the classic page's status read does, and the view is read again: once a minute per server at most. */
 	var asked = {};
+	// Services deleted from their page (the delete is queued): nothing is read for them any more, the page is on its way to the list.
+	var gone = {};
 
 	function freshPower( body, ctx ) {
 		var head = ( body.live && body.live.head ) || {};
@@ -810,6 +812,10 @@
 
 		function load( quiet ) {
 			var mine = ++serial;
+			if ( gone[ d.id ] ) {
+				window.clearInterval( timer );
+				return;
+			}
 			if ( ! quiet ) {
 				notice.textContent = t.loadingUsage;
 			}
@@ -820,6 +826,11 @@
 					var memPoints;
 					if ( mine !== serial ) {
 						return;
+					}
+					// A service that is not there any more (deleted from another page, or by the job just now): stop reading it.
+					if ( 404 === reply.status ) {
+						gone[ d.id ] = true;
+						window.clearInterval( timer );
 					}
 					if ( ! reply.ok || ! reply.parsed ) {
 						throw new Error( 'metrics' );
@@ -963,6 +974,7 @@
 									start: t.working,
 									after: function ( ok ) {
 										if ( ok ) {
+											gone[ d.id ] = true;
 											ctx.navigate( 'servers', true );
 										}
 									}
