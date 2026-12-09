@@ -456,6 +456,24 @@ final class OverviewActivity {
 			$out[ $id ] = $who['name'];
 		}
 
+		// Services that share a name (several domains named after their product) are told apart by their domain or address, as the lists show them.
+		foreach ( array_keys( array_filter( array_count_values( $out ), static fn( int $n ): bool => $n > 1 ) ) as $name ) {
+			foreach ( array_keys( $out, $name, true ) as $id ) {
+				$resource = Resource::for_license( (int) $id );
+				$more     = '';
+
+				foreach ( array( 'domain', 'mail_domain', 'ssl_domain', 'hostname', 'ip' ) as $key ) {
+					$more = $resource ? trim( (string) $resource->get( $key ) ) : '';
+
+					if ( '' !== $more ) {
+						break;
+					}
+				}
+
+				$out[ $id ] = '' !== $more && $more !== $name ? $name . ' (' . $more . ')' : $name . ' (#' . (int) $id . ')';
+			}
+		}
+
 		natcasesort( $out );
 
 		return $out;

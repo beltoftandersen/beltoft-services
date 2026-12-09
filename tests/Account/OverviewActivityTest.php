@@ -319,6 +319,26 @@ class OverviewActivityTest extends MonitoringTestCase {
 		$this->assertStringContainsString( '>db-02</option>', $html );
 	}
 
+	public function test_services_with_the_same_name_are_told_apart_in_the_select_and_others_keep_their_name(): void {
+		$user = self::factory()->user->create();
+		$one  = $this->server( $user, 'web-01' );
+		$two  = $this->server( $user, 'web-01' );
+		$one->set( array( 'ip' => '192.0.2.11' ) );
+		$two->set( array( 'ip' => '192.0.2.12' ) );
+		$three = $this->server( $user, 'db-02' );
+
+		foreach ( array( $one, $two, $three ) as $r ) {
+			$this->event( $this->license_id( $r ), 'Console opened', 10 );
+		}
+
+		$this->as_user( $user );
+		$html = Overview::section( 'activity' );
+
+		$this->assertStringContainsString( '>web-01 (192.0.2.11)</option>', $html );
+		$this->assertStringContainsString( '>web-01 (192.0.2.12)</option>', $html );
+		$this->assertStringContainsString( '>db-02</option>', $html );
+	}
+
 	public function test_a_text_is_found_behind_many_internal_ones(): void {
 		$user = self::factory()->user->create();
 		$id   = $this->license_id( $this->server( $user ) );
