@@ -233,19 +233,12 @@ final class Cart {
 
 	/**
 	 * Can the account be charged by the card it carries: a payment method that is not manual and, for a token gateway, a
-	 * saved token that still exists and has not expired (Account::chargeable; an account that is not active, as one ending at
-	 * its period's end, is judged by the same card test).
+	 * saved token that still exists and has not expired (Account::card_usable, whatever the account's status).
 	 *
 	 * @param \WC_Subscription $account Usage account.
 	 */
 	private static function card_ok( \WC_Subscription $account ): bool {
-		if ( $account->has_status( 'active' ) ) {
-			return Account::chargeable( $account );
-		}
-
-		$method = (string) $account->get_payment_method();
-
-		return Account::has_card( $account ) && ( ! \BeltoftServices\Card\Card::needs_token( $method ) || \BeltoftServices\Card\Card::usable( \BeltoftServices\Card\Card::token_details( $account ) ) );
+		return Account::card_usable( $account );
 	}
 
 	/**

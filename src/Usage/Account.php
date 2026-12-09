@@ -241,8 +241,19 @@ final class Account {
 	 * @param \WC_Subscription $subscription Account.
 	 */
 	public static function chargeable( \WC_Subscription $subscription ): bool {
+		return $subscription->has_status( 'active' ) && self::card_usable( $subscription );
+	}
+
+	/**
+	 * The card half of chargeable(), whatever the account's status (an account ending at its period's end still orders and is
+	 * still billed early): a payment method WooCommerce Subscriptions charges by itself, and for a token gateway the token and
+	 * customer on the account with the token still saved and not expired.
+	 *
+	 * @param \WC_Subscription $subscription Account.
+	 */
+	public static function card_usable( \WC_Subscription $subscription ): bool {
 		$method = (string) $subscription->get_payment_method();
-		$ok     = $subscription->has_status( 'active' ) && self::has_card( $subscription ) && \BeltoftServices\Card\Card::gateway_active( $method );
+		$ok     = self::has_card( $subscription ) && \BeltoftServices\Card\Card::gateway_active( $method );
 
 		if ( $ok && \BeltoftServices\Card\Card::needs_token( $method ) ) {
 			// A token gateway (Stripe) charges the token and customer on the subscription; the token must still be a saved card that has not expired.
