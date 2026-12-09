@@ -331,10 +331,12 @@ final class V2Views implements View {
 			list( $state, $tone ) = ServiceArea::state( $resource );
 			$offer                = DomainDanger::offer( $resource, get_current_user_id() );
 			$live[ (string) $row['id'] ] = array(
-				'state'  => $state,
-				'tone'   => $tone,
-				'renews' => DomainRows::renewal( $resource ),
-				'renew'  => null !== $offer && 'renew' === $offer['kind'] ? ( $offer['manual'] ? 'off' : 'on' ) : '',
+				'state'   => $state,
+				'tone'    => $tone,
+				'renews'  => DomainRows::renewal( $resource ),
+				// An expired domain says "Expired <date>" in the column, not the date it was registered until.
+				'expired' => Stage::EXPIRED === Stage::of( $resource )['stage'],
+				'renew'   => null !== $offer && 'renew' === $offer['kind'] ? ( $offer['manual'] ? 'off' : 'on' ) : '',
 			);
 		}
 

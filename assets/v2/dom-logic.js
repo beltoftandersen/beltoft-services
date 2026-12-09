@@ -47,15 +47,17 @@
 		return { tone: l ? l.tone : 'off', text: l ? l.state : '' };
 	}
 
-	/* What the list says in the renewal column: the subscription's renewal line, else when the registration ends. */
+	/* What the column "Registered until" says: the date the registration ends, always (the renewal line of the subscription is another date
+	 * and says nothing about the registration); an expired domain says when it expired, a row with no registration date (DNS hosting) its
+	 * renewal line. */
 	function renewText( row, live ) {
 		var l = live && live[ row.id ] ? live[ row.id ] : null;
 
-		if ( l && l.renews ) {
+		if ( l && l.expired && l.renews ) {
 			return l.renews;
 		}
 
-		return row.expires || '';
+		return row.expires || ( l && l.renews ) || '';
 	}
 
 	/* The shared back-off (poll-logic.js), which loads before this file in the page and is required here by the node check. */
