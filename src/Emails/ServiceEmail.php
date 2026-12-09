@@ -120,67 +120,70 @@ abstract class ServiceEmail extends \WC_Email {
 	 * @return bool Whether it was sent.
 	 */
 	public function trigger( Resource $r, array $data = array() ): bool {
-		$this->setup_locale();
 		$sent = false;
 
-		try {
-			$license = $r->license();
-			$user    = ! empty( $license['user_id'] ) ? get_userdata( (int) $license['user_id'] ) : false;
-			$driver  = Registry::get( $r->get( 'driver' ) );
-			$used    = (int) ( $data['used'] ?? 0 );
-			$limit   = (int) ( $data['limit'] ?? 0 );
+		$license = $r->license();
+		$user    = ! empty( $license['user_id'] ) ? get_userdata( (int) $license['user_id'] ) : false;
+		$driver  = Registry::get( $r->get( 'driver' ) );
+		$used    = (int) ( $data['used'] ?? 0 );
+		$limit   = (int) ( $data['limit'] ?? 0 );
 
-			$this->object    = $r;
-			// The licence's address, else the customer's own: a mail about what a connected app did must not go nowhere.
-			$this->recipient = (string) ( $license['email'] ?? '' );
-			$this->recipient = '' !== $this->recipient ? $this->recipient : ( $user ? (string) $user->user_email : '' );
-			// The values, the details table among them, in the language the customer ordered in (the licence's order), like the
-			// heading and text WooCommerce translates when the email is sent.
-			$order  = ! empty( $license['order_id'] ) ? wc_get_order( (int) $license['order_id'] ) : false;
-			$values = array();
-			$build  = function () use ( &$values, $r, $data, $license, $user, $driver, $used, $limit ): void {
-				// Formatted here, inside the order's language, so a Danish mail has Danish month names.
-				$date            = isset( $data['deletes_at'] ) ? wp_date( self::DATE, (int) $data['deletes_at'] ) : '';
-				$values          = array(
-					'product_name'   => $license ? View::product_name( $license ) : '',
-					'customer_name'  => $user ? (string) ( $user->first_name ? $user->first_name : $user->display_name ) : '',
-					'account_url'    => self::account_url( $r, $license ),
-					'deletion_date'  => (string) $date,
-					'reason'         => self::customer_reason( (string) $r->get( 'paused_reason' ), $r->on_hold() ),
-					'held'           => $r->on_hold(),
-					'retention_days' => self::retention_days( $r, $license ),
-					'deletes_on'     => self::deletes_on( $r, $license ),
-					'details'        => $this->details( $r ),
-					'used'           => $used,
-					'limit'          => $limit,
-					'usage'          => $driver ? $driver->unit_label( $used, $limit ) : sprintf( '%d / %d', $used, $limit ),
-					'domain_name'    => '',
-					'notice_kind'    => in_array( $data['notice_kind'] ?? '', Notice::KINDS, true ) ? $data['notice_kind'] : 'db_access',
-					'notice_what'    => isset( $data['notice_what'] ) && is_string( $data['notice_what'] ) ? wp_strip_all_tags( $data['notice_what'] ) : '',
-					'notice_app'     => isset( $data['notice_app'] ) && is_string( $data['notice_app'] ) ? wp_strip_all_tags( $data['notice_app'] ) : '',
-					'renewal'        => is_array( $data['renewal'] ?? null ) ? array(
-						'date'       => sanitize_text_field( (string) ( $data['renewal']['date'] ?? '' ) ),
-						'plan'       => sanitize_text_field( (string) ( $data['renewal']['plan'] ?? '' ) ),
-						'price_html' => wp_kses_post( (string) ( $data['renewal']['price_html'] ?? '' ) ),
-						'view_url'   => esc_url_raw( (string) ( $data['renewal']['view_url'] ?? '' ) ),
-					) : array( 'date' => '', 'plan' => '', 'price_html' => '', 'view_url' => '' ),
-				);
+		$this->object    = $r;
+		// The licence's address, else the customer's own: a mail about what a connected app did must not go nowhere.
+		$this->recipient = (string) ( $license['email'] ?? '' );
+		$this->recipient = '' !== $this->recipient ? $this->recipient : ( $user ? (string) $user->user_email : '' );
+		// The values, the details table among them, in the language the customer ordered in (the licence's order), like the
+		// heading and text WooCommerce translates when the email is sent.
+		$order  = ! empty( $license['order_id'] ) ? wc_get_order( (int) $license['order_id'] ) : false;
+		$values = array();
+		$build  = function () use ( &$values, $r, $data, $license, $user, $driver, $used, $limit ): void {
+			// Formatted here, inside the order's language, so a Danish mail has Danish month names.
+			$date            = isset( $data['deletes_at'] ) ? wp_date( self::DATE, (int) $data['deletes_at'] ) : '';
+			$values          = array(
+				'product_name'   => $license ? View::product_name( $license ) : '',
+				'customer_name'  => $user ? (string) ( $user->first_name ? $user->first_name : $user->display_name ) : '',
+				'account_url'    => self::account_url( $r, $license ),
+				'deletion_date'  => (string) $date,
+				'reason'         => self::customer_reason( (string) $r->get( 'paused_reason' ), $r->on_hold() ),
+				'held'           => $r->on_hold(),
+				'retention_days' => self::retention_days( $r, $license ),
+				'deletes_on'     => self::deletes_on( $r, $license ),
+				'details'        => $this->details( $r ),
+				'used'           => $used,
+				'limit'          => $limit,
+				'usage'          => $driver ? $driver->unit_label( $used, $limit ) : sprintf( '%d / %d', $used, $limit ),
+				'domain_name'    => '',
+				'notice_kind'    => in_array( $data['notice_kind'] ?? '', Notice::KINDS, true ) ? $data['notice_kind'] : 'db_access',
+				'notice_what'    => isset( $data['notice_what'] ) && is_string( $data['notice_what'] ) ? wp_strip_all_tags( $data['notice_what'] ) : '',
+				'notice_app'     => isset( $data['notice_app'] ) && is_string( $data['notice_app'] ) ? wp_strip_all_tags( $data['notice_app'] ) : '',
+				'renewal'        => is_array( $data['renewal'] ?? null ) ? array(
+					'date'       => sanitize_text_field( (string) ( $data['renewal']['date'] ?? '' ) ),
+					'plan'       => sanitize_text_field( (string) ( $data['renewal']['plan'] ?? '' ) ),
+					'price_html' => wp_kses_post( (string) ( $data['renewal']['price_html'] ?? '' ) ),
+					'view_url'   => esc_url_raw( (string) ( $data['renewal']['view_url'] ?? '' ) ),
+				) : array( 'date' => '', 'plan' => '', 'price_html' => '', 'view_url' => '' ),
+			);
 
-				/**
-				 * The template values of a service email. Each feature adds its own keys here, always all of
-				 * them with their empty defaults, so a template never meets a missing key. Display values only:
-				 * never a secret.
-				 *
-				 * @param array<string, mixed> $values Values so far.
-				 * @param Resource             $r      The resource.
-				 * @param array<string, mixed> $data   Trigger data.
-				 * @param ServiceEmail         $email  The email.
-				 */
-				$values = apply_filters( 'beltoft_services_email_values', $values, $r, $data, $this );
-			};
+			/**
+			 * The template values of a service email. Each feature adds its own keys here, always all of
+			 * them with their empty defaults, so a template never meets a missing key. Display values only:
+			 * never a secret.
+			 *
+			 * @param array<string, mixed> $values Values so far.
+			 * @param Resource             $r      The resource.
+			 * @param array<string, mixed> $data   Trigger data.
+			 * @param ServiceEmail         $email  The email.
+			 */
+			$values = apply_filters( 'beltoft_services_email_values', $values, $r, $data, $this );
+		};
 
-			// The whole mail runs in the order's language: values, then subject, heading and the template with its links.
-			$deliver = function () use ( $build, &$values, &$sent ): void {
+		// The whole mail runs in the order's language: values, then subject, heading and the template with its links.
+		$deliver = function () use ( $build, &$values, &$sent ): void {
+			// WooCommerce's locale set up and restore are inside the language too: the site's language plugin keeps its own
+			// state around them, and one that closes after the language was put back leaves it behind.
+			$this->setup_locale();
+
+			try {
 				$build();
 
 				$this->values = is_array( $values ) ? $values : array();
@@ -193,14 +196,14 @@ abstract class ServiceEmail extends \WC_Email {
 				if ( $this->is_enabled() && $this->get_recipient() ) {
 					$sent = (bool) $this->send( $this->get_recipient(), $this->get_subject(), $this->get_content(), $this->get_headers(), $this->get_attachments() );
 				}
-			};
+			} finally {
+				// Also when a filter or the mailer throws.
+				$this->restore_locale();
+			}
+		};
 
-			// The order's language; with no order or none recorded, the customer's own (OrderLanguage::customer_locale()).
-			\BeltoftServices\OrderLanguage::run_for_mail( $order, $deliver, $user ? (int) $user->ID : 0 );
-		} finally {
-			// Also when a filter or the mailer throws.
-			$this->restore_locale();
-		}
+		// The order's language; with no order or none recorded, the customer's own (OrderLanguage::customer_locale()).
+		\BeltoftServices\OrderLanguage::run_for_mail( $order, $deliver, $user ? (int) $user->ID : 0 );
 
 		return $sent;
 	}
