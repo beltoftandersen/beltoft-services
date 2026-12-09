@@ -284,8 +284,9 @@ same( [ dom.normName( 'WWW.Example.com.', 'example.com' ), dom.normName( 'exampl
 same( dom.sortRows( [ rec( 'TXT', 'www' ), rec( 'MX', 'example.com' ), rec( 'A', 'www.example.com' ), rec( 'A', 'api' ) ], 'example.com' ).map( ( r ) => r.name + ' ' + r.type ), [ '@ MX', 'api A', 'www A', 'www TXT' ], 'the zone first, then by name and type' );
 same( [ dom.ttlChoices( 300 ), dom.ttlChoices( 77 ), dom.ttlChoices( 100000 ) ], [ [ 60, 300, 3600, 14400, 86400 ], [ 60, 77, 300, 3600, 14400, 86400 ], [ 60, 300, 3600, 14400, 86400, 100000 ] ], 'the TTL choices, and a record\'s own odd one' );
 same( [ dom.readValues( { name: '', type: 'A', ttl: '300', value: '' }, 'e.com' ).problem, dom.readValues( { name: 'www', type: 'MX', ttl: '300', value: 'm.e.com', priority: 'ten' }, 'e.com' ).problem,
+same( [ dom.readValues( { name: 'www', type: 'A', ttl: '300', value: '' }, 'e.com' ).field, dom.readValues( { name: 'www', type: 'MX', ttl: '300', value: 'm.e.com', priority: 'ten' }, 'e.com' ).field ], [ 'value', 'priority' ], 'a missing number is told at its own field' );
 	dom.readValues( { name: 'www', type: 'A', ttl: '300', value: '1.2.3.4', priority: 'ten' }, 'e.com' ).problem, dom.readValues( { name: 'www', type: 'MX', ttl: '300', value: 'm.e.com', priority: '10' }, 'e.com' ) ],
-	[ 'dnsNeedValue', 'dnsNeedNumber', '', { row: { name: 'www', type: 'MX', ttl: 300, value: 'm.e.com', priority: 10 }, problem: '' } ], 'only a plainly wrong shape is held back: no value, a number field that is not digits (a field the type does not take is not read)' );
+	[ 'dnsNeedValue', 'dnsNeedNumber', '', { row: { name: 'www', type: 'MX', ttl: 300, value: 'm.e.com', priority: 10 }, problem: '', field: '' } ], 'only a plainly wrong shape is held back: no value, a number field that is not digits (a field the type does not take is not read)' );
 const zone = 'e.com';
 const rows = [ rec( 'MX', '@', { priority: 10, value: 'a.e.com' } ), rec( 'MX', '@', { priority: 20, value: 'b.e.com' } ), rec( 'A', 'www', { value: '1.1.1.1' } ) ];
 same( dom.saveRequest( zone, rows, null, { name: 'www', type: 'A', ttl: 300, value: '2.2.2.2' } ),

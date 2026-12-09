@@ -578,7 +578,8 @@
 			spellcheck: o.spellcheck === false ? 'false' : null,
 			inputmode: o.inputmode || null,
 			rows: o.rows || null,
-			'aria-describedby': o.hint ? id + '-hint' : null
+			'aria-describedby': o.hint ? id + '-hint' : null,
+			'data-v2-required': o.required || null
 		};
 		var input;
 		if ( 'select' === o.kind ) {
@@ -625,12 +626,13 @@
 			shown,
 			o.hint ? h( 'p', { class: 'v2-muted v2-field__hint', id: id + '-hint' }, [ o.hint ] ) : null
 		] );
+		input.v2Error = function ( text ) {
+			return fieldError( box, input, id, text );
+		};
 		return {
 			input: input,
 			node: box,
-			error: function ( text ) {
-				return fieldError( box, input, id, text );
-			}
+			error: input.v2Error
 		};
 	}
 
@@ -913,6 +915,26 @@
 			}
 		}
 
+		/* A field made with `required: <message>` that is empty gets its message under it (and the focus), and the form is not sent: every
+		   dialog shows a missing value at the field, never as a line at the bottom. Returns true when something is missing. */
+		function missing( box ) {
+			var first = null;
+
+			Array.prototype.forEach.call( box.querySelectorAll( '[data-v2-required]' ), function ( input ) {
+				var empty = '' === String( input.value || '' ).trim() && ! input.disabled && ! input.closest( '[hidden]' );
+
+				if ( input.v2Error ) {
+					input.v2Error( empty ? input.getAttribute( 'data-v2-required' ) : '' );
+				}
+				first = first || ( empty ? input : null );
+			} );
+			if ( first ) {
+				first.focus();
+			}
+
+			return !! first;
+		}
+
 		form.appendChild( h( 'h3', { id: 'v2-modal-title', class: 'v2-modal__title' }, [ o.title ] ) );
 		form.appendChild( o.body );
 		form.appendChild( h( 'div', { class: 'v2-modal__buttons' }, [ ok, no ] ) );
@@ -920,6 +942,9 @@
 			var out;
 			event.preventDefault();
 			if ( ok.getAttribute( 'aria-busy' ) ) {
+				return;
+			}
+			if ( missing( form ) ) {
 				return;
 			}
 			out = o.onSubmit( close );

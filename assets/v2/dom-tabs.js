@@ -92,7 +92,7 @@
 				} )
 			} );
 			var name = ui.field( { label: t.dnsName, value: start.name, hint: fixed ? t.dnsSetHint : t.dnsNameHint, spellcheck: false } );
-			var value = ui.field( { label: t.dnsValue, value: start.value, spellcheck: false } );
+			var value = ui.field( { label: t.dnsValue, value: start.value, spellcheck: false, required: t.dnsNeedValue } );
 			var ttl = ui.field( {
 				kind: 'select',
 				label: t.dnsTtl,
@@ -168,8 +168,12 @@
 					say( '' );
 					name.error( '' );
 					value.error( '' );
+					Object.keys( extras ).forEach( function ( key ) {
+						extras[ key ].error( '' );
+					} );
 					if ( read.problem ) {
-						say( t[ read.problem ] );
+						// The missing value is told under its field (a number field of the type, or the value).
+						( fields[ read.field ] || extras[ read.field ] || value ).error( t[ read.problem ] );
 
 						return null;
 					}
@@ -1190,9 +1194,11 @@
 
 	function renewBlock( ctx, d, p, danger ) {
 		var t = d.t;
-		var kids = logic.renewSentences( { manual: danger.manual, next: danger.next, expires: p.expires } ).map( function ( s ) {
-			return h( 'p', {}, [ s.arg ? fill( t[ s.key ], s.arg ) : t[ s.key ] ] );
-		} );
+		var kids = logic
+			.renewSentences( { manual: danger.manual, next: danger.next, expires: p.expires, expired: danger.expired } )
+			.map( function ( s ) {
+				return h( 'p', {}, [ s.arg ? fill( t[ s.key ], s.arg ) : t[ s.key ] ] );
+			} );
 		var want = danger.manual;
 
 		if ( danger.manual && ! danger.can_enable ) {

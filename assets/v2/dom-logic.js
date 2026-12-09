@@ -208,6 +208,7 @@
 			value: String( vals.value || '' ).trim()
 		};
 		var problem = '' === row.value ? 'dnsNeedValue' : '';
+		var field = '' === row.value ? 'value' : '';
 
 		extraKeys( type ).forEach( function ( key ) {
 			var text = String( undefined === vals[ key ] ? '' : vals[ key ] ).trim();
@@ -219,13 +220,14 @@
 			}
 			if ( ! /^\d+$/.test( text ) ) {
 				problem = problem || 'dnsNeedNumber';
+				field = field || key;
 
 				return;
 			}
 			row[ key ] = parseInt( text, 10 );
 		} );
 
-		return { row: row, problem: problem };
+		return { row: row, problem: problem, field: field };
 	}
 
 	/* A record as the routes take it; withTtl for the rows the customer saw (the route compares them). */
@@ -472,6 +474,9 @@
 	function renewSentences( d ) {
 		var out = [];
 
+		if ( d.expired ) {
+			return [ { key: 'renewExpired' } ];
+		}
 		if ( d.manual ) {
 			out.push( d.next ? { key: 'renewNextOffAt', arg: d.next } : { key: 'renewNextOff' } );
 			if ( d.expires ) {
