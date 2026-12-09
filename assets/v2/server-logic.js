@@ -133,7 +133,19 @@
 	/* The word beside a step of the first-run list: a finished step says its word on screen (the colour alone does not say it); every other
 	 * step keeps its word for a screen reader. step: { status, status_label }. */
 	function stepWord( step ) {
-		return { text: String( ( step && step.status_label ) || '' ), visible: !! step && 'done' === step.status };
+		return { text: String( ( step && step.status_label ) || '' ), visible: !! step };
+	}
+
+	/* How far the steps are, in per cent, for the bar: a finished step counts whole, the one at work half. */
+	function stepShare( steps ) {
+		var list = steps || [];
+		var sum = 0;
+
+		list.forEach( function ( x ) {
+			sum += 'done' === x.status ? 1 : 'current' === x.status ? 0.5 : 0;
+		} );
+
+		return list.length ? Math.round( ( sum / list.length ) * 100 ) : 0;
 	}
 
 	/* What the server list shows: 'empty' (the sentence that there are no servers) only when there is neither a server nor another license of
@@ -152,6 +164,7 @@
 	var api = {
 		listShape: listShape,
 		stepWord: stepWord,
+		stepShare: stepShare,
 		listState: listState,
 		fill: fill,
 		problem: problem,

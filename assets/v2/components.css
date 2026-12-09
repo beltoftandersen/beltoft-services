@@ -283,15 +283,32 @@ textarea.v2-input { min-height: 0; font-family: var(--v2-font-code); }
 .v2-figure { display: flex; flex-direction: column; gap: var(--v2-space-1); margin: 0 0 var(--v2-space-3); }
 .v2-figure strong { font-size: var(--v2-text-size-title); font-weight: var(--v2-weight-strong); font-variant-numeric: tabular-nums; }
 .v2-glance { display: grid; grid-template-columns: repeat(auto-fit, minmax(12em, 1fr)); gap: var(--v2-space-3); margin: var(--v2-space-4) 0; }
-.v2-progress { margin: var(--v2-space-3) 0; padding: var(--v2-space-3) var(--v2-space-4); border-left: 3px solid var(--v2-accent); border-radius: var(--v2-radius); background: var(--v2-tint-info); }
+.v2-progress { margin: var(--v2-space-3) 0; padding: var(--v2-space-4) var(--v2-space-5); border-radius: var(--v2-radius); background: var(--v2-tint-info); }
 .v2-progress p { margin: 0 0 var(--v2-space-2); }
-.v2-progress .v2-steps li.is-current { font-weight: 600; }
-.v2-progress .v2-steps { font-variant-numeric: tabular-nums; padding-inline-start: 2.4em; }
-.v2-progress .v2-steps li { padding-inline-start: .2em; }
-.v2-progress .v2-steps li::marker { font-variant-numeric: tabular-nums; }
-.v2-progress .v2-steps li.is-done { color: var(--v2-text-muted); }
-.v2-progress .v2-steps li.is-todo { color: var(--v2-text); }
-.v2-steps__state { margin-inline-start: var(--v2-space-2); }
+.v2-progress__text { font-weight: var(--v2-weight-strong); }
+/* the bar: how far the steps are */
+.v2-progress__bar { height: 4px; margin: var(--v2-space-3) 0 var(--v2-space-4); border-radius: 2px; background: var(--v2-divider); overflow: hidden; }
+.v2-progress__bar > span { display: block; height: 100%; border-radius: 2px; background: var(--v2-status-ok); transition: width var(--v2-slow) ease; }
+.v2-progress.is-failed .v2-progress__bar > span { background: var(--v2-status-failed); }
+/* the steps as a line of dots: done is filled with a tick, the one at work turns, the rest are open rings */
+.v2-progress .v2-steps { margin: 0 0 var(--v2-space-3); padding: 0; list-style: none; }
+.v2-progress .v2-steps li { position: relative; display: grid; grid-template-columns: 20px 1fr auto; align-items: start; column-gap: var(--v2-space-3); padding: 6px 0; line-height: 20px; }
+.v2-progress .v2-steps li:not(:last-child)::after { content: ""; position: absolute; left: 9px; top: 26px; bottom: -6px; width: 2px; background: color-mix(in srgb, var(--v2-text-muted) 30%, transparent); }
+.v2-progress .v2-steps li.is-done:not(:last-child)::after { background: var(--v2-status-ok); }
+.v2-steps__dot { position: relative; z-index: 1; box-sizing: border-box; width: 20px; height: 20px; border: 2px solid color-mix(in srgb, var(--v2-text-muted) 45%, transparent); border-radius: 50%; background: var(--v2-page-bg); }
+.is-done > .v2-steps__dot { border-color: var(--v2-status-ok); background: var(--v2-status-ok); }
+.is-done > .v2-steps__dot::after { content: ""; position: absolute; left: 5px; top: 1px; width: 4px; height: 9px; border: solid var(--v2-page-bg); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.is-current > .v2-steps__dot { border-color: color-mix(in srgb, var(--v2-status-working) 28%, transparent); border-top-color: var(--v2-status-working); animation: v2-turn 900ms linear infinite; }
+.is-failed > .v2-steps__dot { border-color: var(--v2-status-failed); }
+.is-failed > .v2-steps__dot::after { content: ""; position: absolute; left: 7px; top: 3px; width: 2px; height: 10px; background: var(--v2-status-failed); transform: rotate(45deg); }
+.is-failed > .v2-steps__dot::before { content: ""; position: absolute; left: 7px; top: 3px; width: 2px; height: 10px; background: var(--v2-status-failed); transform: rotate(-45deg); }
+.v2-progress .v2-steps li.is-current .v2-steps__label { font-weight: var(--v2-weight-strong); }
+.v2-progress .v2-steps li.is-done .v2-steps__label, .v2-progress .v2-steps li.is-todo .v2-steps__label { color: var(--v2-text-muted); }
+.v2-steps__state { font-size: var(--v2-text-size-small); color: var(--v2-text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.is-current > .v2-steps__state { color: var(--v2-status-working); }
+.is-failed > .v2-steps__state { color: var(--v2-status-failed); }
+@keyframes v2-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .is-current > .v2-steps__dot { animation: none; border-color: var(--v2-status-working); } }
 .v2-tile:hover, .v2-tile:focus-visible { border-color: var(--v2-accent); background: var(--v2-box-bg); }
 .v2-tile__name { font-weight: var(--v2-weight-strong); }
 

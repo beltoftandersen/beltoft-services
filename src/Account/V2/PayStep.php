@@ -94,7 +94,7 @@ final class PayStep {
 	public static function words(): array {
 		return array(
 			'title'   => __( 'Review and pay', 'beltoft-services' ),
-			'back'    => __( 'Back to the choices', 'beltoft-services' ),
+			'back'    => __( 'Back', 'beltoft-services' ),
 			'loading' => __( 'Loading the payment step.', 'beltoft-services' ),
 			'failed'  => __( 'The payment step did not load.', 'beltoft-services' ),
 			'open'    => __( 'Open the checkout', 'beltoft-services' ),

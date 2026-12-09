@@ -337,6 +337,11 @@
 		return h( 'div', { class: 'v2-progress is-' + p.phase, 'aria-busy': 'failed' === p.phase ? null : 'true' }, [
 			p.text ? h( 'p', { class: 'v2-progress__text', role: 'status' }, [ p.text ] ) : null,
 			p.steps.length
+				? h( 'div', { class: 'v2-progress__bar', 'aria-hidden': 'true' }, [
+						h( 'span', { style: 'width:' + logic.stepShare( p.steps ) + '%' }, [] )
+				  ] )
+				: null,
+			p.steps.length
 				? h(
 						'ol',
 						{ class: 'v2-steps' },
@@ -344,7 +349,8 @@
 							var word = logic.stepWord( x );
 
 							return h( 'li', { class: 'is-' + x.status, 'aria-current': 'current' === x.status ? 'step' : null }, [
-								x.label,
+								h( 'span', { class: 'v2-steps__dot', 'aria-hidden': 'true' }, [] ),
+								h( 'span', { class: 'v2-steps__label' }, [ x.label ] ),
 								word.text ? h( 'span', { class: word.visible ? 'v2-steps__state' : 'v2-sr' }, [ ' ' + word.text ] ) : null
 							] );
 						} )

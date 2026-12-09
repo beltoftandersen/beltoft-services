@@ -117,7 +117,8 @@ same( server.listState( { state: 'Point app.example.com to 203.0.113.9', short: 
 same( [ server.listShape( [], [] ), server.listShape( [], [ {} ] ), server.listShape( [ {} ], [] ), server.listShape( [ {} ], [ {} ] ) ], [ 'empty', 'others', 'table', 'table+others' ], 'the empty sentence only when no server and no kept license is listed' );
 same( server.listState( { state: 'Running', short: '' } ), { text: 'Running', hint: '' }, 'a plain state stays' );
 same( server.runsOn( [ 'ubuntu-24.04' ], '' ), true, 'a system without a family is not judged' );
-same( [ server.stepWord( { status: 'done', status_label: 'Done' } ), server.stepWord( { status: 'todo', status_label: 'Waiting' } ), server.stepWord( { status: 'current', status_label: 'In progress' } ) ], [ { text: 'Done', visible: true }, { text: 'Waiting', visible: false }, { text: 'In progress', visible: false } ], 'only a finished step says its word on screen' );
+same( [ server.stepWord( { status: 'done', status_label: 'Done' } ), server.stepWord( { status: 'todo', status_label: 'Waiting' } ), server.stepWord( { status: 'current', status_label: 'In progress' } ) ], [ { text: 'Done', visible: true }, { text: 'Waiting', visible: true }, { text: 'In progress', visible: true } ], 'every step says its word on screen, beside its dot' );
+same( [ server.stepShare( [ { status: 'done' }, { status: 'done' }, { status: 'current' }, { status: 'todo' } ] ), server.stepShare( [] ), server.stepShare( [ { status: 'done' } ] ) ], [ 63, 0, 100 ], 'the bar: a finished step counts whole, the one at work half' );
 
 // -- app: refresh, versions, the record we made ---------------------------------------------------------------
 same( app.wait( { kind: 'ready', dns: { name: 'x' } } ), 60000, 'waiting for DNS: a minute' );
