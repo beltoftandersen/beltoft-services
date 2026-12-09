@@ -135,7 +135,7 @@ final class SubscriptionPages {
 		$sub    = $id;
 		$note   = '';
 
-		if ( ! $ended && ! $subscription->is_manual() && $subscription->has_status( 'active' ) && $subscription->get_time( 'next_payment' ) > 0 ) {
+		if ( ! $ended && $subscription->has_status( 'active' ) && $subscription->get_time( 'next_payment' ) > 0 ) {
 			// The gateway's own title ("Google Pay"); the "customer" display text starts with "Via", which reads badly after "#id,".
 			$method = trim( (string) $subscription->get_payment_method_title() );
 			// The stored title is in the language the subscription was bought in; the gateway's own title is in the language of the page.
@@ -146,7 +146,8 @@ final class SubscriptionPages {
 				$method = trim( wp_strip_all_tags( (string) $gateway->get_title() ) );
 			}
 
-			$method = '' !== $method ? $method : trim( (string) $subscription->get_payment_method_to_display( 'customer' ) );
+			// A manual renewal with no title has no method to name ("Via Manual Renewal" is not one).
+			$method = '' === $method && ! $subscription->is_manual() ? trim( (string) $subscription->get_payment_method_to_display( 'customer' ) ) : $method;
 			$sub    = '' !== $method ? sprintf( '%1$s, %2$s', $id, $method ) : $id;
 		}
 

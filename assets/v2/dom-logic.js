@@ -48,8 +48,7 @@
 	}
 
 	/* What the column "Registered until" says: the date the registration ends, always (the renewal line of the subscription is another date
-	 * and says nothing about the registration); an expired domain says when it expired, a row with no registration date (DNS hosting) its
-	 * renewal line. */
+	 * and says nothing about the registration); an expired domain says when it expired, a row with no registration date (DNS hosting) nothing. */
 	function renewText( row, live ) {
 		var l = live && live[ row.id ] ? live[ row.id ] : null;
 
@@ -57,7 +56,8 @@
 			return l.renews;
 		}
 
-		return row.expires || ( l && l.renews ) || '';
+		// A DNS-only domain has no registration with us, so no date: the cell stays empty (the subscription's renewal is not a registered-until date).
+		return row.expires || '';
 	}
 
 	/* The shared back-off (poll-logic.js), which loads before this file in the page and is required here by the node check. */

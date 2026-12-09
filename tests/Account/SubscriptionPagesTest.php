@@ -103,6 +103,27 @@ final class SubscriptionPagesTest extends UsageTestCase {
 		$this->assertSame( '1', $gone['ended'] );
 	}
 
+	public function test_a_manual_row_names_its_gateway_title_and_a_gateway_with_no_title_falls_back_to_the_stored_one(): void {
+		$user = $this->new_user();
+		$sub  = $this->sub( $user, 'Domain', 'active' );
+		$sub->set_payment_method( 'bacs' );
+		$sub->set_payment_method_title( 'Stored title' );
+		$sub->set_requires_manual_renewal( true );
+		$sub->update_dates( array( 'next_payment' => gmdate( 'Y-m-d H:i:s', time() + 20 * DAY_IN_SECONDS ) ) );
+		$sub->save();
+		$id = '#' . $sub->get_order_number();
+
+		// Known gateway: its current title.
+		$this->assertStringContainsString( $id . ', ', SubscriptionPages::row( wcs_get_subscription( $sub->get_id() ) )['sub'] );
+
+		// A gateway that gives no title: the stored one.
+		add_filter( 'woocommerce_gateway_title', '__return_empty_string', 99 );
+		$row = SubscriptionPages::row( wcs_get_subscription( $sub->get_id() ) );
+		remove_filter( 'woocommerce_gateway_title', '__return_empty_string', 99 );
+
+		$this->assertSame( $id . ', Stored title', $row['sub'] );
+	}
+
 	public function test_the_pay_as_you_go_card_replaces_its_row(): void {
 		$user = $this->new_user();
 		wp_set_current_user( $user );
