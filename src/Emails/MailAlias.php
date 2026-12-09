@@ -77,7 +77,7 @@ final class MailAlias extends ServiceEmail {
 			array(
 				'alias_address' => $this->alias['address'],
 				'alias_targets' => $this->alias['targets'],
-				'alias_when'    => $this->alias['at'] > 0 ? wp_date( self::DATE_TIME . ' T', $this->alias['at'] ) : '',
+				'alias_when'    => $this->alias['at'] > 0 ? self::site_date( $this->alias['at'], true ) : '',
 			)
 		);
 	}

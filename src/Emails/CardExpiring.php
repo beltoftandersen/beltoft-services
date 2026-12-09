@@ -84,8 +84,8 @@ final class CardExpiring extends \WC_Email {
 			$this->values    = array(
 				'customer_name' => (string) ( $user->first_name ? $user->first_name : $user->display_name ),
 				'card_last4'    => preg_replace( '/\D/', '', $last4 ),
-				// The site's date format (a date, no time); the alias alert keeps ServiceEmail::DATE_TIME because it needs a time.
-				'card_date'     => wp_date( (string) get_option( 'date_format', 'j F Y' ), $ends, new \DateTimeZone( 'UTC' ) ),
+				// A calendar date stored as UTC midnight, in the site's date format.
+				'card_date'     => ServiceEmail::site_date( $ends, false, true ),
 				'card_expired'  => $expired,
 				'card_url'      => esc_url_raw( $url ),
 			);

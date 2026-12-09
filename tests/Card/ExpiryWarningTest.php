@@ -229,6 +229,7 @@ final class ExpiryWarningTest extends \BeltoftServices\Tests\Usage\UsageTestCase
 	public function test_both_templates_render_the_card_the_date_and_the_link_and_nothing_about_amounts(): void {
 		$user = get_userdata( $this->new_user() );
 		$user->first_name = 'Anna';
+		update_option( 'timezone_string', 'Pacific/Auckland' );
 		$email = \BeltoftServices\Emails\Emails::classes()['BeltoftServices_CardExpiring'];
 		$email = new $email();
 

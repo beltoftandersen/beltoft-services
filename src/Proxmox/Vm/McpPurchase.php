@@ -218,7 +218,7 @@ final class McpPurchase {
 
 		if ( '' !== $app && AppLicence::paid( $app ) ) {
 			/* translators: %s: address of the New server page. */
-			return $fail( sprintf( __( 'This app has a licence cost and is ordered in the dashboard. The customer can order it here: %s', 'beltoft-services' ), $url ) );
+			return $fail( sprintf( __( 'This app has a license cost and is ordered in the dashboard. The customer can order it here: %s', 'beltoft-services' ), $url ) );
 		}
 
 		$backups = ! empty( $args['backups'] );

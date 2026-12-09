@@ -27,6 +27,9 @@ final class AliasNoticeTest extends MailTestCase {
 	}
 
 	public function test_an_alias_to_an_outside_address_sends_one_mail_to_the_account(): void {
+		update_option( 'date_format', 'd/m/Y' );
+		update_option( 'time_format', 'H.i' );
+		update_option( 'timezone_string', 'Europe/Copenhagen' );
 		$r = $this->mine( 'notice.example' );
 		$this->assertIsArray( Aliases::create( $r, 'sales', 'thief@elsewhere.example' ) );
 
@@ -38,7 +41,9 @@ final class AliasNoticeTest extends MailTestCase {
 		$this->assertStringContainsString( 'sales@notice.example', $text );
 		$this->assertStringContainsString( 'thief@elsewhere.example', $text );
 		$this->assertStringContainsString( 'delete the alias under Email in your account and change your account password', $text );
-		$this->assertMatchesRegularExpression( '/ on \d{1,2} \w+ \d{4}, \d\d:\d\d [\w+]+\./', $text, 'The date and time.' );
+		$this->assertMatchesRegularExpression( '/ on \d\d\/\d\d\/\d{4} \d\d\.\d\d\./', $text, 'The date and time in the site formats, no zone name.' );
+		$this->assertStringNotContainsString( 'GMT', $text );
+		$this->assertStringContainsString( wp_date( 'd/m/Y H.i' ), $text );
 		$this->assertStringNotContainsStringIgnoringCase( 'password:', $text );
 		$this->assertStringNotContainsString( "\u{2014}", (string) $mail['message'] );
 	}
@@ -85,6 +90,9 @@ final class AliasNoticeTest extends MailTestCase {
 	}
 
 	public function test_both_templates_render_the_alias_and_the_outside_addresses(): void {
+		update_option( 'date_format', 'j F Y' );
+		update_option( 'time_format', 'H:i' );
+		update_option( 'timezone_string', 'UTC' );
 		$r     = $this->mine( 'render.example' );
 		$email = Emails::get( 'beltoft_services_mail_alias' );
 		$this->assertNotNull( $email );
@@ -96,7 +104,7 @@ final class AliasNoticeTest extends MailTestCase {
 			$this->assertStringContainsString( 'sales@render.example', $body );
 			$this->assertStringContainsString( 'a@one.example', $body );
 			$this->assertStringContainsString( 'b@two.example', $body );
-			$this->assertStringContainsString( '17 March 2030', $body );
+			$this->assertStringContainsString( '17 March 2030 17:46', $body );
 			$this->assertStringContainsString( 'change your account password', $body );
 			$this->assertStringNotContainsString( "\u{2014}", $body );
 			$this->assertStringNotContainsString( '!', wp_strip_all_tags( $body ) );

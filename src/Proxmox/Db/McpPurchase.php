@@ -202,7 +202,7 @@ final class McpPurchase {
 
 			if ( '' !== $terms ) {
 				/* translators: %s: address of the licence terms of the database engine. */
-				$lines[] = sprintf( __( 'By saying yes the customer accepts the licence terms of this database engine: %s', 'beltoft-services' ), $terms );
+				$lines[] = sprintf( __( 'By saying yes the customer accepts the license terms of this database engine: %s', 'beltoft-services' ), $terms );
 			}
 
 			if ( function_exists( 'wc_terms_and_conditions_checkbox_enabled' ) && wc_terms_and_conditions_checkbox_enabled() ) {

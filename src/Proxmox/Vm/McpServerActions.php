@@ -218,7 +218,7 @@ final class McpServerActions {
 		$text .= ' ' . __( 'Everything on the server is lost: files, databases, installed software and settings. A new password is made, and the server is down while it is reinstalled. A server can be reinstalled once an hour.', 'beltoft-services' );
 
 		if ( $paid ) {
-			$text .= ' ' . __( 'This app has a licence that is paid for at checkout. It is not bought here: after the customer says yes, the answer says where to finish it, and nothing is erased until the licence is paid.', 'beltoft-services' );
+			$text .= ' ' . __( 'This app has a license that is paid for at checkout. It is not bought here: after the customer says yes, the answer says where to finish it, and nothing is erased until the license is paid.', 'beltoft-services' );
 		}
 
 		// A licence that still has to be paid is checked by the route when it runs: the dashboard's check refuses it until then.
