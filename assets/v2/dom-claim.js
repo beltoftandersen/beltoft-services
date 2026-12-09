@@ -33,7 +33,10 @@
 		function request( method, path, payload ) {
 			// The language of the page, so the dates and words of the answer are those of the page.
 			var target = d.claims + path;
-			target += ( target.indexOf( '?' ) < 0 ? '?' : '&' ) + 'lang=' + encodeURIComponent( document.documentElement.getAttribute( 'lang' ) || '' );
+			target +=
+				( target.indexOf( '?' ) < 0 ? '?' : '&' ) +
+				'lang=' +
+				encodeURIComponent( document.documentElement.getAttribute( 'lang' ) || '' );
 
 			return window.beltoftApi
 				.call( target, { method: method, body: payload || undefined, holder: ctx.holder } )
