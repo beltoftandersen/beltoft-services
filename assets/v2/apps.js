@@ -215,7 +215,7 @@
 		if ( live.extra ) {
 			kids = kids.concat( extraBlock( d.t, live.extra ) );
 		}
-		wrap.appendChild( h( 'div', { class: 'v2-pane' }, [ ui.section( d.t.appsDetails, kids ) ] ) );
+		wrap.appendChild( h( 'div', { class: 'v2-pane' }, [ ui.section( live.extra ? d.t.appsDetails : null, kids ) ] ) );
 
 		return wrap;
 	}
