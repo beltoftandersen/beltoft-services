@@ -335,6 +335,12 @@ final class McpPurchase {
 	public static function account_state( int $user_id, string $url ) {
 		$fail = static fn( string $text ) => new \WP_Error( 'beltoft_services_tool', $text );
 		$account  = Account::for_user( $user_id, Account::ESTABLISHED );
+
+		// An account that cannot be charged without the customer gets this tool's own sentence (it points an AI client to the dashboard), not the cart's. An unpaid invoice keeps the cart's message.
+		if ( null !== $account && ! $account->has_status( 'on-hold' ) && ! self::can_charge_later( $account ) ) {
+			return $fail( __( 'Your usage account cannot be charged without you: it is not active or its saved card has no standing permission. Order it in the dashboard, or add a card there first.', 'beltoft-services' ) . ' ' . $url );
+		}
+
 		$problems = null === $account ? array_filter( array( Cart::limit_problem( $user_id, null, 1 ) ) ) : Cart::problems( $user_id, '', 1 );
 
 		if ( array() !== $problems ) {
