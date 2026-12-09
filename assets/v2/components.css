@@ -69,7 +69,7 @@
 .v2-tabs__tab[aria-selected="true"] { border-bottom-color: var(--v2-accent); color: var(--v2-text); }
 .v2-pane { outline: 0; animation: v2-settle var(--v2-slow) var(--v2-ease); }
 /* the page of a tab sits in the boxed panel the classic tabs have; the overview tab is open, as in the classic page, and so is a tab that is a list of boxed rows (no box in a box) */
-.v2-tabs ~ .v2-pane:not([aria-labelledby="v2-tab-overview"]):not(:has(.v2-table--servers)) { padding: var(--bs-card-pad); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
+.v2-tabs ~ .v2-pane:not([aria-labelledby="v2-tab-overview"]):not(:has(.v2-table--servers)):not(:has(.v2-pane-bare)) { padding: var(--bs-card-pad); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
 .v2-tabs ~ .v2-pane > :last-child, .v2-tabs ~ .v2-pane > .v2-section:last-child, .v2-tabs ~ .v2-pane > .v2-section:last-child > :last-child { margin-bottom: 0; }
 @keyframes v2-settle { from { opacity: .6; } to { opacity: 1; } }
 
@@ -165,6 +165,35 @@
 .v2-cols .v2-table .is-wide { width: 42%; }
 .v2-cols .v2-table--servers th:nth-child(2) { width: 26%; }
 .v2-cols .v2-table--servers th:nth-child(3) { width: 32%; }
+/* a list row with money: the name with its state, the price with a line under it, a chevron (subscriptions); the notes of the pay as you go account in a box under its row */
+.v2-cell-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--v2-space-1) var(--v2-space-3); }
+.v2-cell-figure { display: flex; align-items: center; justify-content: flex-end; gap: var(--v2-space-3); }
+.v2-cell-money { display: flex; flex-direction: column; align-items: flex-end; gap: var(--v2-space-1); font-variant-numeric: tabular-nums; }
+.v2-cell-name .v2-muted, .v2-cell-money > :not(strong) { font-size: var(--v2-text-size-small); }
+.v2-chevron { flex: none; width: 8px; height: 8px; border-right: 2px solid currentcolor; border-bottom: 2px solid currentcolor; transform: rotate(-45deg); }
+@media (max-width: 600px) { .v2-chevron { display: none; } }
+.v2-note-box { margin: 0 0 var(--v2-space-4); padding: var(--bs-list-pad-y) var(--bs-list-pad-x); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
+.v2-note-box p { margin: 0; }
+.v2-note-box > .v2-section { margin: 0; }
+.v2-note-box p + p { margin-top: var(--v2-space-2); }
+.v2-payg { margin: 0 0 var(--v2-space-5); }
+
+/* a data table in a panel (orders, order and subscription items, usage), with the key and value rows of a detail page beside it */
+.v2-table--panel { border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); overflow: hidden; }
+.v2-table--panel tbody tr:last-child td, .v2-table--panel tfoot tr:last-child > * { border-bottom: 0; }
+.v2-table--panel tfoot th, .v2-table--panel tfoot td { padding: var(--v2-space-2) var(--v2-space-4); border-bottom: 1px solid var(--v2-divider); text-align: left; font-weight: var(--v2-weight-regular, 400); }
+.v2-table--panel tfoot td.is-end { text-align: right; font-weight: var(--v2-weight-medium); }
+.v2-table--panel tbody tr:hover { background: var(--v2-box-bg-hover); }
+.v2-facts--rows { display: block; border-width: 1px; }
+.v2-facts--rows .v2-facts__row { grid-template-columns: minmax(7em, 12em) minmax(0, 1fr); align-items: center; padding-top: var(--v2-space-2); padding-bottom: var(--v2-space-2); gap: var(--v2-space-4); border-width: 0 0 1px 0; }
+.v2-facts--rows .v2-facts__row:last-child { border-bottom: 0; }
+.v2-facts--rows dd { font-weight: var(--v2-weight-regular, 400); }
+@media (max-width: 600px) {
+	.v2-table--panel tfoot, .v2-table--panel tfoot tr { display: grid; }
+	.v2-table--panel tfoot tr { grid-template-columns: minmax(0, 1fr) auto; padding: var(--v2-space-2) var(--v2-space-3); }
+	.v2-table--panel tfoot th, .v2-table--panel tfoot td { padding: 0; border: 0; }
+}
+
 /* the list of an area (servers, databases, domains, ...): one boxed row for each item, as the classic lists; the header row stays for readers of the screen only */
 @media (min-width: 601px) {
 	.v2-table.v2-table--servers table { border-collapse: separate; border-spacing: 0 var(--bs-list-gap); margin: calc(var(--bs-list-gap) * -1) 0; }

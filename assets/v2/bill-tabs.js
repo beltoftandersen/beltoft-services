@@ -17,7 +17,7 @@
 
 	panes[ 'payment-methods' ] = function ( d, live, ctx ) {
 		var t = d.t;
-		var wrap = h( 'div' );
+		var wrap = h( 'div', { class: 'v2-pane-bare' } );
 		var rows = live.rows || [];
 		var add;
 
@@ -28,7 +28,7 @@
 			wrap.appendChild( ui.empty( t.bNoMethods ) );
 		} else {
 			wrap.appendChild(
-				ui.table( {
+				B.panel( ui.table( {
 					label: t.bMethod,
 					columns: [
 						{
@@ -90,7 +90,7 @@
 						}
 					],
 					rows: rows
-				} )
+				} ) )
 			);
 		}
 		if ( live.add ) {
@@ -298,7 +298,7 @@
 
 	panes.addresses = function ( d, live, ctx ) {
 		var t = d.t;
-		var wrap = h( 'div' );
+		var wrap = h( 'div', { class: 'v2-pane-bare' } );
 
 		wrap.appendChild( h( 'p', { class: 'v2-muted' }, [ d.pane.intro ] ) );
 		d.pane.cards.forEach( function ( card ) {
@@ -314,12 +314,14 @@
 			} );
 
 			wrap.appendChild(
-				ui.section(
-					card.title,
-					card.lines.length ? ui.lines( card.lines ) : h( 'p', { class: 'v2-muted' }, [ t.bNoAddress ] ),
-					null,
-					[ open ]
-				)
+				h( 'div', { class: 'v2-note-box' }, [
+					ui.section(
+						card.title,
+						card.lines.length ? ui.lines( card.lines ) : h( 'p', { class: 'v2-muted' }, [ t.bNoAddress ] ),
+						null,
+						[ open ]
+					)
+				] )
 			);
 		} );
 
@@ -406,7 +408,7 @@
 
 	panes.credit = function ( d, live, ctx ) {
 		var t = d.t;
-		var wrap = h( 'div' );
+		var wrap = h( 'div', { class: 'v2-pane-bare' } );
 		var kids = [];
 		var rows = [
 			{ label: t.bBalance, value: live.balance },
@@ -418,18 +420,20 @@
 		if ( ! live.forms ) {
 			return wrap;
 		}
-		kids.push( ui.facts( rows, t ) );
+		kids.push( B.rowFacts( ui.facts( rows, t ) ) );
 		if ( live.has_free ) {
 			kids.push( h( 'p', { class: 'v2-muted' }, [ t.bFreeNote ] ) );
 		}
 		if ( live.reserve ) {
 			kids.push(
-				ui.facts(
-					[
-						{ label: t.bReserveUsage, value: live.reserve.usage },
-						{ label: t.bReserveLeft, value: live.reserve.left }
-					],
-					t
+				B.rowFacts(
+					ui.facts(
+						[
+							{ label: t.bReserveUsage, value: live.reserve.usage },
+							{ label: t.bReserveLeft, value: live.reserve.left }
+						],
+						t
+					)
 				)
 			);
 			kids.push( h( 'p', { class: 'v2-muted' }, [ t.bReserveNote ] ) );
@@ -466,7 +470,7 @@
 			ui.section(
 				t.bHistory,
 				live.history.length
-					? ui.table( {
+					? B.panel( ui.table( {
 							label: t.bHistory,
 							columns: [
 								{ label: t.bDate, key: 'date' },
@@ -481,7 +485,7 @@
 								{ label: t.bBalance, align: 'end', key: 'balance' }
 							],
 							rows: live.history
-					  } )
+					  } ) )
 					: h( 'p', { class: 'v2-muted' }, [ t.bHistoryEmpty ] )
 			)
 		);
