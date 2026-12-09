@@ -74,7 +74,8 @@
 	}
 
 	function payment( pay, words ) {
-		var facts = [ { label: words.due, value: pay.date } ];
+		// A date in the past is said as what it is: a payment that is late (a renewal order waits for it).
+		var facts = pay.overdue ? [] : [ { label: words.due, value: pay.date } ];
 		if ( pay.covers ) {
 			facts.push( { label: words.covers, value: pay.covers } );
 		}
@@ -85,6 +86,7 @@
 			words.billing,
 			[
 				h( 'p', { class: 'v2-figure' }, [ h( 'span', { class: 'v2-muted' }, [ words.next ] ), h( 'strong', {}, [ pay.amount ] ) ] ),
+				pay.overdue ? h( 'p', {}, [ words.overdue.replace( '%s', pay.date ) ] ) : null,
 				ui.facts( facts, {} )
 			],
 			null,

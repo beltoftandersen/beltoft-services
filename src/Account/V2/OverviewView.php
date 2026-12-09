@@ -70,6 +70,7 @@ final class OverviewView implements View {
 			'billing_link' => __( 'Go to Billing', 'beltoft-services' ),
 			'next'         => __( 'Next payment', 'beltoft-services' ),
 			'due'          => __( 'Due', 'beltoft-services' ),
+			'overdue'      => __( 'Payment overdue since %s', 'beltoft-services' ),
 			'covers'       => __( 'Covers', 'beltoft-services' ),
 			'more'         => __( 'Everything here is also in the current My Account.', 'beltoft-services' ),
 			'welcome'      => __( 'Welcome', 'beltoft-services' ),
@@ -183,6 +184,7 @@ final class OverviewView implements View {
 			$out['payment'] = array(
 				'amount' => trim( html_entity_decode( wp_strip_all_tags( (string) $pay['amount'] ), ENT_QUOTES, 'UTF-8' ) ),
 				'date'   => (string) $pay['date'],
+				'overdue' => ! empty( $pay['overdue'] ),
 				'time'   => (string) $pay['time'],
 				'covers' => (string) $pay['covers'],
 				'card'   => (string) $pay['card'],

@@ -423,6 +423,38 @@ class OverviewTest extends MonitoringTestCase {
 
 	// -- Next payment --------------------------------------------------------------------------
 
+	private function in_the_past( \WC_Subscription $sub, int $days ): void {
+		$sub->update_dates(
+			array(
+				'start'        => gmdate( 'Y-m-d H:i:s', time() - ( $days + 60 ) * DAY_IN_SECONDS ),
+				'next_payment' => gmdate( 'Y-m-d H:i:s', time() - $days * DAY_IN_SECONDS ),
+			)
+		);
+		$sub->save();
+	}
+
+	public function test_a_past_date_is_not_the_next_payment_unless_a_renewal_order_waits_for_it(): void {
+		$user = self::factory()->user->create();
+		$old  = $this->subscription( $user, 'active', 10, 'Old domain', '15.00' );
+		$this->in_the_past( $old, 12 );
+		$later = $this->subscription( $user, 'active', 40, 'Later', '99.00' );
+		$this->as_user( $user );
+		$data = Overview::data();
+
+		$this->assertStringContainsString( '99', (string) $data['next_payment']['total'] );
+		$this->assertFalse( $data['next_payment']['overdue'] );
+
+		// With an unpaid renewal order the same date is a payment that is late.
+		$order = wc_create_order( array( 'customer_id' => $user, 'status' => 'pending' ) );
+		$order->save();
+		\WCS_Related_Order_Store::instance()->add_relation( $order, $old, 'renewal' );
+		$this->as_user( $user );
+		$data = Overview::data();
+
+		$this->assertTrue( $data['next_payment']['overdue'] );
+		$this->assertStringContainsString( 'Old domain', $data['next_payment']['covers'] );
+	}
+
 	public function test_the_next_payment_sums_the_subscriptions_due_on_the_earliest_day(): void {
 		$user = self::factory()->user->create();
 		$this->subscription( $user, 'active', 10, 'Server', '15.00' );

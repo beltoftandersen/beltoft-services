@@ -480,6 +480,12 @@ final class OverviewData {
 				continue;
 			}
 
+			// A date in the past is a payment only while a renewal order waits for it. Without one the date is old (the subscription is not
+			// being charged, as a domain that has expired), and it is not the next payment.
+			if ( $next < time() && ! self::has_unpaid_order( $subscription ) ) {
+				continue;
+			}
+
 			$key = wp_date( 'Y-m-d', $next ) . '|' . $subscription->get_currency();
 
 			if ( ! isset( $groups[ $key ] ) ) {
@@ -535,6 +541,7 @@ final class OverviewData {
 		$card = self::card( $user_id, $first['subs'][0] );
 
 		return array(
+			'overdue' => (int) $first['time'] < time(),
 			'date'   => wp_date( (string) get_option( 'date_format' ), (int) $first['time'] ),
 			'time'   => gmdate( 'c', (int) $first['time'] ),
 			'total'  => (float) $first['total'],
@@ -544,6 +551,23 @@ final class OverviewData {
 			'label'  => $card['is_card'] ? __( 'Card', 'beltoft-services' ) : __( 'Payment method', 'beltoft-services' ),
 			'url'    => $billing,
 		);
+	}
+
+	/**
+	 * Does a renewal order of the subscription wait for payment (unpaid, failed or on hold)?
+	 *
+	 * @param \WC_Subscription $subscription Subscription.
+	 */
+	private static function has_unpaid_order( \WC_Subscription $subscription ): bool {
+		foreach ( (array) $subscription->get_related_orders( 'ids', 'renewal' ) as $order_id ) {
+			$order = wc_get_order( (int) $order_id );
+
+			if ( $order instanceof \WC_Order && $order->has_status( array( 'pending', 'failed', 'on-hold' ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
