@@ -387,7 +387,8 @@
 		return ui.section( u.full ? t.bUsageTitle : t.bPaygTitle, kids );
 	}
 
-	/* The pay as you go account on the subscription list: one row as the classic list (the name with its state, the month so far on the right), the notes in a box under it. */
+	/* The pay as you go account on the subscription list: one row as the classic list (the name with its state,
+	 * the month so far on the right), the notes in a box under it. */
 	function paygRow( ctx, d, u ) {
 		var t = d.t;
 		var row = ui.table( {
