@@ -65,7 +65,8 @@
 			ui.pageHeader( {
 				title: shell.domains,
 				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b, i, all ) {
-					var btn = ui.button( { label: b.label, tone: all.length - 1 === i ? 'primary' : 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+					var tone = all.length - 1 === i ? 'primary' : 'secondary';
+					var btn = ui.button( { label: b.label, tone: tone, href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					if ( b.route ) {
 						btn.setAttribute( 'data-v2', 'true' );
