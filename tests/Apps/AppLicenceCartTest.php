@@ -63,7 +63,7 @@ final class AppLicenceCartTest extends PaidAppCase {
 			}
 			return $data;
 		}, 11, 2 );
-		$this->assertFalse( AppLicence::paid( 'wordpress' ), 'A slug that is not a slug is no licence.' );
+		$this->assertFalse( AppLicence::paid( 'wordpress' ), 'A slug that is not a slug is no license.' );
 	}
 
 	public function test_the_tiers_are_the_purchasable_variations_with_their_price_and_plan_fields(): void {
@@ -121,7 +121,7 @@ final class AppLicenceCartTest extends PaidAppCase {
 		$this->tier_product();
 		$this->cart_with_server();
 
-		$this->assertSame( array( 'Docker has a monthly licence. Choose a tier, or no app.' ), $this->check( array( AppField::POST_APP => 'docker' ) ) );
+		$this->assertSame( array( 'Docker has a monthly license. Choose a tier, or no app.' ), $this->check( array( AppField::POST_APP => 'docker' ) ) );
 		$this->assertSame( array( 'Choose one of the listed tiers.' ), $this->check( array( AppField::POST_APP => 'docker', AppField::POST_TIER => 'gold' ) ) );
 		$this->assertSame( array(), $this->check( array( AppField::POST_APP => 'wordpress' ) ), 'A free app needs no tier.' );
 		$this->assertSame( array(), $this->check( array( AppField::POST_APP => '' ) ) );
@@ -186,7 +186,7 @@ final class AppLicenceCartTest extends PaidAppCase {
 		$key = WC()->cart->add_to_cart( $this->vm_product()->get_id() );
 		$this->assertTrue( AppLicenceCart::choose( 'docker', 'basic' ) );
 		WC()->cart->remove_cart_item( $key );
-		$this->assertCount( 0, WC()->cart->get_cart(), 'A licence for no server is not left in the cart.' );
+		$this->assertCount( 0, WC()->cart->get_cart(), 'A license for no server is not left in the cart.' );
 	}
 
 	public function test_the_checkout_check_wants_exactly_the_chosen_tier_in_the_cart(): void {
@@ -200,7 +200,7 @@ final class AppLicenceCartTest extends PaidAppCase {
 		$this->assertSame( array(), $this->check( array( AppField::POST_APP => 'docker', AppField::POST_TIER => 'basic' ) ) );
 
 		$this->assertCount( 1, array_filter( $this->check( array( AppField::POST_APP => 'wordpress' ) ) ), 'A tier line for another app is refused.' );
-		$this->assertSame( array( 'An app licence is in your cart but no app is chosen. Remove the licence or choose the app.' ), $this->check( array( AppField::POST_APP => '' ) ) );
+		$this->assertSame( array( 'An app license is in your cart but no app is chosen. Remove the license or choose the app.' ), $this->check( array( AppField::POST_APP => '' ) ) );
 		$this->assertSame( $v['basic']->get_id(), (int) AppLicenceCart::line()['item']['variation_id'] );
 	}
 

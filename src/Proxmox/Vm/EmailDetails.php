@@ -199,7 +199,7 @@ final class EmailDetails {
 		}
 		if ( AppLicenceDriver::ID === $r->get( 'driver' ) ) {
 			$server = AppLicence::server_of( $r );
-			$details[ __( 'App licence', 'beltoft-services' ) ] = AppLicence::tier_label( $r );
+			$details[ __( 'App license', 'beltoft-services' ) ] = AppLicence::tier_label( $r );
 			if ( $server ) {
 				$details[ __( 'Server', 'beltoft-services' ) ] = self::server_name( $server );
 			}

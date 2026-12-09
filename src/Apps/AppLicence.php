@@ -229,7 +229,7 @@ final class AppLicence {
 	 * The plain sentence under the tier prices of a pay-as-you-go server: what the licence costs and when.
 	 */
 	public static function advance_note(): string {
-		return __( 'A whole month of the licence is charged when you order and again each month you keep it. The server itself stays billed by the hour.', 'beltoft-services' );
+		return __( 'A whole month of the license is charged when you order and again each month you keep it. The server itself stays billed by the hour.', 'beltoft-services' );
 	}
 
 	/**

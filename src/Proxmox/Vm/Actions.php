@@ -162,7 +162,7 @@ final class Actions {
 
 		if ( 'stopped' !== $power ) {
 			$out['shutdown'] = __( 'Shut down', 'beltoft-services' );
-			$out['reboot']   = __( 'Reboot', 'beltoft-services' );
+			$out['reboot']   = __( 'Restart', 'beltoft-services' );
 		}
 
 		// Only the App tab draws this one (see buttons()): a failed or silent install, tried again without a reinstall.

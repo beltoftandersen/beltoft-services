@@ -137,7 +137,7 @@ final class DbTermsField {
 	 */
 	public static function validate( $data, $errors ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- action signature.
 		if ( null !== self::cart_terms() && ! self::ticked() && $errors instanceof \WP_Error ) {
-			$errors->add( 'beltoft_services_db_terms', __( 'Please accept the licence terms to order this database.', 'beltoft-services' ) );
+			$errors->add( 'beltoft_services_db_terms', __( 'Please accept the license terms to order this database.', 'beltoft-services' ) );
 		}
 	}
 

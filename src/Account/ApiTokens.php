@@ -267,7 +267,7 @@ final class ApiTokens {
 				array( 'GET usage', __( 'Current usage of your servers.', 'beltoft-services' ), $read ),
 				array( 'GET resources/123/dns-records', __( 'The DNS records of a domain.', 'beltoft-services' ), $read ),
 				array( 'GET domains/check', __( 'Whether a domain name is available.', 'beltoft-services' ), $read ),
-				array( 'POST resources/123/actions/reboot', __( 'Asks for an action on a service, for example start, shutdown or reboot. The reply is 202 and the work runs in the background.', 'beltoft-services' ), $actions ),
+				array( 'POST resources/123/actions/reboot', __( 'Asks for an action on a service, for example start, shutdown or restart. The reply is 202 and the work runs in the background.', 'beltoft-services' ), $actions ),
 				array( 'PUT or DELETE resources/123/dns-records/A/www', __( 'Sets or removes one DNS record set.', 'beltoft-services' ), $actions ),
 			),
 		);

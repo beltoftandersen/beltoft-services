@@ -39,7 +39,7 @@ final class AppLicenceDriver implements Driver, \BeltoftServices\Drivers\UsageIt
 	}
 
 	public function label(): string {
-		return __( 'App licence', 'beltoft-services' );
+		return __( 'App license', 'beltoft-services' );
 	}
 
 	public function kind(): string {
@@ -48,7 +48,7 @@ final class AppLicenceDriver implements Driver, \BeltoftServices\Drivers\UsageIt
 
 	public function unit_label( int $used, int $max ): string {
 		/* translators: 1: app licences used, 2: app licences allowed. */
-		return sprintf( _n( '%1$d of %2$d app licence', '%1$d of %2$d app licences', $max, 'beltoft-services' ), $used, $max );
+		return sprintf( _n( '%1$d of %2$d app license', '%1$d of %2$d app licences', $max, 'beltoft-services' ), $used, $max );
 	}
 
 	/**
@@ -245,7 +245,7 @@ final class AppLicenceDriver implements Driver, \BeltoftServices\Drivers\UsageIt
 
 		echo '<div class="beltoft-services-applic"><p>';
 		/* translators: %s: tier name */
-		echo esc_html( sprintf( __( 'App licence: %s', 'beltoft-services' ), $tier ) );
+		echo esc_html( sprintf( __( 'App license: %s', 'beltoft-services' ), $tier ) );
 		echo '</p>';
 
 		if ( '' !== $url ) {
@@ -270,7 +270,7 @@ final class AppLicenceDriver implements Driver, \BeltoftServices\Drivers\UsageIt
 		$rows   = array(
 			__( 'App', 'beltoft-services' )             => (string) ( $plan['app'] ?? '' ),
 			__( 'Tier', 'beltoft-services' )            => (string) ( $plan['tier'] ?? '' ),
-			__( 'Licence state', 'beltoft-services' )   => AppLicence::state( $r ),
+			__( 'License state', 'beltoft-services' )   => AppLicence::state( $r ),
 			__( 'Server license', 'beltoft-services' )  => (string) $r->get( 'server_license' ),
 			__( 'Server resource', 'beltoft-services' ) => $server ? (string) $server->id() : '',
 		);
@@ -292,7 +292,7 @@ final class AppLicenceDriver implements Driver, \BeltoftServices\Drivers\UsageIt
 		$more = apply_filters( 'beltoft_services_app_licence_admin_rows', array(), $r );
 		$rows = array_merge( $rows, is_array( $more ) ? array_map( 'strval', $more ) : array() );
 
-		echo '<h3>' . esc_html__( 'App licence', 'beltoft-services' ) . '</h3><table class="widefat striped"><tbody>';
+		echo '<h3>' . esc_html__( 'App license', 'beltoft-services' ) . '</h3><table class="widefat striped"><tbody>';
 
 		foreach ( $rows as $label => $value ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
@@ -317,7 +317,7 @@ final class AppLicenceDriver implements Driver, \BeltoftServices\Drivers\UsageIt
 	 * {@inheritDoc}
 	 */
 	public function usage_words(): array {
-		return array( 'app' => array( 'label' => __( 'app licence', 'beltoft-services' ), 'word' => __( 'App licence', 'beltoft-services' ) ) );
+		return array( 'app' => array( 'label' => __( 'app license', 'beltoft-services' ), 'word' => __( 'App license', 'beltoft-services' ) ) );
 	}
 
 	/**

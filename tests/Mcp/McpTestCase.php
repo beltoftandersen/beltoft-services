@@ -79,7 +79,7 @@ abstract class McpTestCase extends TestCase {
 	 */
 	protected function server( int $user = 0 ): Resource {
 		$driver                   = $this->fake_driver();
-		$driver->customer_actions = array( 'reboot' => 'Reboot', 'start' => 'Start', 'shutdown' => 'Shut down', 'snapshot_take' => 'Snapshot', 'reinstall' => 'Reinstall' );
+		$driver->customer_actions = array( 'reboot' => 'Restart', 'start' => 'Start', 'shutdown' => 'Shut down', 'snapshot_take' => 'Snapshot', 'reinstall' => 'Reinstall' );
 		$row                      = $this->service_license( $this->service_product( 'fake', array(), array( 'max' => 3 ) ), array( 'fire' => false ) + ( $user ? array( 'user_id' => $user ) : array() ) );
 
 		return Resource::create( $row, $driver, array(), array( 'state' => 'ready' ) );

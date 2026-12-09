@@ -23,7 +23,7 @@ require BELTOFT_SERVICES_PATH . 'templates/parts/emails/plain-heading.php';
 
 require BELTOFT_SERVICES_PATH . 'templates/parts/emails/plain-greeting.php';
 
-echo __( "There's a delay setting up your service. We're on it.", 'beltoft-services' ) . "\n\n";
+echo __( "Setting up your service is delayed. We are working on it.", 'beltoft-services' ) . "\n\n";
 
 echo __( 'View your services in your account:', 'beltoft-services' ) . ' ' . esc_url_raw( $account_url ) . "\n\n";
 

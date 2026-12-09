@@ -380,8 +380,8 @@ final class AppReinstall {
 				'made'    => '' !== (string) $r->get( 'app_domain' ) && true === $r->get( 'app_domain_made' ),
 			),
 			'paid_note' => $usage
-				? __( 'This app has a monthly licence. A whole month is charged in advance at checkout and again each month you keep it, while your server stays billed by the hour. A month that has started is not refunded. The server is reinstalled when the licence is paid. If you reinstall without this app, the licence stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' )
-				: __( 'This app has a monthly licence. You pay for it at checkout first, and the server is reinstalled when the licence is paid. If you reinstall without this app, the licence stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' ),
+				? __( 'This app has a monthly license. A whole month is charged in advance at checkout and again each month you keep it, while your server stays billed by the hour. A month that has started is not refunded. The server is reinstalled when the license is paid. If you reinstall without this app, the license stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' )
+				: __( 'This app has a monthly license. You pay for it at checkout first, and the server is reinstalled when the license is paid. If you reinstall without this app, the license stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' ),
 		);
 	}
 
@@ -565,8 +565,8 @@ final class AppReinstall {
 
 		if ( $any ) {
 			echo '<p class="description" data-reinstall-paid-note hidden>' . esc_html( $usage
-				? __( 'This app has a monthly licence. A whole month is charged in advance at checkout and again each month you keep it, while your server stays billed by the hour. A month that has started is not refunded. The server is reinstalled when the licence is paid. If you reinstall without this app, the licence stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' )
-				: __( 'This app has a monthly licence. You pay for it at checkout first, and the server is reinstalled when the licence is paid. If you reinstall without this app, the licence stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' )
+				? __( 'This app has a monthly license. A whole month is charged in advance at checkout and again each month you keep it, while your server stays billed by the hour. A month that has started is not refunded. The server is reinstalled when the license is paid. If you reinstall without this app, the license stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' )
+				: __( 'This app has a monthly license. You pay for it at checkout first, and the server is reinstalled when the license is paid. If you reinstall without this app, the license stays on your account until the end of the month you paid for and can be used on another server. It is not renewed unless it is used.', 'beltoft-services' )
 			) . '</p>';
 		}
 	}
@@ -832,7 +832,7 @@ final class AppReinstall {
 
 		if ( '' === $tier ) {
 			/* translators: %s: app name */
-			return sprintf( __( '%s has a licence. Choose a tier, or no app.', 'beltoft-services' ), (string) ( $def['name'] ?? $app_id ) );
+			return sprintf( __( '%s has a license. Choose a tier, or no app.', 'beltoft-services' ), (string) ( $def['name'] ?? $app_id ) );
 		}
 
 		// A kept licence of the customer's own is used, not bought: nothing is quoted or paid, and the licence is linked when the install starts.
@@ -844,7 +844,7 @@ final class AppReinstall {
 				return null;
 			}
 
-			return null !== AppLicenceKeep::offered( $app_id, $use, (int) ( $r->license()['user_id'] ?? 0 ) ) ? null : __( 'The licence you chose can no longer be used. Choose a tier, or no app.', 'beltoft-services' );
+			return null !== AppLicenceKeep::offered( $app_id, $use, (int) ( $r->license()['user_id'] ?? 0 ) ) ? null : __( 'The license you chose can no longer be used. Choose a tier, or no app.', 'beltoft-services' );
 		}
 
 		$found = AppLicence::tier( $app_id, $tier, false );
@@ -859,7 +859,7 @@ final class AppReinstall {
 				: null;
 		}
 
-		return AppReinstallPaid::licensed( $r, $app_id ) ? null : __( 'This app needs its licence to be paid first. Choose the app on the Reinstall tab again.', 'beltoft-services' );
+		return AppReinstallPaid::licensed( $r, $app_id ) ? null : __( 'This app needs its license to be paid first. Choose the app on the Reinstall tab again.', 'beltoft-services' );
 	}
 
 	/** Domain target and an exact old A-record deletion request, stored without doing DNS work. */

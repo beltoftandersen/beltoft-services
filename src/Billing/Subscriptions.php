@@ -230,7 +230,7 @@ final class Subscriptions {
 		}
 
 		if ( in_array( 'applic', $kinds, true ) ) {
-			$text .= ' ' . __( 'The app licence ends, and the app on the server may stop working without it.', 'beltoft-services' );
+			$text .= ' ' . __( 'The app license ends, and the app on the server may stop working without it.', 'beltoft-services' );
 		}
 
 		$ids = array_map( static fn( $r ) => $r->id(), $services );

@@ -95,7 +95,7 @@ final class V2Views implements View {
 			'empty'   => __( 'You have no servers yet.', 'beltoft-services' ),
 			'servers' => __( 'Servers', 'beltoft-services' ),
 			'server'  => __( 'Server', 'beltoft-services' ),
-			'state'   => __( 'State', 'beltoft-services' ),
+			'state'   => __( 'Status', 'beltoft-services' ),
 			'usage'   => __( 'Usage', 'beltoft-services' ),
 			'renews'  => __( 'Renews', 'beltoft-services' ),
 			'new_server' => __( 'New server', 'beltoft-services' ),

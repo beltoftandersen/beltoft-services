@@ -53,10 +53,10 @@ final class V2Panes {
 			$word   = CustomerDelete::word( $r );
 			$fixed  = CustomerDelete::CONFIRM === $word;
 			$delete = array(
-				'title'   => __( 'Cancel server', 'beltoft-services' ),
+				'title'   => __( 'Delete server', 'beltoft-services' ),
 				'text'    => CustomerDelete::text( $kind ),
 				'licence' => CustomerDelete::licence_note( $r ),
-				'ask'     => __( 'Cancel this server? All its data is deleted at once and cannot be brought back. This cannot be undone. Billing stops in the hour you cancel.', 'beltoft-services' ),
+				'ask'     => __( 'Delete this server? All its data is deleted at once and cannot be brought back. This cannot be undone. Billing stops in the hour you delete it.', 'beltoft-services' ),
 				'word'    => array( 'send' => $word, 'shown' => $fixed ? Phrases::shown( $word ) : $word ),
 			);
 		}

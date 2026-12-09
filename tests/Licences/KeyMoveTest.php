@@ -69,7 +69,7 @@ final class KeyMoveTest extends TestCase {
 		$order   = wc_create_order( array( 'customer_id' => $user ) );
 		$order->set_currency( 'EUR' );
 		$line = new \WC_Order_Item_Product();
-		$line->set_props( array( 'name' => 'Licence', 'quantity' => 1, 'subtotal' => 30.0, 'total' => 30.0 ) );
+		$line->set_props( array( 'name' => 'License', 'quantity' => 1, 'subtotal' => 30.0, 'total' => 30.0 ) );
 		$order->add_item( $line );
 		$order->save();
 		$license = $this->service_license( $product, array( 'fire' => false, 'user_id' => $user, 'order_id' => $order->get_id() ) );

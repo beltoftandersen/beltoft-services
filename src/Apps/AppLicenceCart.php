@@ -182,7 +182,7 @@ final class AppLicenceCart {
 		}
 
 		if ( ! $ok ) {
-			wc_add_notice( __( 'An app licence is bought together with a new server. Choose the app on the server step.', 'beltoft-services' ), 'error' );
+			wc_add_notice( __( 'An app license is bought together with a new server. Choose the app on the server step.', 'beltoft-services' ), 'error' );
 		}
 
 		return $ok;
@@ -245,13 +245,13 @@ final class AppLicenceCart {
 			}
 
 			if ( null !== $want && self::choose( (string) $app, (string) $tier['key'] ) ) {
-				wc_add_notice( __( 'The app licence in your cart is now the monthly licence: a whole month is charged when you order. Your server is unchanged.', 'beltoft-services' ), 'notice' );
+				wc_add_notice( __( 'The app license in your cart is now the monthly license: a whole month is charged when you order. Your server is unchanged.', 'beltoft-services' ), 'notice' );
 
 				return;
 			}
 
 			WC()->cart->remove_cart_item( $line['key'] );
-			wc_add_notice( __( 'The app licence was removed from your cart because it can no longer be ordered as it was. Choose the app and its tier again.', 'beltoft-services' ), 'notice' );
+			wc_add_notice( __( 'The app license was removed from your cart because it can no longer be ordered as it was. Choose the app and its tier again.', 'beltoft-services' ), 'notice' );
 		} finally {
 			$busy = false;
 		}

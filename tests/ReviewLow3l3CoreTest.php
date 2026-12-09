@@ -66,7 +66,7 @@ final class ReviewLow3l3CoreTest extends TestCase {
 	 */
 	private function acting(): array {
 		$driver                    = $this->fake_driver();
-		$driver->customer_actions = array( 'reboot' => 'Reboot' );
+		$driver->customer_actions = array( 'reboot' => 'Restart' );
 		$product                   = $this->service_product( 'fake', array(), array( 'max' => 3 ) );
 		$license                   = $this->service_license( $product, array( 'fire' => false ) );
 		$resource                  = Resource::create( $license, $driver, array(), array( 'state' => 'ready', 'desired' => 'ready' ) );

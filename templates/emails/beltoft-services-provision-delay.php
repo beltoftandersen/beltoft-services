@@ -22,7 +22,7 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 <?php require BELTOFT_SERVICES_PATH . 'templates/parts/emails/html-greeting.php'; ?>
 <p>
 <?php
-esc_html_e( "There's a delay setting up your service. We're on it.", 'beltoft-services' );
+esc_html_e( "Setting up your service is delayed. We are working on it.", 'beltoft-services' );
 ?>
 </p>
 <p><a href="<?php echo esc_url( $account_url ); ?>"><?php esc_html_e( 'View your services in your account', 'beltoft-services' ); ?></a></p>

@@ -136,7 +136,7 @@ final class PleskMonthlyTest extends PaidAppCase {
 
 		$line = AppLicenceCart::line();
 		$this->assertSame( $this->tiers['webadmin']->get_id(), (int) $line['item']['variation_id'] );
-		$this->assertEqualsWithDelta( 14.29, (float) WC()->cart->get_subtotal(), 0.001, 'The licence month excluding VAT; the server and the account line are 0.' );
+		$this->assertEqualsWithDelta( 14.29, (float) WC()->cart->get_subtotal(), 0.001, 'The license month excluding VAT; the server and the account line are 0.' );
 		$this->assertEqualsWithDelta( 3.57, (float) WC()->cart->get_total_tax(), 0.001, '14.29 x 25 percent.' );
 		$this->assertEqualsWithDelta( 17.86, (float) WC()->cart->get_total( 'edit' ), 0.001, 'Due today including VAT.' );
 		$this->assertTrue( WC()->cart->needs_payment() );
@@ -155,7 +155,7 @@ final class PleskMonthlyTest extends PaidAppCase {
 		}
 
 		$this->assertArrayHasKey( $account, $keys, 'A new customer still gets the usage account line.' );
-		$this->assertNotSame( $keys[ $account ], $keys[ $this->tiers['webadmin']->get_parent_id() ], 'The licence is a subscription of its own, not a line of the usage account.' );
+		$this->assertNotSame( $keys[ $account ], $keys[ $this->tiers['webadmin']->get_parent_id() ], 'The license is a subscription of its own, not a line of the usage account.' );
 	}
 
 	public function test_the_form_says_per_month_in_advance_and_never_per_hour_for_the_licence(): void {
@@ -199,7 +199,7 @@ final class PleskMonthlyTest extends PaidAppCase {
 		$this->assertSame( array(), wc_get_orders( array( 'type' => 'shop_order_refund', 'parent' => $order, 'limit' => -1 ) ), 'The started month is not refunded.' );
 		global $wpdb;
 		$rows = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM ' . Ledger::table() . ' WHERE resource_id = %d', $p['licence']->id() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- test read.
-		$this->assertSame( 0, $rows, 'The licence is never metered by the hour.' );
+		$this->assertSame( 0, $rows, 'The license is never metered by the hour.' );
 	}
 
 	public function test_the_app_tab_of_a_monthly_licence_on_a_usage_server_offers_the_normal_tier_switch(): void {
@@ -208,7 +208,7 @@ final class PleskMonthlyTest extends PaidAppCase {
 		$view = AppLicence::view( $p['server'] );
 
 		$this->assertSame( 'active', $view['state'] );
-		$this->assertSame( '', $view['usage'], 'No hourly terms for a monthly licence.' );
+		$this->assertSame( '', $view['usage'], 'No hourly terms for a monthly license.' );
 	}
 
 	public function test_the_renewal_a_month_later_charges_one_more_whole_month(): void {
@@ -230,7 +230,7 @@ final class PleskMonthlyTest extends PaidAppCase {
 		AppField::render_classic();
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'A whole month of the licence is charged when you order and again each month you keep it. The server itself stays billed by the hour.', $html );
+		$this->assertStringContainsString( 'A whole month of the license is charged when you order and again each month you keep it. The server itself stays billed by the hour.', $html );
 	}
 
 	public function test_the_app_tab_shows_the_monthly_price_and_the_next_payment_date(): void {
@@ -251,7 +251,7 @@ final class PleskMonthlyTest extends PaidAppCase {
 		$note = \BeltoftServices\Usage\CustomerDelete::licence_note( $p['server'] );
 		$date = wp_date( get_option( 'date_format' ), (int) $p['sub']->get_time( 'next_payment' ) );
 
-		$this->assertSame( 'The app licence stays on your account until ' . $date . ', the end of the month you paid for, and can be used on a new server until then. It is not renewed unless it is used.', $note );
+		$this->assertSame( 'The app license stays on your account until ' . $date . ', the end of the month you paid for, and can be used on a new server until then. It is not renewed unless it is used.', $note );
 	}
 
 	public function test_the_delete_text_without_paid_time_left_says_the_licence_ends_with_the_server(): void {
@@ -259,7 +259,7 @@ final class PleskMonthlyTest extends PaidAppCase {
 		$this->assertTrue( $p['licence']->set( array( 'state' => 'ready' ) ), 'Delivered.' );
 		$p['sub']->update_dates( array( 'next_payment' => gmdate( 'Y-m-d H:i:s', time() + HOUR_IN_SECONDS ) ) );
 
-		$this->assertSame( 'The app licence ends with the server.', \BeltoftServices\Usage\CustomerDelete::licence_note( $p['server'] ) );
+		$this->assertSame( 'The app license ends with the server.', \BeltoftServices\Usage\CustomerDelete::licence_note( $p['server'] ) );
 	}
 
 	public function test_a_stale_hourly_licence_line_becomes_the_monthly_line_and_the_server_stays(): void {

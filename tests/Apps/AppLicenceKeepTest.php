@@ -112,8 +112,8 @@ final class AppLicenceKeepTest extends PaidAppCase {
 		$this->assertSame( 'pending-cancel', wcs_get_subscription( $k['sub'] )->get_status() );
 		$this->assertSame( $k['until'], AppLicenceKeep::paid_until( $k['licence'] ) );
 		$this->assertTrue( AppLicenceKeep::reusable( $k['licence'] ) );
-		$this->assertSame( array(), $this->events, 'The vendor driver is told nothing: its licence stays.' );
-		$this->assertFalse( AppLicence::release_due( $k['licence'] ), 'The vendor licence is never released while kept.' );
+		$this->assertSame( array(), $this->events, 'The vendor driver is told nothing: its license stays.' );
+		$this->assertFalse( AppLicence::release_due( $k['licence'] ), 'The vendor license is never released while kept.' );
 	}
 
 	public function test_a_kept_licence_whose_subscription_the_customer_made_active_again_can_still_be_used(): void {
@@ -122,7 +122,7 @@ final class AppLicenceKeepTest extends PaidAppCase {
 		$licence = $this->fresh( $k['licence'] );
 
 		$this->assertTrue( AppLicenceKeep::kept( $licence ) );
-		$this->assertTrue( AppLicenceKeep::reusable( $licence ), 'An active subscription does not hide the licence.' );
+		$this->assertTrue( AppLicenceKeep::reusable( $licence ), 'An active subscription does not hide the license.' );
 		$this->assertStringNotContainsString( 'not renewed', AppLicenceKeep::kept_text( $licence ) );
 
 		$server = $this->second_server( $k['user'], $licence->id(), 5002 );
@@ -149,7 +149,7 @@ final class AppLicenceKeepTest extends PaidAppCase {
 
 		do_action( 'beltoft_services_state_changed', $this->fresh( $o['server'] ), 'ready', 'deleted' );
 
-		$this->assertSame( 'deleted', $this->fresh( $o['licence'] )->get( 'state' ), 'An undelivered licence ends as before.' );
+		$this->assertSame( 'deleted', $this->fresh( $o['licence'] )->get( 'state' ), 'An undelivered license ends as before.' );
 	}
 
 	public function test_a_subscription_with_another_line_is_never_put_in_pending_cancel(): void {
@@ -314,13 +314,13 @@ final class AppLicenceKeepTest extends PaidAppCase {
 
 		$date = wp_date( get_option( 'date_format' ), $k['until'] );
 		$this->assertStringContainsString( 'value="use-' . $k['licence']->id() . '"', $html );
-		$this->assertStringContainsString( 'Use your licence (Pro), paid until ' . $date, $html );
+		$this->assertStringContainsString( 'Use your license (Pro), paid until ' . $date, $html );
 		$this->assertStringContainsString( 'value="basic"', $html, 'The tiers are still there.' );
 
 		wp_set_current_user( self::factory()->user->create() );
 		ob_start();
 		AppField::render_classic();
-		$this->assertStringNotContainsString( 'Use your licence', (string) ob_get_clean(), 'Another customer sees nothing of it.' );
+		$this->assertStringNotContainsString( 'Use your license', (string) ob_get_clean(), 'Another customer sees nothing of it.' );
 	}
 
 	public function test_choosing_the_kept_licence_adds_no_licence_line_and_the_server_line_carries_the_choice(): void {
@@ -330,10 +330,10 @@ final class AppLicenceKeepTest extends PaidAppCase {
 		$this->assertTrue( AppLicenceCart::choose( 'docker', 'basic' ) );
 		$this->assertNotNull( AppLicenceCart::line() );
 
-		$this->assertTrue( AppLicenceCart::choose( 'docker', 'use-' . $k['licence']->id() ), 'Choosing the licence takes the tier line out.' );
+		$this->assertTrue( AppLicenceCart::choose( 'docker', 'use-' . $k['licence']->id() ), 'Choosing the license takes the tier line out.' );
 		$this->assertNull( AppLicenceCart::line() );
 		$this->assertSame( 0, AppLicenceCart::lines() );
-		$this->assertFalse( AppLicenceCart::choose( 'docker', 'use-' . ( $k['licence']->id() + 999 ) ), 'Not a licence of this customer.' );
+		$this->assertFalse( AppLicenceCart::choose( 'docker', 'use-' . ( $k['licence']->id() + 999 ) ), 'Not a license of this customer.' );
 
 		$offer  = AppField::offer();
 		$choice = AppField::resolve( $offer, array( 'app' => 'docker', 'version' => '', 'tier' => 'use-' . $k['licence']->id() ), $k['user'] );
@@ -437,7 +437,7 @@ final class AppLicenceKeepTest extends PaidAppCase {
 		$html = (string) ob_get_clean();
 
 		$this->assertStringContainsString( 'value="use-' . $k['licence']->id() . '"', $html );
-		$this->assertStringContainsString( 'Use your licence (Pro), paid until', $html );
+		$this->assertStringContainsString( 'Use your license (Pro), paid until', $html );
 		$this->assertStringContainsString( 'stays on your account until the end of the month you paid for and can be used on another server', $html );
 	}
 
@@ -452,7 +452,7 @@ final class AppLicenceKeepTest extends PaidAppCase {
 		\BeltoftServices\Drivers\Registry::get( 'proxmox-app' )->render_account( $k['licence'] );
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'App licence: Pro', $html );
+		$this->assertStringContainsString( 'App license: Pro', $html );
 		$this->assertStringContainsString( 'Paid until ' . $date . '. You can use it on a new server until then. It is not renewed.', $html );
 		$this->assertStringContainsString( 'Create a server', $html );
 	}

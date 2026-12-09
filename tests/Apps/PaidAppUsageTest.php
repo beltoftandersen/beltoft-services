@@ -126,7 +126,7 @@ final class PaidAppUsageTest extends PaidAppCase {
 		$this->assertTrue( $p['server']->set( array( 'server_name' => 'web1' ) ) );
 		Meter::run( time() );
 
-		$this->assertSame( 'app licence', Renewal::item_label( 'app' ) );
+		$this->assertSame( 'app license', Renewal::item_label( 'app' ) );
 		$this->assertStringStartsWith( 'web1 (', Renewal::label( $p['licence']->id() ) );
 		$this->assertStringNotContainsString( '—', Renewal::item_label( 'app' ) );
 	}

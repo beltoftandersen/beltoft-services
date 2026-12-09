@@ -16,7 +16,25 @@ defined( 'ABSPATH' ) || exit;
 final class V2Words {
 
 	/**
-	 * The words.
+	 * The words with the days a lapsed box is kept (the product's own retention), when there is a number.
+	 *
+	 * @param array<string, string> $words      Words.
+	 * @param int                   $product_id Product of the box's license.
+	 * @return array<string, string>
+	 */
+	public static function with_hold( array $words, int $product_id ): array {
+		$days = \BeltoftServices\Product::retention_days( $product_id );
+
+		if ( $days > 0 ) {
+			/* translators: %d: days the files of a lapsed box are kept */
+			$words['storageHold'] = sprintf( _n( 'Access is off while your subscription is on hold. Your files are kept for %d day. Renew the subscription to turn access on again.', 'Access is off while your subscription is on hold. Your files are kept for %d days. Renew the subscription to turn access on again.', $days, 'beltoft-services' ), $days );
+		}
+
+		return $words;
+	}
+
+	/**
+	 * The words of the storage pages.
 	 *
 	 * @return array<string, string>
 	 */

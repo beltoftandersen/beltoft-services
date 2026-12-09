@@ -92,7 +92,7 @@ final class V2Pane {
 			'paid_days' => (int) $s['paid_days'],
 			'text'      => array(
 				/* translators: 1: snapshots in use, 2: snapshots allowed */
-				'used'  => sprintf( __( '%1$d of %2$d used', 'beltoft-services' ), (int) $s['used'], (int) $s['slots'] ),
+				'used'  => sprintf( __( 'Snapshot slots used: %1$d of %2$d', 'beltoft-services' ), (int) $s['used'], (int) $s['slots'] ),
 				/* translators: 1: free snapshot slots, 2: snapshot slots added by a subscription */
 				'split' => $s['added'] > 0 ? sprintf( __( '(%1$d included, %2$d added)', 'beltoft-services' ), (int) $s['included'], (int) $s['added'] ) : '',
 				'help'  => $help,
@@ -102,7 +102,17 @@ final class V2Pane {
 					/* translators: %d: snapshot slots added to the server. */
 					'text' => sprintf( __( 'Snapshot slots: +%d', 'beltoft-services' ), (int) $pack['slots'] ),
 					'note' => ! empty( $pack['paused'] )
-						? __( 'These slots are off because their subscription is not active. Snapshots beyond your free slots are deleted after a few days.', 'beltoft-services' )
+						? sprintf(
+							/* translators: 1: days a free snapshot is kept, 2: days of grace after the slots end */
+							_n(
+								'These slots are off because their subscription is not active. Snapshots beyond your free slots are deleted when they are %1$d day old, but not sooner than %2$d days after the slots ended.',
+								'These slots are off because their subscription is not active. Snapshots beyond your free slots are deleted when they are %1$d days old, but not sooner than %2$d days after the slots ended.',
+								(int) $s['free_days'],
+								'beltoft-services'
+							),
+							(int) $s['free_days'],
+							SnapshotExpiry::GRACE_DAYS
+						)
 						: __( 'Added to your server.', 'beltoft-services' ),
 				),
 				array_values( (array) $s['packs'] )

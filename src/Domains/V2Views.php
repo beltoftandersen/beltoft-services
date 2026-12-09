@@ -585,6 +585,8 @@ final class V2Views implements View {
 			'manual'     => ! empty( $offer['manual'] ),
 			'can_enable' => ! empty( $offer['can_enable'] ),
 			'next'       => (string) ( $offer['next'] ?? '' ),
+			// An expired domain does not renew: the block points to the restore instead of the renewal sentences.
+			'expired'    => Stage::EXPIRED === Stage::of( $r )['stage'],
 			'url'        => self::area()->url( $license, 'danger' ),
 			'field'      => DomainDanger::FIELD,
 			'license'    => (int) $license['id'],

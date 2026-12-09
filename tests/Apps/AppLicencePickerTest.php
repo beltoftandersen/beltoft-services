@@ -103,7 +103,7 @@ final class AppLicencePickerTest extends BackupTestCase {
 	public function test_a_paid_app_without_a_tier_is_refused_and_nothing_is_added(): void {
 		$result = $this->send( array( AppField::POST_APP => 'docker' ) );
 
-		$this->assertSame( 'Docker has a monthly licence. Choose a tier, or no app.', $result['errors']['app'] ?? '' );
+		$this->assertSame( 'Docker has a monthly license. Choose a tier, or no app.', $result['errors']['app'] ?? '' );
 		$this->assertCount( 0, WC()->cart->get_cart() );
 
 		$result = $this->send( array( AppField::POST_APP => 'docker', AppField::POST_TIER => 'gold' ) );
@@ -132,7 +132,7 @@ final class AppLicencePickerTest extends BackupTestCase {
 		$result = $this->send( array( AppField::POST_APP => 'docker', AppField::POST_TIER => 'use-' . $licence->id() ) );
 
 		$this->assertSame( array(), $result['errors'] );
-		$this->assertCount( 1, WC()->cart->get_cart(), 'Only the server: the licence is not bought again.' );
+		$this->assertCount( 1, WC()->cart->get_cart(), 'Only the server: the license is not bought again.' );
 		$this->assertSame( 0, AppLicenceCart::lines() );
 		$carried = array();
 		foreach ( WC()->cart->get_cart() as $item ) {
@@ -142,7 +142,7 @@ final class AppLicencePickerTest extends BackupTestCase {
 		$this->assertSame( 'docker', $carried['app'] );
 
 		$other = $this->send( array( AppField::POST_APP => 'docker', AppField::POST_TIER => 'use-' . ( $licence->id() + 999 ) ) );
-		$this->assertNotSame( '', $other['errors']['app'] ?? '', 'Not a licence of this customer.' );
+		$this->assertNotSame( '', $other['errors']['app'] ?? '', 'Not a license of this customer.' );
 	}
 
 	public function test_a_tier_is_carried_and_its_line_joins_the_server_and_follows_it_when_the_server_is_picked_again(): void {

@@ -25,7 +25,7 @@ final class KeyDriver implements Driver, InternalActions {
 	}
 
 	public function label(): string {
-		return __( 'Licence key', 'beltoft-services' );
+		return __( 'License key', 'beltoft-services' );
 	}
 
 	public function kind(): string {
@@ -34,7 +34,7 @@ final class KeyDriver implements Driver, InternalActions {
 
 	public function unit_label( int $used, int $max ): string {
 		/* translators: 1: licences used, 2: licences allowed. */
-		return sprintf( _n( '%1$d of %2$d licence', '%1$d of %2$d licences', $max, 'beltoft-services' ), $used, $max );
+		return sprintf( _n( '%1$d of %2$d license', '%1$d of %2$d licences', $max, 'beltoft-services' ), $used, $max );
 	}
 
 	/**
@@ -43,7 +43,7 @@ final class KeyDriver implements Driver, InternalActions {
 	public function plan_fields(): array {
 		return array(
 			'lic_kind'   => array( 'text', __( 'Kind', 'beltoft-services' ), __( 'edition (a Plesk licence) or addon (an extension key).', 'beltoft-services' ), 'edition', true ),
-			'lic_tier'   => array( 'text', __( 'Licence key', 'beltoft-services' ), __( 'The edition (admin, pro, host) or add-on key (for example cloudlinux-solo, kernelcare).', 'beltoft-services' ), '', true ),
+			'lic_tier'   => array( 'text', __( 'License key', 'beltoft-services' ), __( 'The edition (admin, pro, host) or add-on key (for example cloudlinux-solo, kernelcare).', 'beltoft-services' ), '', true ),
 			'lic_server' => array( 'text', __( 'Server type', 'beltoft-services' ), __( 'For an edition: vps (valid on a virtual server) or physical.', 'beltoft-services' ), 'vps', true ),
 			'lic_label'  => array( 'text', __( 'Name', 'beltoft-services' ), __( 'What the customer sees. Empty uses the variation name.', 'beltoft-services' ), '', true ),
 		);

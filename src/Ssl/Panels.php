@@ -390,10 +390,10 @@ final class Panels {
 		if ( 'p12' === $model['key'] ) {
 			echo '<p><label>' . esc_html__( 'Password for the .p12 file (at least 12 characters, or leave empty and we make one)', 'beltoft-services' ) . '<br><input type="password" class="input-text" data-ssl-p12-password autocomplete="new-password" maxlength="128"></label></p>';
 			echo '<p><button type="button" class="button woocommerce-button" data-ssl-p12>' . esc_html__( 'Take the key and certificate as a .p12 file', 'beltoft-services' ) . '</button> ';
-			echo '<span class="description">' . esc_html__( 'We made the key for you. You can take it once in the next days, then we delete it. If you miss it, reissue the certificate for free to get a new key.', 'beltoft-services' ) . '</span></p>';
+			echo '<span class="description">' . esc_html( sprintf( /* translators: %d: days the customer has to take the key */ __( 'We made the key for you. You can take it once in the next %d days, then we delete it. If you miss it, reissue the certificate for free to get a new key.', 'beltoft-services' ), Keys::REVEAL_DAYS ) ) . '</span></p>';
 		} elseif ( 'key' === $model['key'] ) {
 			echo '<p><button type="button" class="button woocommerce-button" data-ssl-key>' . esc_html__( 'Take the private key', 'beltoft-services' ) . '</button> ';
-			echo '<span class="description">' . esc_html__( 'We made the key for you. You can take it once in the next days, then we delete it. If you miss it, reissue the certificate for free to get a new key.', 'beltoft-services' ) . '</span></p>';
+			echo '<span class="description">' . esc_html( sprintf( /* translators: %d: days the customer has to take the key */ __( 'We made the key for you. You can take it once in the next %d days, then we delete it. If you miss it, reissue the certificate for free to get a new key.', 'beltoft-services' ), Keys::REVEAL_DAYS ) ) . '</span></p>';
 		} elseif ( 'gone' === $model['key'] ) {
 			echo '<p class="description">' . esc_html__( 'The private key has been taken or has been deleted. We keep no copy. Reissue the certificate for free to get a new key.', 'beltoft-services' ) . '</p>';
 		}

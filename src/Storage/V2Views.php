@@ -302,7 +302,7 @@ final class V2Views implements View {
 			'classic' => $area->url( $license ),
 			'tabs'    => $tabs,
 			'panes'   => $panes,
-			't'       => \BeltoftServices\Proxmox\Vm\V2Words::strings() + V2Words::words(),
+			't'       => V2Words::with_hold( \BeltoftServices\Proxmox\Vm\V2Words::strings() + V2Words::words(), (int) ( $license['product_id'] ?? 0 ) ),
 		);
 	}
 

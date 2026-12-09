@@ -291,7 +291,7 @@ final class ConfirmationsTest extends McpTestCase {
 		$r     = $this->offering( array( 'snapshot_delete' ) );
 		$token = $this->oauth( $this->owner( $r ), Tokens::FULL );
 
-		$this->driver->customer_actions = array( 'reboot' => 'Reboot' );
+		$this->driver->customer_actions = array( 'reboot' => 'Restart' );
 		$none                           = $this->tool( 'delete_snapshot', $this->args( $r ), $token );
 		$this->assertTrue( $none['isError'] );
 		$this->assertSame( array(), $this->rows(), 'The service does not offer it: nothing to confirm.' );
@@ -300,7 +300,7 @@ final class ConfirmationsTest extends McpTestCase {
 		$first                          = $this->json( $this->tool( 'delete_snapshot', $this->args( $r ), $token ) );
 
 		// It stops being offered before the yes arrives: said at once, and the token is not spent by that.
-		$this->driver->customer_actions = array( 'reboot' => 'Reboot' );
+		$this->driver->customer_actions = array( 'reboot' => 'Restart' );
 		$this->assertTrue( $this->tool( 'delete_snapshot', $this->args( $r ) + array( 'confirm' => $first['confirm'] ), $token )['isError'] );
 
 		$this->driver->customer_actions = array( 'snapshot_delete' => 'x' );

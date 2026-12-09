@@ -21,11 +21,11 @@ final class V2Words {
 	 */
 	public static function words(): array {
 		return array(
-			'licDetails'   => __( 'Licence', 'beltoft-services' ),
-			'licKey'       => __( 'Licence key', 'beltoft-services' ),
-			'licEnded'     => __( 'This licence has ended. The key no longer works.', 'beltoft-services' ),
-			'licPreparing' => __( 'Your licence key is being prepared. It appears here as soon as it is ready.', 'beltoft-services' ),
-			'licWorks'     => __( 'The licence works for the server address above. You can change the address below.', 'beltoft-services' ),
+			'licDetails'   => __( 'License', 'beltoft-services' ),
+			'licKey'       => __( 'License key', 'beltoft-services' ),
+			'licEnded'     => __( 'This license has ended. The key no longer works.', 'beltoft-services' ),
+			'licPreparing' => __( 'Your license key is being prepared. It appears here as soon as it is ready.', 'beltoft-services' ),
+			'licWorks'     => __( 'The license works for the server address above. You can change the address below.', 'beltoft-services' ),
 			'licMove'      => __( 'Change server address', 'beltoft-services' ),
 			'licServer'    => __( 'Server', 'beltoft-services' ),
 			'licOther'     => __( 'Another server (enter the address)', 'beltoft-services' ),

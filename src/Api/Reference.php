@@ -192,7 +192,7 @@ final class Reference {
 	 */
 	private static function group_texts(): array {
 		$tags = array(
-			'services' => array( __( 'Services', 'beltoft-services' ), __( 'List your services and get their ids, read the status of one, and ask for an action such as start, shutdown or reboot.', 'beltoft-services' ) ),
+			'services' => array( __( 'Services', 'beltoft-services' ), __( 'List your services and get their ids, read the status of one, and ask for an action such as start, shutdown or restart.', 'beltoft-services' ) ),
 		);
 
 		/**

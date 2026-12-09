@@ -562,13 +562,13 @@ final class ProgressTest extends TestCase {
 
 		$payload = Progress::build( $r );
 		$this->assertTrue( $payload['active'] );
-		$this->assertSame( 'You can leave this site. The work goes on, and the same progress is in your account.', $payload['leave'] );
+		$this->assertSame( 'You can leave this page. The work goes on, and the same progress is in your account.', $payload['leave'] );
 		$this->assertSame( 'vmid', $payload['current'] );
 
 		ob_start();
 		Progress::render( $payload );
 		$html = (string) ob_get_clean();
-		$this->assertMatchesRegularExpression( '/<p class="beltoft-services-progress__leave" data-progress-leave>You can leave this site/', $html );
+		$this->assertMatchesRegularExpression( '/<p class="beltoft-services-progress__leave" data-progress-leave>You can leave this page/', $html );
 
 		$r->set( array( 'state' => 'ready' ) );
 		$payload = Progress::build( $r );
@@ -581,7 +581,7 @@ final class ProgressTest extends TestCase {
 	public function test_the_thank_you_row_and_the_status_route_carry_the_leave_line(): void {
 		list( $r ) = $this->resource( 'proxmox', array( 'state' => 'provisioning', 'steps' => array( 'ip' ) ) );
 
-		$this->assertStringContainsString( 'You can leave this site', \BeltoftServices\ThankYou::row( $r )['progress']['leave'] );
+		$this->assertStringContainsString( 'You can leave this page', \BeltoftServices\ThankYou::row( $r )['progress']['leave'] );
 		$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/progress.js' );
 		$this->assertStringContainsString( 'data-progress-leave', $js );
 	}

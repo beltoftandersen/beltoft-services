@@ -297,7 +297,7 @@ class ServerNameTest extends BackupTestCase {
 		ob_start();
 		\BeltoftServices\Proxmox\Vm\Panels::account( $fresh );
 		$html = (string) ob_get_clean();
-		$this->assertStringContainsString( 'The new name is used as the hostname after the next reboot. Your SSH client may warn that the server&#039;s host key changed.', str_replace( "'", '&#039;', $html ) );
+		$this->assertStringContainsString( 'The new name is used as the hostname after the next restart. Your SSH client may warn that the server&#039;s host key changed.', str_replace( "'", '&#039;', $html ) );
 		$this->assertMatchesRegularExpression( '#data-hostname-note.*data-power-action="reboot"#s', $html, 'The existing Reboot action is offered beside it.' );
 		$this->assertStringNotContainsString( 'Save name', $html, 'The separate Rename section is gone.' );
 	}

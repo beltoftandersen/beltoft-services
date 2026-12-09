@@ -413,11 +413,11 @@ class ProxmoxDriver implements Driver, StopsOnDelete, NeedsBilling, InternalActi
 
 		if ( '' === $until ) {
 			// Nothing to keep (the paid time is over): the licence ends with the server.
-			return __( 'The app licence ends with the server.', 'beltoft-services' );
+			return __( 'The app license ends with the server.', 'beltoft-services' );
 		}
 
 		/* translators: %s: date */
-		return sprintf( __( 'The app licence stays on your account until %s, the end of the month you paid for, and can be used on a new server until then. It is not renewed unless it is used.', 'beltoft-services' ), $until );
+		return sprintf( __( 'The app license stays on your account until %s, the end of the month you paid for, and can be used on a new server until then. It is not renewed unless it is used.', 'beltoft-services' ), $until );
 	}
 
 	/**

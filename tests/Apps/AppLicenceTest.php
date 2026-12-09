@@ -59,7 +59,7 @@ final class AppLicenceTest extends PaidAppCase {
 		$this->assertSame( (int) $o['server']->license()['id'], (int) $o['licence']->get( 'server_license' ) );
 		$this->assertSame( 'applic', $o['licence']->get( 'kind' ) ?? 'applic' );
 		$this->assertSame( 'proxmox-app', $o['licence']->get( 'driver' ) );
-		$this->assertSame( 'pro', ( (array) $o['licence']->get( 'plan' ) )['tier'], 'The tier is on the licence plan.' );
+		$this->assertSame( 'pro', ( (array) $o['licence']->get( 'plan' ) )['tier'], 'The tier is on the license plan.' );
 		$this->assertSame( $o['licence']->id(), AppLicence::current( $o['server'] )->id() );
 		$this->assertSame( 'active', AppLicence::state( $o['licence'] ) );
 		$this->assertSame( $o['server']->id(), AppLicence::server_of( $o['licence'] )->id() );
@@ -115,7 +115,7 @@ final class AppLicenceTest extends PaidAppCase {
 
 		AppInstall::run( $o['server']->id() );
 		$server = $this->fresh( $o['server'] );
-		$this->assertNull( $this->fake->guest_file( 5000, Apps::JOB ), 'No install without the licence.' );
+		$this->assertNull( $this->fake->guest_file( 5000, Apps::JOB ), 'No install without the license.' );
 		$this->assertSame( 'pending', $server->get( 'app_state' ) );
 		$this->assertGreaterThan( time(), (int) $server->get( 'app_licence_wait_until' ) );
 
@@ -218,7 +218,7 @@ final class AppLicenceTest extends PaidAppCase {
 
 		$html = $this->pane( $this->fresh( $o['server'] ) );
 		$this->assertStringContainsString( 'data-app-licence="ended"', $html );
-		$this->assertStringContainsString( 'The licence for this app has ended.', $html );
+		$this->assertStringContainsString( 'The license for this app has ended.', $html );
 		$this->assertStringContainsString( 'Nothing is removed from your server.', $html );
 		$server = $this->fresh( $o['server'] );
 		$this->assertSame( 'ready', $server->get( 'state' ) );
@@ -258,7 +258,7 @@ final class AppLicenceTest extends PaidAppCase {
 		$this->assertSame( (int) $o['server']->license()['id'], (int) $kept->get( AppLicenceKeep::PREV ), 'The old server is remembered for the admin.' );
 		$this->assertSame( '', (string) $kept->get( AppLicence::ENDED ) );
 		$this->assertSame( 'active', AppLicence::state( $kept ) );
-		$this->assertSame( array(), $this->events, 'Nothing is announced to the vendor driver: the vendor licence stays.' );
+		$this->assertSame( array(), $this->events, 'Nothing is announced to the vendor driver: the vendor license stays.' );
 		$this->assertCount( 0, $this->mails );
 	}
 
@@ -313,7 +313,7 @@ final class AppLicenceTest extends PaidAppCase {
 
 		$this->assertIsArray( $offers );
 		$this->assertArrayHasKey( 'wordpress', $offers['apps'], 'A free app is still offered.' );
-		$this->assertArrayHasKey( 'docker', $offers['apps'], 'A paid app with a tier is offered; its licence is bought on the way (AppReinstallPaid).' );
+		$this->assertArrayHasKey( 'docker', $offers['apps'], 'A paid app with a tier is offered; its license is bought on the way (AppReinstallPaid).' );
 	}
 
 	public function test_the_licence_drivers_plan_fields_and_the_service_slug(): void {

@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
  * `wp beltoft-services licence-product --family=plesk|cloudlinux|addons --dry-run|--create [--prices=pro:30,pro-physical:35]`.
  *
  * One variable subscription product per family (driver licence-key, software slug plesk-licence, cloudlinux or
- * plesk-addons) with an attribute "Licence" and one monthly variation per catalogue key (plan fields lic_kind, lic_tier,
+ * plesk-addons) with an attribute "License" and one monthly variation per catalogue key (plan fields lic_kind, lic_tier,
  * lic_server, lic_label). The product is a draft: the owner publishes it. Without --prices no price is set; with it each
  * key gets its monthly price (the shop's price as entered, EUR). It refuses to run when a product with the slug exists,
  * so it is safe to run twice.
@@ -106,7 +106,7 @@ final class LicenceProductCommand {
 		$product->set_sold_individually( true );
 
 		$attribute = new \WC_Product_Attribute();
-		$attribute->set_name( 'Licence' );
+		$attribute->set_name( 'License' );
 		$attribute->set_options( array_map( 'strval', array_values( $keys ) ) );
 		$attribute->set_position( 0 );
 		$attribute->set_visible( true );

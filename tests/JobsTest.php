@@ -164,7 +164,7 @@ final class JobsTest extends TestCase {
 		$this->assertSame( array( array( 'resumable', 'stopped' ) ), $failed );
 
 		// A server action (not resumable) is unchanged: a failed result at once, nothing queued again.
-		Progress::mark( $r, 'reboot', 'Reboot' );
+		Progress::mark( $r, 'reboot', 'Restart' );
 		$reboot = as_schedule_single_action( time() - 5, Jobs::ACT, array( $r->id(), 'reboot', array() ), Jobs::GROUP );
 		\ActionScheduler::store()->mark_failure( $reboot );
 		Jobs::job_failed( $reboot, new \Error( 'Class not found' ) );
@@ -193,11 +193,11 @@ final class JobsTest extends TestCase {
 		);
 		$this->settings( array( 'admin_email' => 'christian.beltoft@gmail.com' ) );
 
-		Progress::mark( $r, 'reboot', 'Reboot' );
+		Progress::mark( $r, 'reboot', 'Restart' );
 		$this->assertNotNull( Progress::pending( Resource::find( $r->id() ) ), 'A young marker stands.' );
 
 		$fresh = Resource::find( $r->id() );
-		$fresh->set( array( Progress::MARKER => array( 'action' => 'reboot', 'at' => time() - Progress::MARKER_TTL - 5, 'label' => 'Reboot' ) ) );
+		$fresh->set( array( Progress::MARKER => array( 'action' => 'reboot', 'at' => time() - Progress::MARKER_TTL - 5, 'label' => 'Restart' ) ) );
 
 		$this->assertNull( Progress::pending( Resource::find( $r->id() ) ) );
 		$result = Resource::find( $r->id() )->get( Jobs::RESULT );

@@ -105,8 +105,8 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 	}
 	?>
 		<p class="description" data-hostname-note>
-			<?php esc_html_e( "The new name is used as the hostname after the next reboot. Your SSH client may warn that the server's host key changed.", 'beltoft-services' ); ?>
-			<?php if ( $forms && 'stopped' !== $power ) : ?><button type="button" class="beltoft-services-vm__link" data-power-action="reboot"><?php esc_html_e( 'Reboot', 'beltoft-services' ); ?></button><?php endif; ?>
+			<?php esc_html_e( "The new name is used as the hostname after the next restart. Your SSH client may warn that the server's host key changed.", 'beltoft-services' ); ?>
+			<?php if ( $forms && 'stopped' !== $power ) : ?><button type="button" class="beltoft-services-vm__link" data-power-action="reboot"><?php esc_html_e( 'Restart', 'beltoft-services' ); ?></button><?php endif; ?>
 		</p>
 	<?php
 };
@@ -249,7 +249,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 						echo esc_html(
 							sprintf(
 								/* translators: 1: snapshots in use, 2: snapshots allowed */
-								__( '%1$d of %2$d used', 'beltoft-services' ),
+								__( 'Snapshot slots used: %1$d of %2$d', 'beltoft-services' ),
 								(int) $snapshots['used'],
 								(int) $snapshots['slots']
 							)
@@ -340,7 +340,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 					<?php endif; ?>
 					<?php if ( ! empty( $beltoft_extra_disk['delete'] ) ) : ?>
 						<button type="button" class="beltoft-services-vm__link" data-confirm-open="beltoft-vm-disk-delete-<?php echo (int) $beltoft_extra_disk['id']; ?>" data-delete-disk="<?php echo (int) $beltoft_extra_disk['id']; ?>"><?php esc_html_e( 'Remove', 'beltoft-services' ); ?></button>
-						<div hidden id="beltoft-vm-disk-delete-<?php echo (int) $beltoft_extra_disk['id']; ?>" data-confirm-source data-confirm-title="<?php esc_attr_e( 'Remove this extra disk?', 'beltoft-services' ); ?>" data-confirm-yes="<?php esc_attr_e( 'Remove the disk', 'beltoft-services' ); ?>">
+						<div hidden id="beltoft-vm-disk-delete-<?php echo (int) $beltoft_extra_disk['id']; ?>" data-confirm-source data-confirm-title="<?php esc_attr_e( 'Remove this extra disk?', 'beltoft-services' ); ?>" data-confirm-yes="<?php esc_attr_e( 'Delete disk', 'beltoft-services' ); ?>">
 							<p><?php esc_html_e( 'The disk and all its data are deleted at once. It cannot be undone. Billing stops in the hour it is removed. Your server and your usage account are not touched.', 'beltoft-services' ); ?></p>
 							<?php if ( $beltoft_extra_disk['snapshot_labels'] ) : ?>
 								<p><?php esc_html_e( 'The snapshots that include this disk are deleted with it:', 'beltoft-services' ); ?></p>
@@ -371,7 +371,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 					</p>
 				<?php endif; ?>
 				<?php if ( $beltoft_extra_disk['remove_url'] ) : ?>
-					<div hidden id="beltoft-vm-disk-confirm-<?php echo (int) $beltoft_extra_disk['id']; ?>" data-confirm-source data-confirm-title="<?php esc_attr_e( 'Remove this extra disk?', 'beltoft-services' ); ?>" data-confirm-yes="<?php esc_attr_e( 'Remove the disk', 'beltoft-services' ); ?>">
+					<div hidden id="beltoft-vm-disk-confirm-<?php echo (int) $beltoft_extra_disk['id']; ?>" data-confirm-source data-confirm-title="<?php esc_attr_e( 'Remove this extra disk?', 'beltoft-services' ); ?>" data-confirm-yes="<?php esc_attr_e( 'Delete disk', 'beltoft-services' ); ?>">
 						<p>
 							<?php
 							echo esc_html(
@@ -569,7 +569,7 @@ $beltoft_services_note = static function () use ( $beltoft_services_pending, $fo
 				echo esc_html(
 					sprintf(
 						/* translators: 1: snapshots in use, 2: snapshots allowed */
-						__( '%1$d of %2$d used', 'beltoft-services' ),
+						__( 'Snapshot slots used: %1$d of %2$d', 'beltoft-services' ),
 						(int) $snapshots['used'],
 						(int) $snapshots['slots']
 					)

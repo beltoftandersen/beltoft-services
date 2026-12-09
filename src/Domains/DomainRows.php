@@ -117,6 +117,14 @@ final class DomainRows {
 			return '';
 		}
 
+		// An expired domain does not renew: it says when it expired (the restore is offered on its page).
+		$stage = Stage::of( $resource );
+
+		if ( Stage::EXPIRED === $stage['stage'] && null !== $stage['expiry'] ) {
+			/* translators: %s: date the registration ended */
+			return sprintf( __( 'Expired %s', 'beltoft-services' ), wp_date( (string) get_option( 'date_format' ), (int) $stage['expiry'] ) );
+		}
+
 		$renews = ServerLinks::renewal( $view['license'] );
 
 		if ( '' === $renews && 'ready' === $group ) {

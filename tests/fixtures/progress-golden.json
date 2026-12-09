@@ -46,7 +46,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -98,7 +98,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -150,7 +150,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -263,7 +263,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -309,7 +309,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -343,7 +343,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -377,7 +377,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -411,7 +411,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -445,7 +445,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -460,7 +460,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Applying your change. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -475,7 +475,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -490,7 +490,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Pausing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -505,7 +505,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -520,7 +520,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -535,7 +535,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -569,7 +569,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -603,7 +603,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -664,7 +664,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -785,7 +785,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Installing WordPress: Setting up the database. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -891,7 +891,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Installing WordPress: Downloading the installer. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1042,7 +1042,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1142,7 +1142,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1248,7 +1248,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1312,7 +1312,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1376,7 +1376,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1440,7 +1440,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1534,7 +1534,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1549,7 +1549,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1564,7 +1564,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1579,7 +1579,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1594,7 +1594,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1609,7 +1609,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1624,7 +1624,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Applying your change. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1639,7 +1639,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1654,7 +1654,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Pausing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1669,7 +1669,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1684,7 +1684,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1699,7 +1699,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1714,7 +1714,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1729,7 +1729,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1759,7 +1759,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1907,7 +1907,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1922,7 +1922,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -1986,7 +1986,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2032,7 +2032,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2078,7 +2078,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Adding your disk. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2124,7 +2124,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Adding your disk. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2200,7 +2200,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2215,7 +2215,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2230,7 +2230,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2245,7 +2245,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2260,7 +2260,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2275,7 +2275,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2290,7 +2290,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Making your disk larger. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2305,7 +2305,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2320,7 +2320,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Detaching your disk. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2335,7 +2335,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2350,7 +2350,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2365,7 +2365,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2380,7 +2380,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2395,7 +2395,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2425,7 +2425,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2561,7 +2561,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Adding your disk. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2576,7 +2576,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2622,7 +2622,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2674,7 +2674,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2726,7 +2726,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Setting up your service. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2772,7 +2772,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Setting up your service. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2854,7 +2854,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2869,7 +2869,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2884,7 +2884,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2899,7 +2899,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2914,7 +2914,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2929,7 +2929,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2944,7 +2944,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Applying your change. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2959,7 +2959,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2974,7 +2974,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Pausing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -2989,7 +2989,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3004,7 +3004,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3019,7 +3019,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3034,7 +3034,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3049,7 +3049,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3079,7 +3079,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3221,7 +3221,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Setting up your service. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3236,7 +3236,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3288,7 +3288,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3352,7 +3352,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3416,7 +3416,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3480,7 +3480,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3568,7 +3568,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3583,7 +3583,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3598,7 +3598,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3613,7 +3613,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3628,7 +3628,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3643,7 +3643,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3658,7 +3658,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Applying your change. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3673,7 +3673,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3688,7 +3688,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Pausing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3703,7 +3703,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3718,7 +3718,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3733,7 +3733,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3748,7 +3748,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3763,7 +3763,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3793,7 +3793,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3947,7 +3947,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -3962,7 +3962,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4026,7 +4026,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4060,7 +4060,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4094,7 +4094,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4128,7 +4128,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4192,7 +4192,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4207,7 +4207,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4222,7 +4222,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4237,7 +4237,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4252,7 +4252,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4267,7 +4267,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4282,7 +4282,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Applying your change. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4297,7 +4297,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4312,7 +4312,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Pausing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4327,7 +4327,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4342,7 +4342,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4357,7 +4357,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4372,7 +4372,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4387,7 +4387,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4417,7 +4417,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4541,7 +4541,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4556,7 +4556,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4590,7 +4590,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4605,7 +4605,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4620,7 +4620,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4635,7 +4635,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4680,7 +4680,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4695,7 +4695,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4710,7 +4710,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4725,7 +4725,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4740,7 +4740,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4755,7 +4755,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4770,7 +4770,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Applying your change. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4785,7 +4785,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4800,7 +4800,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Pausing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4815,7 +4815,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4830,7 +4830,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4845,7 +4845,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4860,7 +4860,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4875,7 +4875,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -4905,7 +4905,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5010,7 +5010,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5025,7 +5025,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5040,7 +5040,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5055,7 +5055,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5070,7 +5070,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5085,7 +5085,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5130,7 +5130,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5145,7 +5145,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5160,7 +5160,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5175,7 +5175,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5190,7 +5190,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5205,7 +5205,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5220,7 +5220,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Applying your change. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5235,7 +5235,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5250,7 +5250,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Pausing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5265,7 +5265,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5280,7 +5280,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5295,7 +5295,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5310,7 +5310,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5325,7 +5325,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5355,7 +5355,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5460,7 +5460,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5475,7 +5475,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5490,7 +5490,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5505,7 +5505,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5520,7 +5520,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5535,7 +5535,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5580,7 +5580,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5595,7 +5595,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5610,7 +5610,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5625,7 +5625,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restoring your server from a backup. Usually about 10 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5640,7 +5640,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5655,7 +5655,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to your snapshot. Usually about 5 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5670,7 +5670,7 @@
         "minutes": 2,
         "eta": "Usually about 2 minutes.",
         "text": "Applying your change. Usually about 2 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5685,7 +5685,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Removing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5700,7 +5700,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Pausing your service. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5715,7 +5715,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Starting your service again. Usually about 1 minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5730,7 +5730,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Apply firewall changes requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5745,7 +5745,7 @@
         "minutes": 1,
         "eta": "Usually about 1 minute.",
         "text": "Your request is on its way. This can take a minute.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5760,7 +5760,7 @@
         "minutes": 10,
         "eta": "Usually about 10 minutes.",
         "text": "Restore requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5775,7 +5775,7 @@
         "minutes": 5,
         "eta": "Usually about 5 minutes.",
         "text": "Going back to the snapshot was requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5805,7 +5805,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstall requested. It starts in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5910,7 +5910,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Setting up your service. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5925,7 +5925,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Reinstalling your server. Usually about 3 minutes.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []
@@ -5940,7 +5940,7 @@
         "minutes": 3,
         "eta": "Usually about 3 minutes.",
         "text": "Waiting to start. It begins in a moment.",
-        "leave": "You can leave this site. The work goes on, and the same progress is in your account.",
+        "leave": "You can leave this page. The work goes on, and the same progress is in your account.",
         "note": "",
         "hosts": [],
         "link": []

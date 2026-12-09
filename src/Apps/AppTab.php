@@ -214,7 +214,7 @@ final class AppTab {
 			'nextcloud'        => __( 'Setting up Nextcloud', 'beltoft-services' ),
 			'easyappointments' => __( 'Setting up Easy!Appointments', 'beltoft-services' ),
 			'plesk'            => __( 'Installing Plesk', 'beltoft-services' ),
-			'licence'          => __( 'Applying the licence', 'beltoft-services' ),
+			'licence'          => __( 'Applying the license', 'beltoft-services' ),
 			'firewall'         => __( 'Setting up the firewall', 'beltoft-services' ),
 			'verify'           => __( 'Checking the install', 'beltoft-services' ),
 			'install'          => __( 'Finishing', 'beltoft-services' ),

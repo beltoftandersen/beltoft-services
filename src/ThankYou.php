@@ -309,7 +309,7 @@ final class ThankYou {
 			'storage'   => __( 'Open your online backup', 'beltoft-services' ),
 			'mail'      => __( 'Open your email', 'beltoft-services' ),
 			'ssl'       => __( 'Open your certificate', 'beltoft-services' ),
-			'lickey'    => __( 'Open your licence', 'beltoft-services' ),
+			'lickey'    => __( 'Open your license', 'beltoft-services' ),
 		);
 
 		return $labels[ $kind ] ?? __( 'Open in My Account', 'beltoft-services' );

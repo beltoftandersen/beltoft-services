@@ -111,7 +111,7 @@ class DnsClaimRoutesTest extends TestCase {
 		);
 		$this->assertSame( 'example.com', $data['domain'] );
 		$this->assertSame( 'pending', $data['status'] );
-		$this->assertMatchesRegularExpression( '/^\d{1,2} [A-Z][a-z]+ \d{4}, \d{2}:\d{2}$/', $data['expires_label'], 'The long date of the request language, not the numeric site format.' );
+		$this->assertMatchesRegularExpression( '/\d{4}, \d{2}:\d{2}$/', $data['expires_label'], 'The date in the site format (the language of the request), then the time.' );
 		$this->assertSame( '_beltoft-verify.example.com', $data['txt_name'] );
 		$this->assertStringStartsWith( 'beltoft-owner=', $data['txt_value'], 'The one record of the customer and domain.' );
 		$this->assertSame( 'Add this TXT record at your current DNS provider, then check.', $data['message'] );

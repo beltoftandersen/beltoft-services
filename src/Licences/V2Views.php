@@ -63,10 +63,10 @@ final class V2Views extends AreaView {
 	/** @inheritDoc */
 	protected function list_words(): array {
 		return array(
-			'licences'         => __( 'Server licences', 'beltoft-services' ),
-			'licences_back'    => __( 'All server licences', 'beltoft-services' ),
-			'licences_none'    => __( 'You have no server licences yet.', 'beltoft-services' ),
-			'licences_name'    => __( 'Licence', 'beltoft-services' ),
+			'licences'         => __( 'Server licenses', 'beltoft-services' ),
+			'licences_back'    => __( 'All server licenses', 'beltoft-services' ),
+			'licences_none'    => __( 'You have no server licenses yet.', 'beltoft-services' ),
+			'licences_name'    => __( 'License', 'beltoft-services' ),
 			'licences_address' => __( 'Server address', 'beltoft-services' ),
 		);
 	}

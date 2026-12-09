@@ -113,7 +113,7 @@ final class Subs {
 
 			$lines[] = array(
 				'id'    => (int) $item_id,
-				'name'  => Text::plain_text( (string) apply_filters( 'woocommerce_order_item_name', $item->get_name(), $item, false ) ), // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce's hook.
+				'name'  => Text::plain_text( (string) apply_filters( 'woocommerce_order_item_name', self::line_name( $item ), $item, false ) ), // phpcs:ignore WooCommerce.Commenting.CommentHooks.MissingHookComment -- WooCommerce's hook.
 				'qty'   => (int) $item->get_quantity(),
 				'meta'  => $meta,
 				'total' => Text::plain_text( (string) $order->get_formatted_line_subtotal( $item ) ),
@@ -121,6 +121,43 @@ final class Subs {
 		}
 
 		return $lines;
+	}
+
+	/**
+	 * How the subscription is paid, with the gateway's own title (in the language of the page) as the overview does; WooCommerce Subscriptions'
+	 * "Via ..." text only when there is no gateway.
+	 *
+	 * @param \WC_Subscription $sub Subscription.
+	 */
+	private static function payment_text( \WC_Subscription $sub ): string {
+		$gateways = function_exists( 'WC' ) && WC()->payment_gateways() ? WC()->payment_gateways()->payment_gateways() : array();
+		$gateway  = $gateways[ (string) $sub->get_payment_method() ] ?? null;
+
+		if ( $gateway instanceof \WC_Payment_Gateway && '' !== trim( wp_strip_all_tags( (string) $gateway->get_title() ) ) ) {
+			return trim( wp_strip_all_tags( (string) $gateway->get_title() ) );
+		}
+
+		return (string) $sub->get_payment_method_to_display( 'customer' );
+	}
+
+	/**
+	 * The name of an item line in the language of the page: the words of the order and cart lines, else the product's own (translated)
+	 * title for a product without variations, else the name stored with the order (which is in the language it was bought in).
+	 *
+	 * @param \WC_Order_Item $item Item.
+	 */
+	private static function line_name( \WC_Order_Item $item ): string {
+		$name = \BeltoftServices\LineNames::display_name( $item );
+
+		if ( $item instanceof \WC_Order_Item_Product && $name === (string) $item->get_name() ) {
+			$product = $item->get_product();
+
+			if ( $product instanceof \WC_Product && ! $product instanceof \WC_Product_Variation && '' !== $product->get_name() ) {
+				return $product->get_name();
+			}
+		}
+
+		return $name;
 	}
 
 	/**
@@ -133,7 +170,9 @@ final class Subs {
 		$out = array();
 
 		foreach ( $totals as $row ) {
-			$out[] = array( 'label' => Text::plain_text( (string) ( $row['label'] ?? '' ) ), 'value' => Text::plain_text( (string) ( $row['value'] ?? '' ) ) );
+			// The tax name is stored with the order in the language it was bought in: the word VAT is written in the language of the page.
+			$label = (string) preg_replace( '/\bVAT\b/', __( 'VAT', 'beltoft-services' ), (string) ( $row['label'] ?? '' ) );
+			$out[] = array( 'label' => Text::plain_text( $label ), 'value' => Text::plain_text( (string) ( $row['value'] ?? '' ) ) );
 		}
 
 		return $out;
@@ -269,7 +308,7 @@ final class Subs {
 			'ended'    => $ended ? ( $when > 0 ? sprintf( /* translators: %s: date. */ __( 'This subscription ended on %s.', 'beltoft-services' ), self::date( $when ) ) : __( 'This subscription has ended.', 'beltoft-services' ) ) : '',
 			'payg'     => $payg,
 			'dates'    => self::dates( $sub ),
-			'payment'  => $sub->get_time( 'next_payment' ) > 0 ? Text::plain_text( (string) $sub->get_payment_method_to_display( 'customer' ) ) : '',
+			'payment'  => $sub->get_time( 'next_payment' ) > 0 ? Text::plain_text( self::payment_text( $sub ) ) : '',
 			'lines'    => $payg ? array() : self::lines( $sub ),
 			'totals'   => $payg ? array() : self::totals( $totals ),
 			'notes'    => self::notes( $sub ),

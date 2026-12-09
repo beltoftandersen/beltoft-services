@@ -106,7 +106,7 @@ final class PaidAppReinstallTest extends PaidAppCase {
 		$this->assertStringContainsString( 'name="app_tier" value="basic"', $html );
 		$this->assertStringContainsString( 'name="app_tier" value="pro"', $html );
 		$this->assertStringContainsString( 'per month excluding VAT', $html );
-		$this->assertStringContainsString( 'monthly licence', $html );
+		$this->assertStringContainsString( 'monthly license', $html );
 		$this->assertStringNotContainsString( '—', $html, 'No em dash in customer text.' );
 		$this->assertStringContainsString( 'value="wordpress', $html, 'A free app is offered as before.' );
 	}
@@ -145,7 +145,7 @@ final class PaidAppReinstallTest extends PaidAppCase {
 
 		$server = $this->fresh( $s['server'] );
 		$this->assertSame( 'ready', $server->get( 'state' ) );
-		$this->assertSame( '', (string) $server->get( 'app_id' ), 'Nothing is reinstalled before the licence is paid.' );
+		$this->assertSame( '', (string) $server->get( 'app_id' ), 'Nothing is reinstalled before the license is paid.' );
 		$this->assertNull( $server->get( 'wipe' ) );
 		$this->assertSame( array(), $this->queued_reinstall( $server ) );
 		$pending = AppReinstallPaid::pending( $server );
@@ -186,10 +186,10 @@ final class PaidAppReinstallTest extends PaidAppCase {
 
 	public function test_the_reinstall_action_itself_refuses_a_paid_app_until_the_licence_is_paid(): void {
 		$s = $this->plain_server();
-		$this->assertStringContainsString( 'licence to be paid first', (string) Actions::check( $s['server'], 'reinstall', $this->args() ) );
+		$this->assertStringContainsString( 'license to be paid first', (string) Actions::check( $s['server'], 'reinstall', $this->args() ) );
 
 		$licence = $this->bought( $s['server'], $s['user'], $this->tiers['pro'] );
-		$this->assertNull( Actions::check( $this->fresh( $s['server'] ), 'reinstall', $this->args() ), 'An active licence of the app on the server lets it run.' );
+		$this->assertNull( Actions::check( $this->fresh( $s['server'] ), 'reinstall', $this->args() ), 'An active license of the app on the server lets it run.' );
 		$this->assertSame( 'active', AppLicence::state( $licence ) );
 	}
 
@@ -198,7 +198,7 @@ final class PaidAppReinstallTest extends PaidAppCase {
 		wp_set_current_user( $s['user'] );
 
 		$this->assertSame( '', AppReinstallPaid::redirect( '', $s['server'], 'reinstall', array( 'confirm' => 'REINSTALL', 'app_version' => 'wordpress/7.1.4' ) ) );
-		$this->assertNull( Actions::check( $s['server'], 'reinstall', array( 'confirm' => 'REINSTALL', 'app_version' => 'wordpress/7.1.4' ) ), 'The free app is accepted as before, with no licence.' );
+		$this->assertNull( Actions::check( $s['server'], 'reinstall', array( 'confirm' => 'REINSTALL', 'app_version' => 'wordpress/7.1.4' ) ), 'The free app is accepted as before, with no license.' );
 	}
 
 	// -- The cart line ----------------------------------------------------------------------------
@@ -266,7 +266,7 @@ final class PaidAppReinstallTest extends PaidAppCase {
 		AppReinstallPaid::redirect( '', $s['server'], 'reinstall', $this->args( 'pro' ) );
 
 		$licence = $this->bought( $this->fresh( $s['server'] ), $s['user'], $this->tiers['pro'] );
-		$this->assertSame( (int) $s['server']->license()['id'], (int) $licence->get( 'server_license' ), 'The licence belongs to that server.' );
+		$this->assertSame( (int) $s['server']->license()['id'], (int) $licence->get( 'server_license' ), 'The license belongs to that server.' );
 		$this->assertSame( array(), $this->queued_reinstall( $s['server'] ) );
 
 		Jobs::run( $licence->id() );
@@ -288,7 +288,7 @@ final class PaidAppReinstallTest extends PaidAppCase {
 
 		$this->assertSame( 'docker', $server->get( 'app_id' ), (string) $server->get( 'last_error' ) );
 		$this->assertSame( 'pro', $server->get( 'app_tier' ) );
-		$this->assertSame( '', (string) $this->fresh( $licence )->get( AppLicence::ENDED ), 'The new licence is kept.' );
+		$this->assertSame( '', (string) $this->fresh( $licence )->get( AppLicence::ENDED ), 'The new license is kept.' );
 		$for_install = AppLicence::for_install( $server );
 		$this->assertIsArray( $for_install );
 		$this->assertSame( 'pro', $for_install['tier'] );
@@ -326,7 +326,7 @@ final class PaidAppReinstallTest extends PaidAppCase {
 		AppReinstallPaid::redirect( '', $s['server'], 'reinstall', $this->args( 'pro' ) );
 		$licence = $this->bought( $this->fresh( $s['server'] ), $s['user'], $this->tiers['pro'] );
 
-		\BeltoftServices\Progress::mark( $this->fresh( $s['server'] ), 'reboot', 'Reboot' );
+		\BeltoftServices\Progress::mark( $this->fresh( $s['server'] ), 'reboot', 'Restart' );
 		Jobs::run( $licence->id() );
 
 		$server = $this->fresh( $s['server'] );

@@ -423,7 +423,7 @@ final class ServerPicker {
 
 			// The tier of a paid app is its own line, tied to the server that is in the cart now.
 			if ( '' !== $checked['choices']['app'] && AppLicence::paid( $checked['choices']['app'] ) && ! AppLicenceCart::choose( $checked['choices']['app'], $checked['choices']['tier'] ) ) {
-				return __( 'The app licence could not be added. Please try again.', 'beltoft-services' );
+				return __( 'The app license could not be added. Please try again.', 'beltoft-services' );
 			}
 
 			$cart->calculate_totals();

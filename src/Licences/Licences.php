@@ -39,7 +39,7 @@ final class Licences extends ServiceArea {
 	}
 
 	/**
-	 * The "Order a licence" button: the first published product that uses the licence driver.
+	 * The "Order a license" button: the first published product that uses the licence driver.
 	 */
 	public function url_add(): string {
 		$url = self::product_url( array( 'licence-key' ) );
@@ -55,7 +55,7 @@ final class Licences extends ServiceArea {
 
 		return '' === $url ? array() : array(
 			array(
-				'label' => __( 'Order a licence', 'beltoft-services' ),
+				'label' => __( 'Order a license', 'beltoft-services' ),
 				'url'   => $url,
 			),
 		);
@@ -86,28 +86,28 @@ final class Licences extends ServiceArea {
 	 * {@inheritDoc}
 	 */
 	public function label(): string {
-		return __( 'Server licences', 'beltoft-services' );
+		return __( 'Server licenses', 'beltoft-services' );
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
 	protected function empty_text(): string {
-		return __( 'You have no server licences yet.', 'beltoft-services' );
+		return __( 'You have no server licenses yet.', 'beltoft-services' );
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
 	public function all_label(): string {
-		return __( 'All server licences', 'beltoft-services' );
+		return __( 'All server licenses', 'beltoft-services' );
 	}
 
 	/**
 	 * {@inheritDoc}
 	 */
 	protected function not_found_text(): string {
-		return __( 'That licence was not found. Here are your licences.', 'beltoft-services' );
+		return __( 'That license was not found. Here are your licenses.', 'beltoft-services' );
 	}
 
 	/**
@@ -130,7 +130,7 @@ final class Licences extends ServiceArea {
 	public function label_of( Resource $resource ): string {
 		unset( $resource );
 
-		return __( 'Licence', 'beltoft-services' );
+		return __( 'License', 'beltoft-services' );
 	}
 
 	/**

@@ -151,7 +151,7 @@ final class KeyField {
 	 */
 	public static function resolve( array $input, int $user_id, string $key, ?Resource $moving = null ) {
 		if ( '' === $key ) {
-			return new \WP_Error( 'lickey_product', __( 'This licence is not set up for sale yet. Please try again later.', 'beltoft-services' ) );
+			return new \WP_Error( 'lickey_product', __( 'This license is not set up for sale yet. Please try again later.', 'beltoft-services' ) );
 		}
 
 		$edition = KeyCatalog::is_edition( $key );
@@ -176,7 +176,7 @@ final class KeyField {
 			$ip = self::public_ipv4( $input['ip'] ?? '' );
 
 			if ( '' === $ip ) {
-				return new \WP_Error( 'lickey_ip', __( 'Enter the public IPv4 address of the server the licence is for, for example 203.0.113.10.', 'beltoft-services' ) );
+				return new \WP_Error( 'lickey_ip', __( 'Enter the public IPv4 address of the server the license is for, for example 203.0.113.10.', 'beltoft-services' ) );
 			}
 
 			$pool = IpPool::find( $ip );
@@ -194,7 +194,7 @@ final class KeyField {
 		}
 
 		if ( null === $moving && empty( $input['confirm'] ) && $edition ) {
-			return new \WP_Error( 'lickey_confirm', KeyCatalog::is_physical( $key ) ? __( 'Confirm that the server is a physical server.', 'beltoft-services' ) : __( 'Confirm that the server is a virtual server. A licence for a virtual server is not valid on a physical one.', 'beltoft-services' ) );
+			return new \WP_Error( 'lickey_confirm', KeyCatalog::is_physical( $key ) ? __( 'Confirm that the server is a physical server.', 'beltoft-services' ) : __( 'Confirm that the server is a virtual server. A license for a virtual server is not valid on a physical one.', 'beltoft-services' ) );
 		}
 
 		foreach ( KeyOrder::live( $ip ) as $other ) {
@@ -203,11 +203,11 @@ final class KeyField {
 			}
 
 			if ( KeyCatalog::is_edition( $key ) && KeyCatalog::is_edition( KeyOrder::key_of( $other ) ) ) {
-				return new \WP_Error( 'lickey_duplicate', __( 'This address already has a Plesk licence.', 'beltoft-services' ) );
+				return new \WP_Error( 'lickey_duplicate', __( 'This address already has a Plesk license.', 'beltoft-services' ) );
 			}
 
 			if ( KeyOrder::key_of( $other ) === $key ) {
-				return new \WP_Error( 'lickey_duplicate', __( 'This address already has this licence.', 'beltoft-services' ) );
+				return new \WP_Error( 'lickey_duplicate', __( 'This address already has this license.', 'beltoft-services' ) );
 			}
 		}
 
@@ -222,7 +222,7 @@ final class KeyField {
 	 * @throws \Automattic\WooCommerce\StoreApi\Exceptions\RouteException When the cart has a licence line.
 	 */
 	public static function block_store_api( \WC_Order $order, \WP_REST_Request $request ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- action signature.
-		LineField::refuse_store_api( array( __CLASS__, 'is_key_product' ), 'beltoft_services_lickey_checkout_required', __( 'Licences are ordered at the website checkout, where you enter the server address. Please use the checkout page of the website.', 'beltoft-services' ) );
+		LineField::refuse_store_api( array( __CLASS__, 'is_key_product' ), 'beltoft_services_lickey_checkout_required', __( 'Licenses are ordered at the website checkout, where you enter the server address. Please use the checkout page of the website.', 'beltoft-services' ) );
 	}
 
 	/**
@@ -268,7 +268,7 @@ final class KeyField {
 		 * @param string $kind Which fields: hosting, mail, ssl or licence.
 		 */
 		if ( apply_filters( 'beltoft_services_checkout_field_heading', true, 'licence' ) ) {
-			echo '<h3 style="margin:0 0 16px">' . esc_html__( 'Licence', 'beltoft-services' ) . '</h3>';
+			echo '<h3 style="margin:0 0 16px">' . esc_html__( 'License', 'beltoft-services' ) . '</h3>';
 		}
 
 		foreach ( $lines as $cart_key => $item ) {
@@ -307,10 +307,10 @@ final class KeyField {
 
 		echo '<p class="form-row form-row-wide validate-required"><label for="' . esc_attr( $id ) . '_ip">' . esc_html__( 'Server address (IPv4)', 'beltoft-services' ) . '&nbsp;<abbr class="required" title="' . esc_attr__( 'required', 'beltoft-services' ) . '" style="text-decoration:none">*</abbr></label>';
 		echo '<span class="woocommerce-input-wrapper"><input type="text" class="input-text" name="' . esc_attr( $name ) . '[ip]" id="' . esc_attr( $id ) . '_ip" maxlength="15" autocomplete="off" spellcheck="false" placeholder="203.0.113.10" value="' . esc_attr( $post['ip'] ?? '' ) . '"></span>';
-		echo '<span class="description">' . esc_html__( 'The licence is tied to this public address and works for it only.', 'beltoft-services' ) . '</span></p>';
+		echo '<span class="description">' . esc_html__( 'The license is tied to this public address and works for it only.', 'beltoft-services' ) . '</span></p>';
 
 		if ( KeyCatalog::is_edition( $plan['key'] ) ) {
-			$text = $plan['physical'] ? __( 'The server is a physical server.', 'beltoft-services' ) : __( 'The server is a virtual server (VPS). This licence is not valid on a physical server.', 'beltoft-services' );
+			$text = $plan['physical'] ? __( 'The server is a physical server.', 'beltoft-services' ) : __( 'The server is a virtual server (VPS). This license is not valid on a physical server.', 'beltoft-services' );
 			// validate-required: the checkout step stops on an unticked box, as on an empty address.
 			echo '<p class="form-row form-row-wide validate-required"><label><input type="checkbox" class="input-checkbox" name="' . esc_attr( $name ) . '[confirm]" value="1"' . checked( $post['confirm'] ?? '', '1', false ) . '> ' . esc_html( $text ) . '&nbsp;<abbr class="required" title="' . esc_attr__( 'required', 'beltoft-services' ) . '" style="text-decoration:none">*</abbr></label></p>';
 		} elseif ( str_starts_with( $plan['key'], 'cloudlinux-' ) ) {
@@ -337,7 +337,7 @@ final class KeyField {
 
 		foreach ( $lines as $cart_key => $item ) {
 			if ( (int) ( $item['quantity'] ?? 1 ) > 1 ) {
-				$errors->add( 'beltoft_services_lickey', __( 'Each licence is for one server address. Set the quantity to 1 and order again for another licence.', 'beltoft-services' ) );
+				$errors->add( 'beltoft_services_lickey', __( 'Each license is for one server address. Set the quantity to 1 and order again for another license.', 'beltoft-services' ) );
 				continue;
 			}
 

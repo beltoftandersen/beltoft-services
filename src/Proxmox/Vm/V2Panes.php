@@ -96,13 +96,13 @@ final class V2Panes {
 			$fixed  = CustomerDelete::CONFIRM === $word;
 			$delete = array(
 				'kind'    => $kind,
-				'title'   => 'dedicated' === $kind ? __( 'Cancel server', 'beltoft-services' ) : __( 'Delete server', 'beltoft-services' ),
+				'title'   => __( 'Delete server', 'beltoft-services' ),
 				'text'    => CustomerDelete::text( $kind ),
 				'licence' => CustomerDelete::licence_note( $r ),
 				'blocker' => CustomerDelete::blocker( $r ),
 				'word'    => array( 'send' => $word, 'shown' => $fixed ? Phrases::shown( $word ) : $word ),
 				'ask'     => 'dedicated' === $kind
-					? __( 'Cancel this server? All its data is deleted at once and cannot be brought back. This cannot be undone. Billing stops in the hour you cancel.', 'beltoft-services' )
+					? __( 'Delete this server? All its data is deleted at once and cannot be brought back. This cannot be undone. Billing stops in the hour you delete it.', 'beltoft-services' )
 					: __( 'Delete this server and all its data, including snapshots and backups? This cannot be undone. Billing stops in the hour it is deleted.', 'beltoft-services' ),
 				'billing' => CustomerDelete::billing_note( $kind ),
 			);

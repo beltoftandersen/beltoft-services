@@ -177,7 +177,7 @@ final class V2Pane {
 				'installed'  => __( 'Installed', 'beltoft-services' ),
 				'address'    => __( 'Address', 'beltoft-services' ),
 				'domain'     => __( 'Domain', 'beltoft-services' ),
-				'licence'    => __( 'Licence', 'beltoft-services' ),
+				'licence'    => __( 'License', 'beltoft-services' ),
 				'waiting'    => __( 'Waiting for the server', 'beltoft-services' ),
 				'installing' => __( 'Installing', 'beltoft-services' ),
 				'slow'       => __( 'Taking longer than usual', 'beltoft-services' ),
@@ -189,15 +189,15 @@ final class V2Pane {
 				'failedText' => __( 'Your server is running and you can log in over SSH. We have been told about the problem. Contact support and we will help you.', 'beltoft-services' ),
 				'retry'      => __( 'Try again', 'beltoft-services' ),
 				'support'    => __( 'Contact support', 'beltoft-services' ),
-				'noLicence'  => __( 'This server has no licence for the app. Contact support.', 'beltoft-services' ),
+				'noLicence'  => __( 'This server has no license for the app. Contact support.', 'beltoft-services' ),
 				/* translators: %s: tier name */
 				'tier'       => __( 'Tier: %s', 'beltoft-services' ),
 				/* translators: %s: price such as 14.29 / month excl. VAT */
-				'price'      => __( 'Licence price: %s.', 'beltoft-services' ),
+				'price'      => __( 'License price: %s.', 'beltoft-services' ),
 				/* translators: %s: date */
 				'next'       => __( 'Next payment: %s. A whole month is charged in advance.', 'beltoft-services' ),
-				'ended'      => __( 'The licence for this app has ended. Your server keeps running and the app stays installed, but it may stop working without a licence. Nothing is removed from your server.', 'beltoft-services' ),
-				'paused'     => __( 'The licence for this app is on hold because its subscription is not active. Your server keeps running.', 'beltoft-services' ),
+				'ended'      => __( 'The license for this app has ended. Your server keeps running and the app stays installed, but it may stop working without a license. Nothing is removed from your server.', 'beltoft-services' ),
+				'paused'     => __( 'The license for this app is on hold because its subscription is not active. Your server keeps running.', 'beltoft-services' ),
 
 				/* translators: %s: price such as 0.0226 per hour, max 16.50 per month excluding VAT */
 				'usageBilled' => __( 'Billed by the hour with your server: %s.', 'beltoft-services' ),

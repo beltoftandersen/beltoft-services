@@ -313,7 +313,7 @@ final class Progress {
 			$minutes
 		) : '' );
 
-		$text  = 'running' === $phase && 'build' === $kind && \BeltoftServices\Emails\Emails::delay_running( $r ) ? __( "There's a delay setting up your service. We're on it.", 'beltoft-services' ) : ( '' !== $wait['text'] ? $wait['text'] : self::text( $kind, $phase, $marker, $eta, $driver ) );
+		$text  = 'running' === $phase && 'build' === $kind && \BeltoftServices\Emails\Emails::delay_running( $r ) ? __( "Setting up your service is delayed. We are working on it.", 'beltoft-services' ) : ( '' !== $wait['text'] ? $wait['text'] : self::text( $kind, $phase, $marker, $eta, $driver ) );
 		$title = '' === $kind ? '' : self::title( $kind, $driver, $marker );
 
 		/**
@@ -479,7 +479,7 @@ final class Progress {
 	 * The line under the steps of work in progress: the customer does not have to wait here.
 	 */
 	public static function leave(): string {
-		return __( 'You can leave this site. The work goes on, and the same progress is in your account.', 'beltoft-services' );
+		return __( 'You can leave this page. The work goes on, and the same progress is in your account.', 'beltoft-services' );
 	}
 
 	/**

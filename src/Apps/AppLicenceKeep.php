@@ -240,7 +240,7 @@ final class AppLicenceKeep {
 	 */
 	public static function choice_label( Resource $licence ): string {
 		/* translators: 1: tier name, 2: date */
-		return sprintf( __( 'Use your licence (%1$s), paid until %2$s', 'beltoft-services' ), AppLicence::tier_label( $licence ), self::paid_until_text( $licence ) );
+		return sprintf( __( 'Use your license (%1$s), paid until %2$s', 'beltoft-services' ), AppLicence::tier_label( $licence ), self::paid_until_text( $licence ) );
 	}
 
 	/**
@@ -325,7 +325,7 @@ final class AppLicenceKeep {
 
 		try {
 			if ( $sub->has_status( 'active' ) ) {
-				$sub->update_status( 'pending-cancel', __( 'The app licence is kept for a new server. It runs to the end of the paid period and is not renewed unless it is used.', 'beltoft-services' ) );
+				$sub->update_status( 'pending-cancel', __( 'The app license is kept for a new server. It runs to the end of the paid period and is not renewed unless it is used.', 'beltoft-services' ) );
 			}
 		} catch ( \Exception $e ) {
 			return false;
@@ -392,7 +392,7 @@ final class AppLicenceKeep {
 
 		try {
 			// WooCommerce Subscriptions restores the end date and sets the next payment to it: nothing is charged now.
-			$sub->update_status( 'active', __( 'The kept app licence is used on a new server.', 'beltoft-services' ) );
+			$sub->update_status( 'active', __( 'The kept app license is used on a new server.', 'beltoft-services' ) );
 		} catch ( \Exception $e ) {
 			return 'The licence subscription cannot be active again: ' . $e->getMessage();
 		}
@@ -407,7 +407,7 @@ final class AppLicenceKeep {
 
 		if ( ! $fresh->set( array( 'server_license' => (int) ( $server->license()['id'] ?? 0 ), self::KEPT => null ) ) ) {
 			try {
-				$sub->update_status( 'pending-cancel', __( 'The kept app licence could not be linked to the new server.', 'beltoft-services' ) );
+				$sub->update_status( 'pending-cancel', __( 'The kept app license could not be linked to the new server.', 'beltoft-services' ) );
 			} catch ( \Exception $e ) {
 				\BeltoftServices\Alerts::admin( $fresh, 'The kept licence could not be linked and its subscription could not be put back: check subscription #' . (int) $sub->get_id() . '.' );
 			}

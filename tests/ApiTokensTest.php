@@ -48,7 +48,7 @@ final class ApiTokensTest extends TestCase {
 	 */
 	private function resource(): array {
 		$driver                   = $this->fake_driver();
-		$driver->customer_actions = array( 'reboot' => 'Reboot', 'reinstall' => 'Reinstall' );
+		$driver->customer_actions = array( 'reboot' => 'Restart', 'reinstall' => 'Reinstall' );
 		$row                      = $this->service_license( $this->service_product( 'fake', array(), array( 'max' => 3 ) ), array( 'fire' => false ) );
 		$resource                 = Resource::create( $row, $driver, array(), array( 'state' => 'ready' ) );
 

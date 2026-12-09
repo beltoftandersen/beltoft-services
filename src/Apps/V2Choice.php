@@ -70,7 +70,7 @@ final class V2Choice {
 				'name'     => (string) $app['name'],
 				'logo'     => Tiles::app_logo_file( (array) $app ),
 				'line'     => (string) ( $app['summary'] ?? '' ),
-				'runs'     => Apps::runs_on( $cluster, $families ),
+				'runs'     => self::runs_note( $cluster, $families ),
 				'disabled' => false,
 				'why'      => AppField::needs( (array) $current ),
 				'checked'  => false,
@@ -140,5 +140,18 @@ final class V2Choice {
 			'noDomain'          => __( 'No domain', 'beltoft-services' ),
 			'noDomainText'      => __( 'The app uses the server address, without HTTPS.', 'beltoft-services' ),
 		);
+	}
+
+	/**
+	 * "Runs on Ubuntu 24.04. To use it, choose that system.": the tile says which choice to change when the system chosen is another one.
+	 *
+	 * @param array<string, mixed> $cluster  Cluster.
+	 * @param array<int, string>   $families Families the app runs on.
+	 */
+	private static function runs_note( array $cluster, array $families ): string {
+		$list = Apps::os_names( $cluster, $families );
+
+		/* translators: %s: operating systems such as Ubuntu 24.04 */
+		return '' === $list ? '' : sprintf( __( 'Runs on %s. To use it, choose that system.', 'beltoft-services' ), $list );
 	}
 }

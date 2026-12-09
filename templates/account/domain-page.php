@@ -328,7 +328,7 @@ $beltoft_hosts_text = \BeltoftServices\Domains\DomainPage::hosts_text( $d );
 		<?php $beltoft_open( 'transfer' ); ?>
 			<?php if ( null !== $d['transfer_price'] ) : ?>
 				<div class="beltoft-services-domain__transfer">
-					<h4 class="beltoft-services-domain__title"><?php esc_html_e( 'Move the registration here', 'beltoft-services' ); ?></h4>
+					<h4 class="beltoft-services-domain__title"><?php esc_html_e( 'Transfer the registration here', 'beltoft-services' ); ?></h4>
 					<p class="beltoft-services-domain__note"><?php esc_html_e( 'Transfer the registration to us and keep the domain and its DNS in one place. Your DNS records here stay as they are. The free DNS hosting ends when the transfer is done, because DNS is included with a domain.', 'beltoft-services' ); ?></p>
 					<p class="beltoft-services-domain__note">
 						<?php
@@ -353,7 +353,7 @@ $beltoft_hosts_text = \BeltoftServices\Domains\DomainPage::hosts_text( $d );
 			<?php if ( $d['can'] && ! $d['dns_only'] ) : ?>
 				<div class="beltoft-services-domain__transfer-out">
 					<h4 class="beltoft-services-domain__title"><?php esc_html_e( 'Transfer to another registrar', 'beltoft-services' ); ?></h4>
-					<p class="beltoft-services-domain__note"><?php echo esc_html( $d['locked'] ? __( 'Your domain is locked, so it cannot be moved to another registrar.', 'beltoft-services' ) : __( 'Your domain is unlocked. Enter the transfer code at your new registrar.', 'beltoft-services' ) ); ?></p>
+					<p class="beltoft-services-domain__note"><?php echo esc_html( $d['locked'] ? __( 'Your domain is locked, so it cannot be transferred to another registrar.', 'beltoft-services' ) : __( 'Your domain is unlocked. Enter the transfer code at your new registrar.', 'beltoft-services' ) ); ?></p>
 					<div class="beltoft-services-domain__actions">
 						<?php if ( $d['locked'] ) : ?>
 							<form class="beltoft-services-domain-form" data-domain-action="unlock"><button type="submit" class="button"><?php esc_html_e( 'Unlock and show transfer code', 'beltoft-services' ); ?></button></form>

@@ -42,10 +42,10 @@ $beltoft_form  = static function ( string $what ) use ( $action, $nonce, $licens
 				'' !== $offer['next']
 					? sprintf(
 						/* translators: %s: renewal date */
-						__( 'An invoice for the renewal is emailed to you on %s. Pay it to keep the domain.', 'beltoft-services' ),
+						__( 'We email you a payment link for the renewal on %s. Pay it to keep the domain.', 'beltoft-services' ),
 						$offer['next']
 					)
-					: __( 'An invoice for the renewal is emailed to you. Pay it to keep the domain.', 'beltoft-services' )
+					: __( 'We email you a payment link for the renewal. Pay it to keep the domain.', 'beltoft-services' )
 			);
 			?>
 		</p>

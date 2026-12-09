@@ -201,7 +201,7 @@ final class Apps {
 	 * @param array<string, mixed> $cluster  Cluster.
 	 * @param array<int, string>   $families Families.
 	 */
-	private static function os_names( array $cluster, array $families ): string {
+	public static function os_names( array $cluster, array $families ): string {
 		$labels = (array) ( $cluster['templates'] ?? array() );
 		$names  = array();
 		foreach ( $families as $family ) {

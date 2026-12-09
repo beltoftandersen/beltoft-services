@@ -77,7 +77,7 @@ final class KeyPanel {
 	public static function facts( Resource $r ): array {
 		$key  = KeyOrder::key_of( $r );
 		$rows = array(
-			array( 'label' => __( 'Licence', 'beltoft-services' ), 'value' => self::label( $r ) ),
+			array( 'label' => __( 'License', 'beltoft-services' ), 'value' => self::label( $r ) ),
 			array( 'label' => __( 'Server address', 'beltoft-services' ), 'value' => (string) $r->get( 'lic_ip' ) ),
 		);
 
@@ -127,15 +127,15 @@ final class KeyPanel {
 		echo '</tbody></table>';
 
 		if ( 'ended' === $phase ) {
-			echo '<p>' . esc_html__( 'This licence has ended. The key no longer works.', 'beltoft-services' ) . '</p>';
+			echo '<p>' . esc_html__( 'This license has ended. The key no longer works.', 'beltoft-services' ) . '</p>';
 		} elseif ( 'preparing' === $phase ) {
-			echo '<p>' . esc_html__( 'Your licence key is being prepared. It appears here as soon as it is ready.', 'beltoft-services' ) . '</p>';
+			echo '<p>' . esc_html__( 'Your license key is being prepared. It appears here as soon as it is ready.', 'beltoft-services' ) . '</p>';
 		} else {
-			echo '<h3>' . esc_html__( 'Licence key', 'beltoft-services' ) . '</h3>';
+			echo '<h3>' . esc_html__( 'License key', 'beltoft-services' ) . '</h3>';
 			echo '<p>' . esc_html( self::how( $r, $edition ) ) . '</p>';
-			echo '<p><textarea readonly rows="3" onclick="this.select()" aria-label="' . esc_attr__( 'Licence key', 'beltoft-services' ) . '">' . esc_textarea( $text ) . '</textarea></p>';
+			echo '<p><textarea readonly rows="3" onclick="this.select()" aria-label="' . esc_attr__( 'License key', 'beltoft-services' ) . '">' . esc_textarea( $text ) . '</textarea></p>';
 			echo '<p><button type="button" class="button bs-btn bs-btn--secondary bs-btn--sm" data-lickey-copy data-copied="' . esc_attr__( 'Copied', 'beltoft-services' ) . '">' . esc_html__( 'Copy', 'beltoft-services' ) . '</button></p>';
-			echo '<p>' . esc_html__( 'The licence works for the server address above. You can change the address below.', 'beltoft-services' ) . '</p>';
+			echo '<p>' . esc_html__( 'The license works for the server address above. You can change the address below.', 'beltoft-services' ) . '</p>';
 			KeyMove::form( $r );
 		}
 
@@ -178,7 +178,7 @@ final class KeyPanel {
 	public static function admin( Resource $r ): void {
 		$id   = (int) $r->get( 'lic_key_id' );
 		$rows = array(
-			__( 'Licence', 'beltoft-services' )               => self::label( $r ),
+			__( 'License', 'beltoft-services' )               => self::label( $r ),
 			__( 'Catalogue key', 'beltoft-services' )         => KeyOrder::key_of( $r ),
 			__( 'Server address', 'beltoft-services' )        => (string) $r->get( 'lic_ip' ),
 			__( 'Openprovider licence id', 'beltoft-services' ) => $id > 0 ? (string) $id : ( (int) $r->get( 'lic_deleted' ) > 0 ? __( 'deleted', 'beltoft-services' ) : __( 'not ordered', 'beltoft-services' ) ),
@@ -189,7 +189,7 @@ final class KeyPanel {
 			__( 'Fields the vendor answered', 'beltoft-services' ) => (string) $r->get( 'lic_shape' ),
 		);
 
-		echo '<h3>' . esc_html__( 'Licence key', 'beltoft-services' ) . '</h3><table class="widefat striped"><tbody>';
+		echo '<h3>' . esc_html__( 'License key', 'beltoft-services' ) . '</h3><table class="widefat striped"><tbody>';
 
 		foreach ( $rows as $label => $value ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $value ) . '</td></tr>';

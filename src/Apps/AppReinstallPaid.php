@@ -327,7 +327,7 @@ final class AppReinstallPaid {
 			$want = null === $tier ? null : AppLicence::line_variation( $tier, self::server_usage( $link ) );
 
 			if ( null === self::own_server( $link ) || null === $app || null === $want || $want->get_id() !== (int) $item['variation_id'] || ! self::wants( $link, $app, (string) $tier['key'] ) ) {
-				$errors->add( 'beltoft_services_applic', __( 'The server is not waiting for this app licence any more. Remove it from your cart and choose the app again on the server\'s Reinstall tab.', 'beltoft-services' ) );
+				$errors->add( 'beltoft_services_applic', __( 'The server is not waiting for this app license any more. Remove it from your cart and choose the app again on the server\'s Reinstall tab.', 'beltoft-services' ) );
 			}
 		}
 	}

@@ -143,10 +143,10 @@ final class V2Words {
 			'whois'            => __( 'WHOIS privacy', 'beltoft-services' ),
 			'whoisText'        => __( 'WHOIS privacy (free): hides your name, address, email and phone in the public WHOIS.', 'beltoft-services' ),
 			// Transfer.
-			'transferIn'       => __( 'Move the registration here', 'beltoft-services' ),
+			'transferIn'       => __( 'Transfer the registration here', 'beltoft-services' ),
 			'transferInText'   => __( 'Transfer the registration to us and keep the domain and its DNS in one place. Your DNS records here stay as they are. The free DNS hosting ends when the transfer is done, because DNS is included with a domain.', 'beltoft-services' ),
 			'transferOut'      => __( 'Transfer to another registrar', 'beltoft-services' ),
-			'transferLocked'   => __( 'Your domain is locked, so it cannot be moved to another registrar.', 'beltoft-services' ),
+			'transferLocked'   => __( 'Your domain is locked, so it cannot be transferred to another registrar.', 'beltoft-services' ),
 			'transferUnlocked' => __( 'Your domain is unlocked. Enter the transfer code at your new registrar.', 'beltoft-services' ),
 			'unlockShow'       => __( 'Unlock and show transfer code', 'beltoft-services' ),
 			'showCode'         => __( 'Show transfer code', 'beltoft-services' ),
@@ -162,8 +162,8 @@ final class V2Words {
 			'renewTurnOn'      => __( 'Turn auto-renew back on', 'beltoft-services' ),
 			'renewNeedCard'    => __( 'To turn auto-renew back on, add a payment method to your account first.', 'beltoft-services' ),
 			'renewNextOffAt'   => /* translators: %s: renewal date */
-				__( 'An invoice for the renewal is emailed to you on %s. Pay it to keep the domain.', 'beltoft-services' ),
-			'renewNextOff'     => __( 'An invoice for the renewal is emailed to you. Pay it to keep the domain.', 'beltoft-services' ),
+				__( 'We email you a payment link for the renewal on %s. Pay it to keep the domain.', 'beltoft-services' ),
+			'renewNextOff'     => __( 'We email you a payment link for the renewal. Pay it to keep the domain.', 'beltoft-services' ),
 			'renewNextOnAt'    => /* translators: %s: renewal date */
 				__( 'The domain renews on %s and your payment method is charged then.', 'beltoft-services' ),
 			'renewNextOn'      => __( 'The domain renews automatically and your payment method is charged then.', 'beltoft-services' ),
@@ -172,6 +172,7 @@ final class V2Words {
 			'renewTurnOffNote' => __( 'If you turn it off, you get an invoice by email instead of an automatic charge. The domain stays registered until its end date.', 'beltoft-services' ),
 			'renewStaysAt'     => /* translators: %s: date the registration ends */
 				__( 'The domain stays registered until %s.', 'beltoft-services' ),
+			'renewExpired'     => __( 'This domain has expired. Restore it on the Overview tab.', 'beltoft-services' ),
 			'renewDoneOn'      => __( 'Auto-renew is on.', 'beltoft-services' ),
 			'renewDoneOff'     => __( 'Auto-renew is off.', 'beltoft-services' ),
 			'notAvailable'     => __( 'That is not available for this domain.', 'beltoft-services' ),

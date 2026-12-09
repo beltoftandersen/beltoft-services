@@ -104,7 +104,7 @@ class PanelsTest extends TestCase {
 	public function test_active_dns_page_offers_to_move_the_registration_here(): void {
 		update_option( \BeltoftServices\Domains\Prices::OPTION, array( 'com' => array( 'price' => 22, 'restricted' => false ) ) );
 		$html = $this->render( new DnsDriver(), array( 'domain' => 'move-here.com', 'mode' => 'dns' ), true );
-		$this->assertStringContainsString( 'Move the registration here', $html );
+		$this->assertStringContainsString( 'Transfer the registration here', $html );
 		$this->assertStringContainsString( 'data-domain-transfer', $html );
 		$this->assertStringContainsString( 'data-domain="move-here.com"', $html );
 		$this->assertStringContainsString( 'name="auth_code"', $html );

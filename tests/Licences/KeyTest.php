@@ -72,7 +72,7 @@ final class KeyTest extends TestCase {
 		$order   = wc_create_order( array( 'customer_id' => $user ) );
 		$order->set_currency( 'EUR' );
 		$line = new \WC_Order_Item_Product();
-		$line->set_props( array( 'name' => 'Licence', 'quantity' => 1, 'subtotal' => $o['total'], 'total' => $o['total'] ) );
+		$line->set_props( array( 'name' => 'License', 'quantity' => 1, 'subtotal' => $o['total'], 'total' => $o['total'] ) );
 		$order->add_item( $line );
 		$order->save();
 		$license = $this->service_license( $product, array( 'fire' => false, 'user_id' => $user, 'order_id' => $order->get_id() ) );
@@ -539,7 +539,7 @@ final class KeyTest extends TestCase {
 
 		foreach ( array( '203.0.113.71', '203.0.113.72' ) as $ip ) {
 			$line = new \WC_Order_Item_Product();
-			$line->set_props( array( 'product_id' => $product->get_id(), 'name' => 'Licence', 'quantity' => 1, 'total' => 30 ) );
+			$line->set_props( array( 'product_id' => $product->get_id(), 'name' => 'License', 'quantity' => 1, 'total' => 30 ) );
 			$line->add_meta_data( KeyField::ITEM_META, array( 'ip' => $ip, 'attach' => 0, 'key' => 'pro-physical', 'server' => 'physical' ), true );
 			$order->add_item( $line );
 		}
@@ -565,7 +565,7 @@ final class KeyTest extends TestCase {
 		$user    = (int) self::factory()->user->create();
 		$order   = wc_create_order( array( 'customer_id' => $user ) );
 		$line    = new \WC_Order_Item_Product();
-		$line->set_props( array( 'product_id' => $product->get_id(), 'name' => 'Licence', 'quantity' => 1, 'total' => 30 ) );
+		$line->set_props( array( 'product_id' => $product->get_id(), 'name' => 'License', 'quantity' => 1, 'total' => 30 ) );
 		$line->add_meta_data( KeyField::ITEM_META, array( 'ip' => '203.0.113.77', 'attach' => 0, 'key' => 'pro-physical', 'server' => 'physical' ), true );
 		$order->add_item( $line );
 		$order->save();

@@ -779,7 +779,7 @@ final class TransferDns {
 
 			return array_merge( $out, array(
 				'text'  => __( 'Action needed: import your DNS records.', 'beltoft-services' ),
-				'leave' => __( 'You can leave this site. The transfer waits until your records are in, and the same progress is in your account.', 'beltoft-services' ),
+				'leave' => __( 'You can leave this page. The transfer waits until your records are in, and the same progress is in your account.', 'beltoft-services' ),
 				/* translators: %s: the current registrar. */
 				'note'  => sprintf( __( 'Action needed. Your DNS is hosted by %s and stops when the domain leaves. Export the zone file from your current DNS provider and import it. We copied the records we could find. Records we could not look up are not here: other sub-names (for example shop. or api.), other email services and verification records.', 'beltoft-services' ), $who ),
 				'link'  => '' === $page ? array() : array( 'url' => $page, 'label' => __( 'Import your records', 'beltoft-services' ) ),
@@ -792,7 +792,7 @@ final class TransferDns {
 			return array_merge( $out, array(
 				/* translators: %s: the current registrar. */
 				'text'  => sprintf( __( 'Action needed: set our name servers at %s.', 'beltoft-services' ), $who ),
-				'leave' => __( 'You can leave this site. We check your name servers on our own, and the same progress is in your account.', 'beltoft-services' ),
+				'leave' => __( 'You can leave this page. We check your name servers on our own, and the same progress is in your account.', 'beltoft-services' ),
 				'note'  => __( 'Action needed. Set these name servers at your current registrar. It can take a few hours after you change them, and we check automatically. Your website and email keep working.', 'beltoft-services' ),
 				'hosts' => Zone::nameservers(),
 				'link'  => '' === $page ? array() : array( 'url' => $page, 'label' => __( 'Open the instructions', 'beltoft-services' ) ),

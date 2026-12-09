@@ -523,7 +523,7 @@ final class DnsClaimRoutes {
 			'txt_value'      => $open ? DnsClaims::txt_value( $claim ) : null,
 			'expires_at'     => $iso( $claim['expires_at'] ),
 			// The long date as the language of the request writes it ("9. december 2026, 14:49"), the same format as the last DNS check.
-			'expires_label'  => $label( $claim['expires_at'], (string) _x( 'j F Y, H:i', 'date and time of the last DNS check', 'beltoft-services' ) ),
+			'expires_label'  => $label( $claim['expires_at'], get_option( 'date_format' ) . ', H:i' ),
 			'checked_label'  => $label( $claim['checked_at'] ?? null, (string) get_option( 'time_format' ) ),
 			'verified_at'    => $iso( $claim['verified_at'] ?? null ),
 			'checked_at'     => $iso( $claim['checked_at'] ?? null ),

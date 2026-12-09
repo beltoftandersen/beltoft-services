@@ -72,7 +72,7 @@ final class V2PanesTest extends TestCase {
 		$order   = wc_create_order( array( 'customer_id' => $user ) );
 		$order->set_currency( 'EUR' );
 		$line = new \WC_Order_Item_Product();
-		$line->set_props( array( 'name' => 'Licence', 'quantity' => 1, 'subtotal' => 30.0, 'total' => 30.0 ) );
+		$line->set_props( array( 'name' => 'License', 'quantity' => 1, 'subtotal' => 30.0, 'total' => 30.0 ) );
 		$order->add_item( $line );
 		$order->save();
 		$license = $this->service_license( $product, array( 'fire' => false, 'user_id' => $user, 'order_id' => $order->get_id() ) );
@@ -108,7 +108,7 @@ final class V2PanesTest extends TestCase {
 		$this->assertSame( 'licences_page', $answer['body']['name'] );
 		$this->assertSame( KeyPanel::label( $r ), $answer['body']['data']['name'] );
 		$this->assertSame( KeyPanel::facts( $r ), $live['facts'] );
-		$this->assertSame( array( 'Licence', 'Server address', 'Valid on', 'Status' ), array_column( $live['facts'], 'label' ) );
+		$this->assertSame( array( 'License', 'Server address', 'Valid on', 'Status' ), array_column( $live['facts'], 'label' ) );
 		$this->assertSame( '203.0.113.10', $live['facts'][1]['value'] );
 		$this->assertSame( 'ready', $live['phase'] );
 		$this->assertSame( KeyOrder::key_text( $r ), $live['key']['text'], 'The key is shown the way the classic page shows it.' );
@@ -178,7 +178,7 @@ final class V2PanesTest extends TestCase {
 		$this->assertSame( 'licences/' . $this->slug( $r ), $answer['body']['data']['rows'][0]['route'] );
 		$this->assertSame( $row['state'], $answer['body']['live']['rows'][ $r->id() ]['state'] );
 		$this->assertSame( '203.0.113.10', $answer['body']['live']['rows'][ $r->id() ]['details'] );
-		$this->assertSame( array( 'label' => 'Order a licence' ), array_intersect_key( $answer['body']['data']['buttons'][0] ?? array( 'label' => 'Order a licence' ), array( 'label' => 1 ) ) );
+		$this->assertSame( array( 'label' => 'Order a license' ), array_intersect_key( $answer['body']['data']['buttons'][0] ?? array( 'label' => 'Order a license' ), array( 'label' => 1 ) ) );
 	}
 
 	public function test_an_addon_offers_the_customers_own_servers_and_a_limit_says_when(): void {
@@ -194,7 +194,7 @@ final class V2PanesTest extends TestCase {
 	}
 
 	public function test_the_menu_entry_and_words(): void {
-		$this->assertSame( array( 'label' => 'Server licences', 'route' => 'licences', 'order' => 80, 'icon' => 'M4 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 13l9-9M16 8l3 3' ), ( new V2Views() )->menu()[0] );
-		$this->assertSame( 'You have no server licences yet.', apply_filters( 'beltoft_services_v2_strings', array() )['licences_none'] );
+		$this->assertSame( array( 'label' => 'Server licenses', 'route' => 'licences', 'order' => 80, 'icon' => 'M4 16a4 4 0 1 0 8 0a4 4 0 1 0-8 0M11 13l9-9M16 8l3 3' ), ( new V2Views() )->menu()[0] );
+		$this->assertSame( 'You have no server licenses yet.', apply_filters( 'beltoft_services_v2_strings', array() )['licences_none'] );
 	}
 }

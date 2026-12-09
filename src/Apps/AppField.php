@@ -221,7 +221,7 @@ final class AppField {
 
 			if ( '' === $tier ) {
 				/* translators: %s: app name */
-				return sprintf( __( '%s has a monthly licence. Choose a tier, or no app.', 'beltoft-services' ), (string) $app['name'] );
+				return sprintf( __( '%s has a monthly license. Choose a tier, or no app.', 'beltoft-services' ), (string) $app['name'] );
 			}
 
 			$use = AppLicenceKeep::use_choice( $tier );
@@ -231,7 +231,7 @@ final class AppField {
 				$kept = AppLicenceKeep::offered( $id, $use, $user, $check_dns );
 
 				if ( null === $kept ) {
-					return __( 'The licence you chose can no longer be used. Choose a tier, or no app.', 'beltoft-services' );
+					return __( 'The license you chose can no longer be used. Choose a tier, or no app.', 'beltoft-services' );
 				}
 
 				$out['tier'] = (string) ( ( (array) $kept->get( 'plan' ) )['tier'] ?? '' );
@@ -587,7 +587,7 @@ final class AppField {
 		if ( '' === $posted['app'] ) {
 			// A tier line without an app (the app was dropped after the tier was chosen) is not paid for by mistake.
 			if ( AppLicenceCart::lines() > 0 ) {
-				$errors->add( 'beltoft_services_app', __( 'An app licence is in your cart but no app is chosen. Remove the licence or choose the app.', 'beltoft-services' ) );
+				$errors->add( 'beltoft_services_app', __( 'An app license is in your cart but no app is chosen. Remove the license or choose the app.', 'beltoft-services' ) );
 			}
 
 			return;
@@ -622,13 +622,13 @@ final class AppField {
 			if ( ! empty( $why['use'] ) ) {
 				// A kept licence is not bought: no licence line may be in the cart.
 				if ( AppLicenceCart::lines() > 0 ) {
-					$errors->add( 'beltoft_services_app', __( 'A licence is in your cart although you chose to use your own. Reload the page and choose again.', 'beltoft-services' ) );
+					$errors->add( 'beltoft_services_app', __( 'A license is in your cart although you chose to use your own. Reload the page and choose again.', 'beltoft-services' ) );
 				}
 			} elseif ( null === $want || 1 !== AppLicenceCart::lines() || (int) ( $line['item']['variation_id'] ?? 0 ) !== $want->get_id() ) {
 				$errors->add( 'beltoft_services_app', __( 'The tier is not in your cart. Reload the page and choose the tier again.', 'beltoft-services' ) );
 			}
 		} elseif ( AppLicenceCart::lines() > 0 ) {
-			$errors->add( 'beltoft_services_app', __( 'An app licence is in your cart for another app. Remove it or choose that app.', 'beltoft-services' ) );
+			$errors->add( 'beltoft_services_app', __( 'An app license is in your cart for another app. Remove it or choose that app.', 'beltoft-services' ) );
 		}
 	}
 

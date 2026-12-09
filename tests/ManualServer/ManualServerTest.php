@@ -274,7 +274,7 @@ class ManualServerTest extends ManualServerTestCase {
 		ManualServerPanel::account( $r );
 		$html = (string) ob_get_clean();
 
-		foreach ( array( '203.0.113.7', '2001:db8::7', '64 GB DDR5', 'Germany', 'Log in as root with your SSH key.', 'Cancel server', 'data-delete-box' ) as $shown ) {
+		foreach ( array( '203.0.113.7', '2001:db8::7', '64 GB DDR5', 'Germany', 'Log in as root with your SSH key.', 'Delete server', 'data-delete-box' ) as $shown ) {
 			$this->assertStringContainsString( $shown, $html );
 		}
 

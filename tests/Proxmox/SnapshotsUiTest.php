@@ -88,7 +88,7 @@ class SnapshotsUiTest extends SnapshotsTestCase {
 		$html = $this->card( $r );
 
 		$this->assertStringContainsString( 'data-snapshots', $html );
-		$this->assertStringContainsString( '0 of 1 used', $html );
+		$this->assertStringContainsString( 'Snapshot slots used: 0 of 1', $html );
 		$this->assertStringContainsString( 'You have no snapshots yet.', $html );
 		$this->assertStringContainsString( 'data-action="snapshot_take"', $html );
 		$this->assertStringContainsString( 'Name (optional)', $html );
@@ -112,7 +112,7 @@ class SnapshotsUiTest extends SnapshotsTestCase {
 
 		$html = $this->card( $r );
 
-		$this->assertStringContainsString( '1 of 3 used', $html );
+		$this->assertStringContainsString( 'Snapshot slots used: 1 of 3', $html );
 		$this->assertStringContainsString( 'before upgrade', $html );
 		$this->assertStringContainsString( 'data-snapshot="' . $entry['id'] . '"', $html );
 		$this->assertStringContainsString( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $entry['expires_at'] ), $html );
@@ -143,7 +143,7 @@ class SnapshotsUiTest extends SnapshotsTestCase {
 
 		$html = $this->card( $r );
 
-		$this->assertStringContainsString( '1 of 1 used', $html );
+		$this->assertStringContainsString( 'Snapshot slots used: 1 of 1', $html );
 		$this->assertStringContainsString( 'data-snapshot-full', $html );
 		$this->assertStringContainsString( 'All your snapshot slots are in use. Delete a snapshot first.', $html );
 		$this->assertStringNotContainsString( 'data-action="snapshot_take"', $html );

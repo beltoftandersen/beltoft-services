@@ -706,7 +706,7 @@ class SnapshotAddonTest extends SnapshotsTestCase {
 		$this->assertStringContainsString( '+5 snapshots', $html );
 		$this->assertSame( 2, substr_count( $html, 'class="beltoft-services-add__tile"' ), 'Each pack is a tile.' );
 		$this->assertStringContainsString( 'excluding VAT', $html );
-		$this->assertStringContainsString( '0 of 1 used', preg_replace( '/\s+/', ' ', wp_strip_all_tags( $html ) ) );
+		$this->assertStringContainsString( 'Snapshot slots used: 0 of 1', preg_replace( '/\s+/', ' ', wp_strip_all_tags( $html ) ) );
 	}
 
 	public function test_the_card_has_no_buy_links_without_the_product_or_when_a_pack_would_not_fit(): void {
@@ -729,7 +729,7 @@ class SnapshotAddonTest extends SnapshotsTestCase {
 		$server = $this->ready_vm();
 		$this->pack( $server, 2 );
 		$html = preg_replace( '/\s+/', ' ', wp_strip_all_tags( $this->render_card( $this->fresh( $server ) ) ) );
-		$this->assertStringContainsString( '0 of 3 used (1 included, 2 added)', $html );
+		$this->assertStringContainsString( 'Snapshot slots used: 0 of 3 (1 included, 2 added)', $html );
 		$this->assertStringContainsString( 'Free snapshots are kept 7 days.', $html );
 		$this->assertStringContainsString( 'With added slots, snapshots are kept 30 days.', $html );
 	}
@@ -738,7 +738,7 @@ class SnapshotAddonTest extends SnapshotsTestCase {
 		$this->on( array( 'snapshot_free_slots' => 2 ) );
 		$server = $this->ready_vm();
 		$html   = preg_replace( '/\s+/', ' ', wp_strip_all_tags( $this->render_card( $this->fresh( $server ) ) ) );
-		$this->assertStringContainsString( '0 of 2 used', $html );
+		$this->assertStringContainsString( 'Snapshot slots used: 0 of 2', $html );
 		$this->assertStringNotContainsString( 'included,', $html );
 		$this->assertStringNotContainsString( 'With added slots', $html );
 	}

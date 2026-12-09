@@ -85,7 +85,7 @@ class TransferDnsPageTest extends TestCase {
 		$this->assertTrue( \BeltoftServices\Emails\Emails::delay_running( $r ) );
 
 		$html = $this->page( $r );
-		$this->assertSame( 1, substr_count( wp_strip_all_tags( (string) preg_replace( '#<p class="beltoft-services-panel__message"[^>]*hidden[^>]*>.*?</p>#s', '', $html ) ), 'a delay setting up your service' ) );
+		$this->assertSame( 1, substr_count( wp_strip_all_tags( (string) preg_replace( '#<p class="beltoft-services-panel__message"[^>]*hidden[^>]*>.*?</p>#s', '', $html ) ), 'Setting up your service is delayed' ) );
 	}
 
 	public function test_the_dns_tab_shows_the_copied_records_and_says_they_are_not_in_use_yet(): void {

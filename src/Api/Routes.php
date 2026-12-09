@@ -257,7 +257,7 @@ final class Routes {
 			return new \WP_REST_Response(
 				array(
 					'redirect' => $redirect,
-					'message'  => __( 'This app has a licence. Taking you to checkout; the server is reinstalled when the licence is paid.', 'beltoft-services' ),
+					'message'  => __( 'This app has a license. Taking you to checkout; the server is reinstalled when the license is paid.', 'beltoft-services' ),
 				),
 				200
 			);

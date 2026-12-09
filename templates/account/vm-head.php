@@ -51,7 +51,7 @@ $beltoft_services_power_text = $busy ? __( 'Busy', 'beltoft-services' ) : ( 'run
 				<form class="beltoft-services-vm-form beltoft-services-page__renameform" data-action="rename" hidden>
 					<label class="screen-reader-text" for="<?php echo esc_attr( $beltoft_services_field ); ?>"><?php esc_html_e( 'Server name', 'beltoft-services' ); ?></label>
 					<input type="text" id="<?php echo esc_attr( $beltoft_services_field ); ?>" name="name" value="<?php echo esc_attr( '' !== (string) $server_name ? (string) $server_name : $title ); ?>" maxlength="63" autocomplete="off" spellcheck="false" required aria-describedby="<?php echo esc_attr( $beltoft_services_field ); ?>-help">
-					<span class="screen-reader-text" id="<?php echo esc_attr( $beltoft_services_field ); ?>-help"><?php esc_html_e( "Used as the server's hostname, for example web-01. Lowercase letters, digits and hyphens. The change shows on the server after the next reboot.", 'beltoft-services' ); ?></span>
+					<span class="screen-reader-text" id="<?php echo esc_attr( $beltoft_services_field ); ?>-help"><?php esc_html_e( "Used as the server's hostname, for example web-01. Lowercase letters, digits and hyphens. The change shows on the server after the next restart.", 'beltoft-services' ); ?></span>
 					<button type="submit" class="button woocommerce-button bs-btn bs-btn--secondary beltoft-services-btn"><?php esc_html_e( 'Save', 'beltoft-services' ); ?></button>
 					<button type="button" class="button woocommerce-button bs-btn bs-btn--secondary beltoft-services-btn" data-rename-cancel><?php esc_html_e( 'Cancel', 'beltoft-services' ); ?></button>
 				</form>

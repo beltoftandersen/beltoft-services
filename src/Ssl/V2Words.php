@@ -30,7 +30,7 @@ final class V2Words {
 			'sslDnsValue'      => __( 'Value', 'beltoft-services' ),
 			'sslYours'         => __( 'Your certificate', 'beltoft-services' ),
 			'sslPull'          => __( 'To fetch the current certificate from a script, read this address with an API token (read access is enough). It never holds a key.', 'beltoft-services' ),
-			'sslKeyText'       => __( 'We made the key for you. You can take it once in the next days, then we delete it. If you miss it, reissue the certificate for free to get a new key.', 'beltoft-services' ),
+			'sslKeyText'       => sprintf( /* translators: %d: days the customer has to take the key */ __( 'We made the key for you. You can take it once in the next %d days, then we delete it. If you miss it, reissue the certificate for free to get a new key.', 'beltoft-services' ), Keys::REVEAL_DAYS ),
 			'sslKeyGone'       => __( 'The private key has been taken or has been deleted. We keep no copy. Reissue the certificate for free to get a new key.', 'beltoft-services' ),
 			'sslTakeKey'       => __( 'Take the private key', 'beltoft-services' ),
 			'sslTakeP12'       => __( 'Take the key and certificate as a .p12 file', 'beltoft-services' ),

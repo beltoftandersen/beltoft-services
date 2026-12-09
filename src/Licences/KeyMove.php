@@ -157,7 +157,7 @@ final class KeyMove {
 		$again = $recent[ count( $recent ) - self::per_day() ] + DAY_IN_SECONDS;
 
 		/* translators: %s: date and time the address can be changed again. */
-		return new \WP_Error( 'lickey_move_limit', sprintf( __( 'The server address of this licence was changed recently. You can change it again after %s.', 'beltoft-services' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $again ) ) );
+		return new \WP_Error( 'lickey_move_limit', sprintf( __( 'The server address of this license was changed recently. You can change it again after %s.', 'beltoft-services' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $again ) ) );
 	}
 
 	/**
@@ -169,7 +169,7 @@ final class KeyMove {
 	 */
 	public static function check( Resource $r, array $args ) {
 		if ( ! self::available( $r ) ) {
-			return new \WP_Error( 'lickey_move_unavailable', __( 'The server address of this licence cannot be changed now.', 'beltoft-services' ) );
+			return new \WP_Error( 'lickey_move_unavailable', __( 'The server address of this license cannot be changed now.', 'beltoft-services' ) );
 		}
 
 		$limit = self::limit_problem( $r );
@@ -179,7 +179,7 @@ final class KeyMove {
 		}
 
 		if ( ! KeyCatalog::is_edition( KeyOrder::key_of( $r ) ) && self::parent_live( $r ) ) {
-			return new \WP_Error( 'lickey_move_parent', __( 'This add-on belongs to a Plesk licence. Change the server address of that licence and the add-on follows.', 'beltoft-services' ) );
+			return new \WP_Error( 'lickey_move_parent', __( 'This add-on belongs to a Plesk license. Change the server address of that license and the add-on follows.', 'beltoft-services' ) );
 		}
 
 		$found = KeyField::resolve(
@@ -197,7 +197,7 @@ final class KeyMove {
 		}
 
 		if ( $found['ip'] === (string) $r->get( 'lic_ip' ) ) {
-			return new \WP_Error( 'lickey_move_same', __( 'The licence already uses this address.', 'beltoft-services' ) );
+			return new \WP_Error( 'lickey_move_same', __( 'The license already uses this address.', 'beltoft-services' ) );
 		}
 
 		return array( 'ip' => (string) $found['ip'], 'attach' => (int) $found['attach'] );
@@ -313,7 +313,7 @@ final class KeyMove {
 				continue;
 			}
 
-			$queued = Jobs::start_action( $child, self::FOLLOW, __( 'Moving the licence to the new server address', 'beltoft-services' ), array( 'parent' => $parent, 'ip' => $ip, 'attach' => $attach ) );
+			$queued = Jobs::start_action( $child, self::FOLLOW, __( 'Moving the license to the new server address', 'beltoft-services' ), array( 'parent' => $parent, 'ip' => $ip, 'attach' => $attach ) );
 
 			if ( is_wp_error( $queued ) ) {
 				$all = false;
@@ -350,7 +350,7 @@ final class KeyMove {
 			array(
 				'wait' => StepResult::retry( 300, 'Openprovider did not move the add-on yet.' ),
 				'tail' => 'The add-on follows its Plesk licence to ' . $ip . '; bind it to that address at Openprovider.',
-				'said' => __( 'The licence could not follow its Plesk licence to the new server address. We have been told and will look into it.', 'beltoft-services' ),
+				'said' => __( 'The license could not follow its Plesk license to the new server address. We have been told and will look into it.', 'beltoft-services' ),
 			)
 		);
 
@@ -433,8 +433,8 @@ final class KeyMove {
 			'limited' => null !== $limited ? $limited->get_error_message() : '',
 			'edition' => $edition,
 			'own'     => $own,
-			'intro'   => __( 'You can change the server address of this licence here. Nothing is charged. The key stops working on the old address.', 'beltoft-services' ),
-			'moves'   => $edition ? __( 'Add-ons of this licence move with it.', 'beltoft-services' ) : '',
+			'intro'   => __( 'You can change the server address of this license here. Nothing is charged. The key stops working on the old address.', 'beltoft-services' ),
+			'moves'   => $edition ? __( 'Add-ons of this license move with it.', 'beltoft-services' ) : '',
 		);
 	}
 
