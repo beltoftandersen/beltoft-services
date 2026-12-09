@@ -265,6 +265,23 @@ final class AppLicenceKeepTest extends PaidAppCase {
 		$this->assertSame( 'pending-cancel', wcs_get_subscription( $k['sub'] )->get_status() );
 	}
 
+	public function test_the_new_dashboard_lists_a_kept_licence_and_the_menu_count_agrees(): void {
+		$k = $this->kept();
+		wp_set_current_user( $k['user'] );
+		$k['server']->set( array( 'state' => 'deleted' ) );
+
+		$data  = ( new \BeltoftServices\Proxmox\Vm\V2Views() )->build( $k['user'], 'servers', '' );
+		$count = \BeltoftServices\Account\MenuCounts::of( $k['user'] )[ \BeltoftServices\Account\ServerLinks::slug() ] ?? 0;
+
+		$this->assertSame( array(), $data['rows'], 'The server is deleted: no server row.' );
+		$this->assertCount( 1, $data['others'] );
+		$this->assertSame( 'Kept', $data['others'][0]['state'] );
+		$this->assertSame( AppLicenceKeep::kept_text( $k['licence'] ), $data['others'][0]['text'] );
+		$this->assertStringContainsString( 'Paid until', $data['others'][0]['text'] );
+		$this->assertTrue( $data['others'][0]['reusable'] );
+		$this->assertSame( $count, count( $data['rows'] ) + count( $data['others'] ), 'The number beside the menu is what the list shows.' );
+	}
+
 	public function test_a_tier_switch_still_works_after_the_licence_is_used_again(): void {
 		$k       = $this->kept( 'basic' );
 		$server2 = $this->second_server( $k['user'], $k['licence']->id() );

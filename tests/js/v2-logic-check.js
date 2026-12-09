@@ -114,6 +114,7 @@ same( server.runsOn( [ 'ubuntu-24.04' ], 'ubuntu-26.04' ), false, 'the app does 
 same( server.runsOn( [ 'ubuntu-24.04' ], 'ubuntu-24.04' ), true, 'the app runs on that system' );
 same( server.runsOn( [], 'ubuntu-26.04' ), true, 'no app, or one for every system' );
 same( server.listState( { state: 'Point app.example.com to 203.0.113.9', short: 'Waiting for you' } ), { text: 'Waiting for you', hint: 'Point app.example.com to 203.0.113.9' }, 'a long app sentence is a hint, the cell holds the short word' );
+same( [ server.listShape( [], [] ), server.listShape( [], [ {} ] ), server.listShape( [ {} ], [] ), server.listShape( [ {} ], [ {} ] ) ], [ 'empty', 'others', 'table', 'table+others' ], 'the empty sentence only when no server and no kept license is listed' );
 same( server.listState( { state: 'Running', short: '' } ), { text: 'Running', hint: '' }, 'a plain state stays' );
 same( server.runsOn( [ 'ubuntu-24.04' ], '' ), true, 'a system without a family is not judged' );
 same( [ server.stepWord( { status: 'done', status_label: 'Done' } ), server.stepWord( { status: 'todo', status_label: 'Waiting' } ), server.stepWord( { status: 'current', status_label: 'In progress' } ) ], [ { text: 'Done', visible: true }, { text: 'Waiting', visible: false }, { text: 'In progress', visible: false } ], 'only a finished step says its word on screen' );
@@ -625,6 +626,33 @@ same( order.dbStart( { engines: [ { id: 'valkey' } ], plans: [ dbData.plans[ 3 ]
 same( [ order.dbFirst( dbData, 'postgres' ), order.dbFirst( dbData, 'valkey' ), order.dbFirst( { plans: [ dbData.plans[ 3 ] ] }, 'valkey' ) ], [ 2, 3, 0 ], 'the plan an engine starts on' );
 same( [ order.dbCardLines( dbData.plans[ 0 ] ), order.dbCardLines( dbData.plans[ 1 ] ) ], [ [ 'PostgreSQL 18, 1 vCPU', 'P1' ], [ 'PostgreSQL 18', 'P2', 'H2' ] ], 'the lines of a database plan card' );
 
-actions().catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
+// -- api.js: a call made before the holder is known waits for it (a page drawn from the stored copy) ----------------
+async function pendingHolder() {
+	const seen = [];
+	const keep = global.window;
+	let later;
+	const pending = new Promise( ( resolve ) => {
+		later = resolve;
+	} );
+	global.window = {
+		location: { href: 'https://example.test/en/my-account/servers/x/firewall', origin: 'https://example.test' },
+		fetch: ( url, opts ) => {
+			seen.push( url );
+			return Promise.resolve( { ok: true, status: 200, headers: { get: () => null }, json: () => Promise.resolve( {} ) } );
+		}
+	};
+	delete require.cache[ require.resolve( plugin + 'assets/api.js' ) ];
+	require( plugin + 'assets/api.js' );
+	const api = global.window.beltoftApi;
+	const first = api.call( '7/firewall', { holder: { pending: pending } } );
+	await Promise.resolve();
+	same( seen, [], 'a call with a holder that is not known yet is not sent' );
+	later( { root: 'https://example.test/wp-json/beltoft-services/v1/resources/', nonce: 'n' } );
+	await first;
+	same( seen, [ 'https://example.test/wp-json/beltoft-services/v1/resources/7/firewall' ], 'it is sent from the REST root once the holder is known' );
+	global.window = keep;
+}
+
+actions().then( pendingHolder ).catch( ( e ) => lines.push( 'FAIL the action helper threw: ' + ( e && e.stack ? e.stack.split( '\n' ).slice( 0, 3 ).join( ' | ' ) : e ) ) ).then( () => {
 	console.log( lines.length ? lines.join( '\n' ) : 'V2 LOGIC OK' );
 } );

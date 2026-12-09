@@ -246,9 +246,20 @@ final class V2Views implements View {
 		$views  = array();
 
 		foreach ( array_slice( (array) ( $groups[ ServerLinks::slug() ] ?? array() ), 0, 100 ) as $license ) {
-			if ( Servers::is_server( $license ) ) {
-				$view                         = LicenseView::license( $license );
-				$views[ (int) $view['id'] ] = $view;
+			$view                         = LicenseView::license( $license );
+			$views[ (int) $view['id'] ] = $view;
+		}
+
+		// The same sort as the classic list and the menu count: the servers, and the other licenses of the tab (a kept app license) that
+		// the menu counts too, so the number beside the menu and the list agree.
+		$sorted = Servers::sort( array_values( $views ) );
+		$others = array();
+
+		foreach ( $sorted['others'] as $other ) {
+			$note = Servers::other_note( $other );
+
+			if ( $note ) {
+				$others[] = $note;
 			}
 		}
 
@@ -256,7 +267,8 @@ final class V2Views implements View {
 		$new = ServerLinks::url_new();
 
 		return array(
-			'rows'    => self::static_rows( Servers::rows( array_values( $views ) ) ),
+			'rows'    => self::static_rows( Servers::rows( array_values( $sorted['servers'] ), $sorted['resources'] ) ),
+			'others'  => $others,
 			'buttons' => array_map( static fn( array $b ): array => $b + array( 'route' => $new === (string) $b['url'] ? 'servers/new' : '' ), Servers::buttons() ),
 		);
 	}

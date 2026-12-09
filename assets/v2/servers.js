@@ -160,6 +160,7 @@
 
 	function renderList( body, ctx ) {
 		var rows = body.data.rows;
+		var others = body.data.others || [];
 		var live = ( body.live && body.live.rows ) || {};
 		var wrap = h( 'div', { class: 'v2-page' } );
 		var shell = ctx.shell;
@@ -167,7 +168,7 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.servers,
-				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
+				actions: ( rows.length || others.length ? body.data.buttons || [] : [] ).map( function ( b ) {
 					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					// The New server page is inside the dashboard.
@@ -180,8 +181,13 @@
 			} )
 		);
 
-		if ( ! rows.length ) {
+		if ( 'empty' === logic.listShape( rows, others ) ) {
 			wrap.appendChild( ui.emptyOffer( shell.empty, ( body.data.buttons || [] )[ 0 ], ctx ) );
+			return wrap;
+		}
+
+		if ( 'others' === logic.listShape( rows, others ) ) {
+			wrap.appendChild( keptBlocks( others, body.data.buttons || [], ctx ) );
 			return wrap;
 		}
 
@@ -233,7 +239,38 @@
 			} )
 		);
 
+		if ( others.length ) {
+			wrap.appendChild( keptBlocks( others, body.data.buttons || [], ctx ) );
+		}
+
 		return wrap;
+	}
+
+	/* The licenses of the tab that are no server (an app license kept after its server was deleted, an ended add-on): the classic list prints
+	 * them as cards and the menu counts them, so they are listed here too. The first button (New server) goes with one that can be used. */
+	function keptBlocks( others, buttons, ctx ) {
+		var b = buttons[ 0 ];
+
+		return h(
+			'div',
+			{ class: 'v2-kept' },
+			others.map( function ( o ) {
+				var go = null;
+
+				if ( o.reusable && b ) {
+					go = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+					if ( b.route ) {
+						go.setAttribute( 'data-v2', 'true' );
+					}
+				}
+
+				return ui.section( o.name, [
+					h( 'p', {}, [ ui.status( 'off', o.state ) ] ),
+					o.text ? h( 'p', { class: 'v2-muted' }, [ o.text ] ) : null,
+					go ? h( 'p', {}, [ go ] ) : null
+				] );
+			} )
+		);
 	}
 
 	// -- one server -----------------------------------------------------------------------------------------------
@@ -372,6 +409,8 @@
 	/* The power state is kept for an hour by the server. When it is not known (first visit after a quiet hour) the live usage route reads it
 	 * from the node, as the classic page's status read does, and the view is read again: once a minute per server at most. */
 	var asked = {};
+	// Services deleted from their page (the delete is queued): nothing is read for them any more, the page is on its way to the list.
+	var gone = {};
 
 	function freshPower( body, ctx ) {
 		var head = ( body.live && body.live.head ) || {};
@@ -810,6 +849,10 @@
 
 		function load( quiet ) {
 			var mine = ++serial;
+			if ( gone[ d.id ] ) {
+				window.clearInterval( timer );
+				return;
+			}
 			if ( ! quiet ) {
 				notice.textContent = t.loadingUsage;
 			}
@@ -820,6 +863,11 @@
 					var memPoints;
 					if ( mine !== serial ) {
 						return;
+					}
+					// A service that is not there any more (deleted from another page, or by the job just now): stop reading it.
+					if ( 404 === reply.status ) {
+						gone[ d.id ] = true;
+						window.clearInterval( timer );
 					}
 					if ( ! reply.ok || ! reply.parsed ) {
 						throw new Error( 'metrics' );
@@ -963,6 +1011,7 @@
 									start: t.working,
 									after: function ( ok ) {
 										if ( ok ) {
+											gone[ d.id ] = true;
 											ctx.navigate( 'servers', true );
 										}
 									}

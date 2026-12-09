@@ -84,6 +84,8 @@
 
 	function load() {
 		if ( busy || 'visible' !== document.visibilityState ) { return; }
+		// No bar on the page (it left for another one, a service is gone): nothing to read.
+		if ( ! ids().length ) { return; }
 		busy = true;
 		var url = config.url + ( config.url.indexOf( '?' ) > -1 ? '&' : '?' ) + 'ids=' + encodeURIComponent( ids().join( ',' ) );
 		window.beltoftApi.call( url, { holder: config } ).then( function ( reply ) {

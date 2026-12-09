@@ -685,6 +685,34 @@ final class Servers {
 	}
 
 	/**
+	 * What the v2 list says about a license on the tab that is no server (the same ones the classic list prints as cards and the menu
+	 * counts): its name, its state, a line of text (a kept app license: paid until, and that it can be used on a new server) and whether
+	 * the New server button belongs with it. Plain text, no HTML.
+	 *
+	 * @param mixed $view License view.
+	 * @return array{name: string, state: string, text: string, reusable: bool}|null
+	 */
+	public static function other_note( $view ): ?array {
+		$parent = self::parent_of( $view );
+
+		if ( $parent ) {
+			$resource = $parent['resource'];
+			$kept     = \BeltoftServices\Apps\AppLicenceKeep::kept( $resource );
+
+			return array(
+				'name'     => (string) ( $view['product'] ?? '' ),
+				'state'    => $kept ? __( 'Kept', 'beltoft-services' ) : Panel::label( (string) $resource->get( 'state' ), $resource ),
+				'text'     => $kept ? \BeltoftServices\Apps\AppLicenceKeep::kept_text( $resource ) : '',
+				'reusable' => $kept && \BeltoftServices\Apps\AppLicenceKeep::reusable( $resource ),
+			);
+		}
+
+		$card = self::ended_card( $view );
+
+		return $card ? array( 'name' => $card['name'], 'state' => $card['state'], 'text' => '', 'reusable' => false ) : null;
+	}
+
+	/**
 	 * A compact row for a license on this tab that has no server to sit under (an ended add-on): its name, its
 	 * state (with the date when the license gives one) and the subscription link.
 	 *
