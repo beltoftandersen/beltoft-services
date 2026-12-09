@@ -42,12 +42,11 @@ final class ClassicLookTest extends TestCase {
 		$this->assertMatchesRegularExpression( '/\.v2-facts \{ display: grid;/', $css );
 		$this->assertStringContainsString( '.v2-tabs ~ .v2-pane:not([aria-labelledby="v2-tab-overview"])', $css );
 		$this->assertStringContainsString( '.v2-table.v2-table--servers td', $css );
-		$this->assertStringContainsString( '.v2-btn:empty { display: none; }', $css );
 	}
 	public function test_the_page_phase_rules_of_the_first_group_are_in_the_sheet(): void {
 		$css = $this->css( 'components.css' );
 
-		$this->assertStringContainsString( '.v2-header.is-stacked {', $css );
+		$this->assertStringContainsString( '.v2-header:has(> .v2-header__back) {', $css );
 		$this->assertStringContainsString( '.v2-fold {', $css );
 		$this->assertStringContainsString( '.v2-fold.is-danger', $css );
 		$this->assertStringContainsString( '.v2-btn.is-link', $css );
@@ -56,6 +55,20 @@ final class ClassicLookTest extends TestCase {
 		// The delete block is a folded row, not an always open card.
 		foreach ( array( 'servers.js', 'databases.js', 'dedicated.js' ) as $file ) {
 			$this->assertStringContainsString( "class: 'v2-fold is-danger'", $this->css( $file ), $file );
+		}
+	}
+
+	public function test_the_merged_sheet_has_one_head_one_rows_variant_and_one_link_button(): void {
+		$css = $this->css( 'components.css' );
+
+		$this->assertStringNotContainsString( 'is-stacked', $css );
+		$this->assertStringNotContainsString( 'facts--rows', $css );
+		$this->assertSame( 1, substr_count( $css, '.v2-btn.is-link, ' ) );
+		$this->assertStringContainsString( '.v2-facts.is-rows {', $css );
+		$this->assertStringContainsString( '.bs-v2 p.v2-end, .v2-end { max-width: none;', $css );
+		foreach ( array( 'servers.js', 'databases.js', 'dedicated.js', 'apps.js', 'billing.js', 'licences.js' ) as $file ) {
+			$this->assertStringNotContainsString( 'is-stacked', $this->css( $file ), $file );
+			$this->assertStringNotContainsString( 'facts--rows', $this->css( $file ), $file );
 		}
 	}
 }

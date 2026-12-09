@@ -288,7 +288,7 @@
 			ui.clear( box );
 			if ( ! paused ) {
 				box.appendChild(
-					h( 'p', {}, [
+					h( 'p', { class: 'v2-end' }, [
 						ui.button( {
 							label: t.dnsAdd,
 							tone: 'primary',
@@ -310,7 +310,7 @@
 					h( 'p', {}, [
 						ui.button( {
 							label: all ? t.dnsShowFewer : fill( t.dnsShowAll, rows.length ),
-							tone: 'secondary',
+							tone: 'link',
 							onClick: function () {
 								all = ! all;
 								draw();
@@ -846,7 +846,7 @@
 		var list = function ( hosts ) {
 			return h(
 				'ul',
-				{ class: 'v2-list' },
+				{ class: 'v2-list is-plain' },
 				hosts.map( function ( host ) {
 					return h( 'li', {}, [ ui.copyable( host, t ) ] );
 				} )
@@ -964,7 +964,7 @@
 						h( 'p', {}, [
 							ui.button( {
 								label: 'dnssec_enable' === mode.offer ? t.dnssecTurnOn : t.dnssecTurnOff,
-								tone: 'secondary',
+								tone: 'dnssec_enable' === mode.offer ? 'primary' : 'secondary',
 								onClick: function () {
 									return run( mode.offer );
 								}

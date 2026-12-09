@@ -41,7 +41,7 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 /* The page beside it: a bar with the name of the open area and the Create menu, then the view. */
 .bs-v2__body { min-width: 0; margin-left: var(--v2-menu-width); }
 .bs-v2__bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: var(--v2-space-4); min-height: calc(var(--v2-topbar-height) + 2px); padding: var(--v2-space-2) var(--v2-edge); background: var(--v2-page-bg); border-bottom: 1px solid var(--v2-box-border); }
-.bs-v2__here { min-width: 0; margin: 0; overflow: hidden; font-family: var(--v2-font-heading); font-size: var(--v2-text-size-title); font-weight: var(--v2-weight-medium); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.bs-v2__here { min-width: 0; margin: 0; overflow: hidden; font-family: var(--v2-font-heading); font-size: var(--v2-text-size-title); font-weight: var(--v2-weight-medium); word-spacing: var(--v2-heading-spacing); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .bs-v2__create { position: relative; flex: none; margin-left: auto; }
 .bs-v2__create summary { display: flex; align-items: center; gap: var(--v2-space-3); min-height: var(--v2-button-height); padding: 0 var(--v2-space-4); border-radius: var(--v2-radius); background: var(--v2-button-main-bg); color: var(--v2-button-main-text); font-weight: var(--v2-weight-medium); list-style: none; cursor: pointer; user-select: none; transition: background var(--v2-fast) var(--v2-ease); }
 .bs-v2__create summary::-webkit-details-marker { display: none; }

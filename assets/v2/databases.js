@@ -208,7 +208,6 @@
 		} );
 		var wrap = h( 'div', { class: 'v2-server-head' }, [ node ] );
 
-		node.classList.add( 'is-stacked' );
 		if ( head.group && 'ready' !== head.group && head.message ) {
 			wrap.appendChild( ui.notice( 'failed' === head.group ? 'error' : 'info', head.message ) );
 		}

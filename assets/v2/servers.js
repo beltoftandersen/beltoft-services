@@ -394,7 +394,6 @@
 		} );
 		var wrap = h( 'div', { class: 'v2-server-head' }, [ node ] );
 
-		node.classList.add( 'is-stacked' );
 		if ( l.note ) {
 			wrap.appendChild( h( 'p', { class: 'v2-muted' }, [ l.note ] ) );
 		}

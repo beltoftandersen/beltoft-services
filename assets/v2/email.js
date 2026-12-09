@@ -94,8 +94,8 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.email,
-				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'secondary', href: b.url } );
+				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b, i, all ) {
+					return ui.button( { label: b.label, tone: all.length - 1 === i ? 'primary' : 'secondary', href: b.url } );
 				} )
 			} )
 		);
@@ -597,6 +597,7 @@
 
 		function openForm( opener ) {
 			var local = ui.field( { label: t.mailLocal, name: 'local', maxlength: 64, placeholder: 'info', hint: '@' + p.shown } );
+			local.node.classList.add( 'has-suffix' );
 			var name = ui.field( { label: t.mailNameShown, name: 'name', maxlength: 100 } );
 			var pw = secretField( { label: t.mailPassword, name: 'password', hint: p.password.hint } );
 			var again = secretField( { label: t.mailRepeat, name: 'password_again' } );

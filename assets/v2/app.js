@@ -395,6 +395,18 @@
 	function namedByBar() {
 		var head = view.querySelector( '.v2-header' );
 		var name = head ? head.querySelector( '.v2-header__title' ) : null;
+		var own = '';
+		if ( head && name && head.querySelector( '.v2-header__back' ) && menuHere && '' !== menuHere.textContent ) {
+			// A page with a way back: the bar reads "Area / name", as the classic bar does (markMenu wrote the area again for this page).
+			var copy = name.cloneNode( true );
+			copy.querySelectorAll( '.v2-header__hint' ).forEach( function ( hint ) {
+				hint.remove();
+			} );
+			own = copy.textContent.trim();
+			if ( '' !== own ) {
+				menuHere.textContent = menuHere.textContent + ' / ' + own;
+			}
+		}
 		if ( head ) {
 			head.classList.toggle(
 				'is-in-bar',

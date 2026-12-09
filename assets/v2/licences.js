@@ -206,7 +206,7 @@
 		wrap.appendChild( header( body, ctx ) );
 		var facts = ui.facts( live.facts || [], t );
 
-		facts.classList.add( 'v2-facts--rows' );
+		facts.classList.add( 'is-rows' );
 		pane.appendChild( ui.section( t.licDetails, [ facts ] ) );
 		if ( 'ended' === live.phase ) {
 			pane.appendChild( ui.notice( 'info', t.licEnded ) );

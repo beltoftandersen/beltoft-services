@@ -62,6 +62,7 @@
 	function newAlias( ctx, d, p, live ) {
 		var t = d.t;
 		var local = ui.field( { label: t.mailLocal, name: 'alias', maxlength: 64, placeholder: t.mailAliasExample, hint: '@' + p.shown } );
+		local.node.classList.add( 'has-suffix' );
 		var boxes = ( live.mailboxes || [] ).filter( function ( b ) {
 			return b.email;
 		} );
@@ -199,7 +200,7 @@
 		var state = logic.checkButton( next, Math.floor( Date.now() / 1000 ), label, ( live.dns && live.dns.next_text ) || label );
 		var btn = ui.button( {
 			label: state.label,
-			tone: 'secondary',
+			tone: 'primary',
 			disabled: state.disabled,
 			onClick: function () {
 				return E.run( ctx, d, g.check.kind );
@@ -354,17 +355,46 @@
 
 	// -- Connect --------------------------------------------------------------------------------------------------
 
-	function use( title, host, port, security, t ) {
-		return ui.group( title, [
-			ui.facts(
-				[
-					{ label: t.mailServer, copy: host },
-					{ label: t.mailPort, copy: String( port ) },
-					{ label: t.mailSecurity, value: security }
-				],
-				t
-			)
-		] );
+	/* The four ways to connect as one table (what it is for, server, port, security), as the classic page prints them. */
+	function uses( p, t ) {
+		var rows = [
+			{ title: t.mailImap, port: p.imap, security: t.mailSsl },
+			{ title: t.mailPop, port: p.pop, security: t.mailSsl },
+			{ title: fill( t.mailSmtpPort, p.smtp[ 0 ] ), port: p.smtp[ 0 ], security: t.mailSsl },
+			{ title: fill( t.mailSmtpPort, p.smtp[ 1 ] ), port: p.smtp[ 1 ], security: t.mailStarttls }
+		];
+
+		return ui.table( {
+			label: t.mailConnectTitle,
+			columns: [
+				{
+					label: null,
+					sr: t.mailConnectTitle,
+					node: function ( r ) {
+						return r.title;
+					}
+				},
+				{
+					label: t.mailServer,
+					node: function ( r ) {
+						return ui.copyable( p.host, t );
+					}
+				},
+				{
+					label: t.mailPort,
+					node: function ( r ) {
+						return ui.copyable( String( r.port ), t );
+					}
+				},
+				{
+					label: t.mailSecurity,
+					node: function ( r ) {
+						return r.security;
+					}
+				}
+			],
+			rows: rows
+		} );
 	}
 
 	panes.settings = function ( p, d ) {
@@ -378,10 +408,7 @@
 		} else {
 			kids.push(
 				h( 'p', { class: 'v2-muted' }, [ t.mailConnectText ] ),
-				use( t.mailImap, p.host, p.imap, t.mailSsl, t ),
-				use( t.mailPop, p.host, p.pop, t.mailSsl, t ),
-				use( fill( t.mailSmtpPort, p.smtp[ 0 ] ), p.host, p.smtp[ 0 ], t.mailSsl, t ),
-				use( fill( t.mailSmtpPort, p.smtp[ 1 ] ), p.host, p.smtp[ 1 ], t.mailStarttls, t )
+				uses( p, t )
 			);
 		}
 		if ( p.dav ) {
@@ -391,7 +418,7 @@
 			kids.push(
 				h( 'p', { class: 'v2-actions' }, [
 					p.webmail ? ui.button( { label: t.mailWebmail, tone: 'primary', href: p.webmail, external: true } ) : null,
-					p.guide ? ui.button( { label: t.mailGuide, tone: 'secondary', href: p.guide } ) : null
+					p.guide ? ui.button( { label: t.mailGuide, tone: 'link', href: p.guide } ) : null
 				] )
 			);
 		}

@@ -174,7 +174,7 @@
 
 	/* Key and value rows (label left, value beside it) in a panel, as the classic detail tables. */
 	function rowFacts( list ) {
-		list.classList.add( 'v2-facts--rows' );
+		list.classList.add( 'is-rows' );
 
 		return list;
 	}

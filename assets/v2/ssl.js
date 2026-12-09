@@ -28,8 +28,8 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.ssl,
-				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'secondary', href: b.url } );
+				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b, i, all ) {
+					return ui.button( { label: b.label, tone: all.length - 1 === i ? 'primary' : 'secondary', href: b.url } );
 				} )
 			} )
 		);
@@ -514,7 +514,7 @@
 			buttons.push(
 				ui.button( {
 					label: m.change.label,
-					tone: 'secondary',
+					tone: 'primary',
 					onClick: function ( btn ) {
 						changeDialog( ctx, d, m.change, btn );
 					}
@@ -551,7 +551,7 @@
 				h( 'p', {}, [
 					ui.dangerButton( {
 						label: m.cancel.label,
-						tone: 'secondary',
+						tone: 'danger',
 						confirmTone: 'danger',
 						confirmLabel: m.cancel.label,
 						text: m.cancel.text,
@@ -583,6 +583,7 @@
 		pane.appendChild( ui.section( d.t.sslCertificate, [ ui.facts( live.facts || [], d.t ) ] ) );
 		if ( live.validation ) {
 			pane.appendChild( validation( live.validation, d.t ) );
+			pane.lastChild.classList.add( 'is-panel' );
 		}
 		if ( live.downloads ) {
 			pane.appendChild( downloads( ctx, d, live.downloads ) );
