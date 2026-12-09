@@ -347,6 +347,11 @@ final class MailboxesTest extends MailTestCase {
 
 		\BeltoftServices\Jobs::act( $r->id(), Mailboxes::CREATE, array( 'email' => 'a@race2.example', 'name' => 'a', 'quota' => 100 ) );
 		$this->assertNull( $this->mailcow->mailbox( 'a@race2.example' ), 'The job found nothing to make.' );
+		$fresh = Resource::find( $r->id() );
+		$this->assertTrue( $fresh->get( 'last_result' )['ok'], 'The job ends as done, not as a failure.' );
+		$this->assertStringNotContainsString( 'could not be stored', (string) wp_json_encode( $fresh->get( 'last_result' ) ), 'No failure sentence for the customer.' );
+		$this->assertSame( array(), (array) $fresh->get( 'mail_cancelled' ), 'The marker is used up.' );
+		$this->assertSame( array(), $this->mails, 'No alert or mail for a deleted mailbox.' );
 	}
 
 	public function test_a_delete_after_the_create_ran_deletes_the_mailbox(): void {

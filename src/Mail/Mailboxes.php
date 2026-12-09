@@ -240,6 +240,15 @@ final class Mailboxes {
 				return StepResult::done( self::said( self::created_text( ! empty( $args['own'] ) ) ) );
 			}
 
+			$cancelled = array_values( array_diff( (array) $r->get( 'mail_cancelled' ), array( $email ) ) );
+
+			if ( count( $cancelled ) !== count( (array) $r->get( 'mail_cancelled' ) ) ) {
+				// The customer deleted the mailbox before this job ran: nothing to do, nothing to tell.
+				$r->set( array( 'mail_cancelled' => $cancelled ) );
+
+				return StepResult::done();
+			}
+
 			return StepResult::fail( 'The password was not kept.', self::said( __( 'The password could not be stored. Try again later.', 'beltoft-services' ) ) );
 		}
 
@@ -443,6 +452,8 @@ final class Mailboxes {
 			static function () use ( $r, $email, &$outcome ): bool {
 				if ( 'pending' === MailAccess::state( $r, $email ) && ! MailAccess::sent( $r, $email ) ) {
 					MailAccess::purge( $r, $email );
+					// The job that was queued for it ends quietly (run_create), not with a failure for a mailbox deleted on purpose.
+					$r->set( array( 'mail_cancelled' => array_values( array_unique( array_merge( (array) $r->get( 'mail_cancelled' ), array( $email ) ) ) ) ) );
 
 					return true;
 				}
