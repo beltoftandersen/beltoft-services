@@ -64,8 +64,8 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.domains,
-				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
+				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b, i, all ) {
+					var btn = ui.button( { label: b.label, tone: all.length - 1 === i ? 'primary' : 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					if ( b.route ) {
 						btn.setAttribute( 'data-v2', 'true' );
@@ -97,7 +97,6 @@
 			columns: [
 				{
 					label: shell.domain,
-					width: 'wide',
 					node: function ( row ) {
 						return h( 'span', { class: 'v2-cell-name' }, [
 							h( 'a', { href: row.route ? ctx.routeUrl( row.route ) : row.url, 'data-v2': row.route ? true : null }, [

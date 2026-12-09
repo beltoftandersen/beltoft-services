@@ -94,8 +94,8 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.email,
-				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					return ui.button( { label: b.label, tone: 'secondary', href: b.url } );
+				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b, i, all ) {
+					return ui.button( { label: b.label, tone: all.length - 1 === i ? 'primary' : 'secondary', href: b.url } );
 				} )
 			} )
 		);

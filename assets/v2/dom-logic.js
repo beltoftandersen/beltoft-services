@@ -44,7 +44,8 @@
 			return { tone: row.claim.tone, text: row.claim.state };
 		}
 
-		return { tone: l ? l.tone : 'off', text: l ? l.state : '' };
+		// An expired registration is red, as the classic list prints it.
+		return { tone: l && l.expired ? 'bad' : l ? l.tone : 'off', text: l ? l.state : '' };
 	}
 
 	/* What the column "Registered until" says: the date the registration ends, always (the renewal line of the subscription is another date

@@ -13,7 +13,8 @@
 .v2-code code, .v2-copyable code { font-family: var(--v2-font-code); font-size: var(--v2-text-size-small); }
 .v2-lines { display: block; font-style: normal; }
 .v2-lines > span { display: block; }
-.v2-list { margin: 0; padding-left: var(--v2-space-5); }
+.v2-list { margin: 0 0 var(--v2-space-4); padding-left: var(--v2-space-5); }
+.v2-list.is-plain { padding-left: 0; list-style: none; }
 .v2-steps { margin: var(--v2-space-3) 0; padding-left: var(--v2-space-5); }
 .v2-steps:not(.v2-progress .v2-steps) > li { margin-bottom: var(--v2-space-2); }
 .v2-steps > li > .v2-group { margin-top: var(--v2-space-3); }
@@ -90,6 +91,7 @@
 /* explanatory sentences are in full ink, as in the classic page; the muted tone is for units and hints inside a line */
 .v2-section p.v2-muted, .v2-pane p.v2-muted, .v2-field__hint { color: var(--v2-text); }
 .v2-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--v2-space-6); }
+.v2-end { text-align: right; }
 .v2-nowrap { white-space: nowrap; }
 .v2-pane-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--v2-space-3) var(--v2-space-5); margin-top: var(--v2-space-4); padding-top: var(--v2-space-4); border-top: 1px solid var(--v2-divider); }
 .v2-pane-foot > p { margin: 0; }
@@ -175,6 +177,7 @@
 .v2-table .v2-stat__label { white-space: nowrap; }
 .v2-table .v2-stat__sub { display: none; }
 .v2-table .v2-status { white-space: normal; align-items: baseline; }
+.v2-table--servers .v2-cell-name .v2-muted { color: var(--v2-text); font-size: var(--v2-text-size-small); }
 .v2-table--servers th:nth-child(2) { width: 22%; }
 .v2-table--servers th:nth-child(3) { width: 30%; }
 .v2-cols .v2-table--servers th:nth-child(4), .v2-cols .v2-table--servers td:nth-child(4) { display: none; }
@@ -184,6 +187,7 @@
 /* the list of an area (servers, databases, domains, ...): one boxed row for each item, as the classic lists; the header row stays for readers of the screen only */
 @media (min-width: 601px) {
 	.v2-table.v2-table--servers table { border-collapse: separate; border-spacing: 0 var(--bs-list-gap); margin: calc(var(--bs-list-gap) * -1) 0; }
+	.v2-table.v2-table--servers table { table-layout: auto; }
 	.v2-table.v2-table--servers thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 	.v2-table.v2-table--servers td { padding: var(--bs-list-pad-y) var(--bs-list-pad-x); border: solid var(--v2-box-border); border-width: 1px 0; vertical-align: middle; background: var(--v2-box-bg); }
 	.v2-table.v2-table--servers td:first-child { border-left-width: 1px; border-radius: var(--v2-radius) 0 0 var(--v2-radius); }
@@ -316,7 +320,10 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 .v2-choices.is-list { grid-template-columns: minmax(0, 1fr); max-width: var(--v2-field-width); gap: var(--v2-space-3); }
 .v2-choices.is-list .v2-choice { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--v2-space-3); align-items: start; }
 .v2-choices.is-list .v2-choice input { position: static; opacity: 1; margin-top: var(--v2-space-1); accent-color: var(--v2-accent); }
-.v2-choices.is-list .v2-choice label, .v2-choices.is-list .v2-choice input:checked + label, .v2-choices.is-list .v2-choice input:focus-visible + label { padding: 0; border: 0; background: none; }
+.v2-choices.is-list .v2-choice label, .v2-choices.is-list .v2-choice input:checked + label, .v2-choices.is-list .v2-choice input:focus-visible + label { padding: 0; border: 0; background: none; box-shadow: none; }
+.v2-choices.is-list .v2-choice input:checked + label::after { display: none; }
+.v2-choices.is-list > legend { margin-bottom: var(--v2-space-2); }
+.v2-choices.is-list .v2-choice input { width: 20px; height: 20px; margin-top: 0; }
 .v2-choices-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(14em, 1fr)); gap: var(--v2-space-4); margin: var(--v2-space-4) 0; }
 .v2-switch input, .v2-choice input[type=checkbox], .v2-ack input { accent-color: var(--v2-accent); }
 .v2-switch label { display: inline-flex; align-items: center; gap: var(--v2-space-2); cursor: pointer; }
