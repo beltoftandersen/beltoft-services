@@ -400,7 +400,12 @@ final class RecordRoutes {
 		}
 
 		if ( ! $pending && ! ZoneAccess::editable( $r, get_current_user_id() ) ) {
-			return self::failure( new \WP_Error( 'not_ours', __( 'The DNS of this domain is not hosted here, so its records cannot be changed.', 'beltoft-services' ) ), 409 );
+			// A domain whose DNS is with us but whose zone is not served yet says so, as the page's own words do ("DNS with us").
+			$text = ZoneAccess::awaiting_zone( $r, get_current_user_id() )
+				? __( 'The DNS zone of this domain is not set up yet. Contact support.', 'beltoft-services' )
+				: __( 'The DNS of this domain is not hosted here, so its records cannot be changed.', 'beltoft-services' );
+
+			return self::failure( new \WP_Error( 'not_ours', $text ), 409 );
 		}
 
 		if ( $write ) {

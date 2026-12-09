@@ -239,6 +239,18 @@ class RecordRoutesTest extends TestCase {
 		$this->assertSame( array(), $this->writes() );
 	}
 
+	public function test_a_domain_with_dns_with_us_but_no_zone_yet_says_the_zone_is_not_set_up(): void {
+		$r        = $this->domain( $this->user, 'nozone.example', array( 'zone_ready' => false ) );
+		$response = $this->call( 'GET', $r->id() . '/dns-records', $this->user );
+		$this->assertSame( 409, $response->get_status() );
+		$this->assertSame( 'not_ours', $response->get_data()['code'] );
+		$this->assertSame( 'The DNS zone of this domain is not set up yet. Contact support.', $response->get_data()['message'] );
+
+		$custom   = $this->domain( $this->user, 'custom2.example', array( 'ns_mode' => 'custom' ) );
+		$response = $this->call( 'GET', $custom->id() . '/dns-records', $this->user );
+		$this->assertSame( 'The DNS of this domain is not hosted here, so its records cannot be changed.', $response->get_data()['message'] );
+	}
+
 	public function test_a_paused_service_is_403_paused_with_its_own_message(): void {
 		$r = $this->domain( $this->user, 'paused.example', array( 'records_off' => true ) );
 		foreach ( array( $this->call( 'PUT', $r->id() . '/dns-records/A/www', $this->user, $this->a( '192.0.2.1' ) ), $this->call( 'GET', $r->id() . '/dns-records', $this->user ), $this->call( 'DELETE', $r->id() . '/dns-records/A/www', $this->user ) ) as $response ) {

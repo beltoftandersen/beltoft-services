@@ -55,6 +55,24 @@ final class ZoneAccess {
 	}
 
 	/**
+	 * Is the DNS of this live domain with us, but no zone served for the customer yet? Then the records cannot be changed, and the reason
+	 * is that the zone is not set up, not that the DNS is hosted elsewhere.
+	 */
+	public static function awaiting_zone( Resource $r, int $user_id ): bool {
+		if ( $user_id <= 0 || ! in_array( $r->get( 'driver' ), array( 'domain', 'dns' ), true ) || ! $r->is_live() || 'ready' !== $r->get( 'state' ) || $r->folded_into() > 0 || (int) ( $r->license()['user_id'] ?? 0 ) !== $user_id ) {
+			return false;
+		}
+
+		$name = strtolower( (string) $r->get( 'domain' ) );
+
+		if ( '' === $name || $r->get( 'dns_external' ) || $r->get( 'records_off' ) || ( 'domain' === $r->get( 'driver' ) && 'custom' === $r->get( 'ns_mode' ) ) ) {
+			return false;
+		}
+
+		return ! Zone::served_for( $name, $user_id ) && ! ( 'domain' === $r->get( 'driver' ) && ( 'other' === Zone::owner( $r ) || $r->get( 'zone_ready' ) || $r->get( 'zone_claimed' ) ) );
+	}
+
+	/**
 	 * May this customer edit the records of the resource's zone? True for a live, ready domain or DNS service whose
 	 * zone our own DNS serves for them: not paused, not hosted elsewhere, not on custom name servers, and a zone
 	 * that is theirs. The one rule behind the app domain list and the DNS record routes.

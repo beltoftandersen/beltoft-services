@@ -146,10 +146,41 @@ final class Ssl extends ServiceArea {
 			'name'    => '' !== (string) $resource->get( 'ssl_name' ) ? \BeltoftServices\Domains\HostName::display( (string) $resource->get( 'ssl_name' ) ) : (string) ( $view['product'] ?? '' ),
 			'details' => (string) ( $view['product'] ?? '' ),
 			'state'   => 'ready' === (string) $resource->get( 'state' ) ? Panels::status_text( $resource ) : $state,
-			'tone'    => $tone,
+			'tone'    => 'ready' === (string) $resource->get( 'state' ) ? self::tone_of( $resource, $tone ) : $tone,
 			'extra'   => '' !== $valid ? sprintf( /* translators: %s: date. */ __( 'Valid to %s', 'beltoft-services' ), $valid ) : '',
 			'action'  => array(),
 		);
+	}
+
+	/**
+	 * The tone of a ready certificate: the one its word (Panels::status_text) says, not the one of the resource state, which is ready
+	 * for a cancelled or rejected order as well. Cancelled, rejected and failed are off, expired is bad, waiting is busy, active is ok.
+	 *
+	 * @param Resource $resource Resource.
+	 * @param string   $fallback Tone of the resource state.
+	 */
+	public static function tone_of( Resource $resource, string $fallback ): string {
+		$status = (string) $resource->get( 'ssl_status' );
+
+		if ( $resource->get( 'ssl_cancelled' ) || in_array( $status, array( 'REJ', 'FAI' ), true ) ) {
+			return 'off';
+		}
+
+		if ( 'EXP' === $status ) {
+			return 'bad';
+		}
+
+		if ( 'REQ' === $status ) {
+			return 'busy';
+		}
+
+		if ( 'ACT' === $status ) {
+			$to = (int) strtotime( (string) $resource->get( 'ssl_valid_to' ) . ' UTC' );
+
+			return $to > 0 && $to < time() ? 'bad' : ( $resource->get( 'ssl_reissue_pending' ) ? 'busy' : 'ok' );
+		}
+
+		return $fallback;
 	}
 
 	/**

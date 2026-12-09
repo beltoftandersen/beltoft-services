@@ -91,10 +91,12 @@
 			ui.clear( soldOut );
 
 			if (
+				! blocked &&
 				! list.some( function ( p ) {
 					return p.stock;
 				} )
 			) {
+				// One message for one state: when the page already says new databases are not available, it does not add the sold out line.
 				soldOut.appendChild( h( 'p', { class: 'v2-muted' }, [ t.dbNewSoldOut ] ) );
 			}
 

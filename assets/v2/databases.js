@@ -101,7 +101,7 @@
 		wrap.appendChild(
 			ui.pageHeader( {
 				title: shell.databases,
-				actions: ( body.data.buttons || [] ).map( function ( b ) {
+				actions: ( rows.length ? body.data.buttons || [] : [] ).map( function ( b ) {
 					var btn = ui.button( { label: b.label, tone: 'secondary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
 
 					// The New database page is inside the dashboard.
@@ -418,7 +418,7 @@
 			failed: t.statusFailed
 		};
 
-		rows.push( { label: t.status, value: ready && 'stopped' === head.power ? t.stopped : word[ p.kind ] } );
+		rows.push( { label: t.status, value: logic.statusRow( head, ready, { busy: t.busy, stopped: t.stopped }, word[ p.kind ] ) } );
 		rows.push( { label: t.dbEngine, value: p.engine }, { label: t.size, value: p.size } );
 		if ( p.backups ) {
 			rows.push( { label: t.backups, value: p.backups.text }, { label: t.dbLastBackup, value: p.backups.last_ok || t.dbNoneYet } );

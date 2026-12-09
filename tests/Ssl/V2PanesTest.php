@@ -57,6 +57,32 @@ final class V2PanesTest extends SslTestCase {
 		$this->assertNotSame( '', $answer['body']['live']['rows'][ $r->id() ]['valid'] );
 	}
 
+	public function test_the_tone_of_a_row_follows_the_certificate_status_not_the_resource_state(): void {
+		$r    = $this->mine();
+		$area = ServiceArea::get( Ssl::class );
+		$view = \BeltoftLicenses\Account\View::license( $r->license() );
+
+		$this->assertSame( 'ready', (string) $r->get( 'state' ) );
+
+		foreach ( array( 'FAI' => 'off', 'REJ' => 'off', 'EXP' => 'bad', 'REQ' => 'busy' ) as $status => $tone ) {
+			$r->set( array( 'ssl_status' => $status ) );
+			$row = $area->row( $view, Resource::find( $r->id() ) );
+
+			$this->assertSame( $tone, $row['tone'], $status );
+		}
+
+		$r->set( array( 'ssl_status' => 'REQ' ) );
+		$this->assertSame( Panels::status_text( Resource::find( $r->id() ) ), $area->row( $view, Resource::find( $r->id() ) )['state'] );
+
+		$r->set( array( 'ssl_status' => 'ACT', 'ssl_cancelled' => 1 ) );
+		$row = $area->row( $view, Resource::find( $r->id() ) );
+		$this->assertSame( 'Cancelled', $row['state'] );
+		$this->assertSame( 'off', $row['tone'] );
+
+		$r->set( array( 'ssl_status' => 'ACT', 'ssl_cancelled' => 0, 'ssl_valid_to' => gmdate( 'Y-m-d H:i:s', time() + 30 * DAY_IN_SECONDS ) ) );
+		$this->assertSame( 'ok', $area->row( $view, Resource::find( $r->id() ) )['tone'] );
+	}
+
 	public function test_the_page_states_what_the_classic_builders_state(): void {
 		$r      = $this->mine();
 		$answer = $this->answer( $r );

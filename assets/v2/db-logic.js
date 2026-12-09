@@ -48,6 +48,16 @@
 		return { tone: head.tone || 'off', text: head.badge || '' };
 	}
 
+	/* The word of the Status row of a ready database: Busy while the head says Busy, Stopped while it is stopped, else the word of the kind
+	 * (Ready). One word for one state: the row does not say Ready under a head that says Busy. */
+	function statusRow( head, ready, words, fallback ) {
+		if ( ready && head && head.show_power && head.power_busy ) {
+			return words.busy;
+		}
+
+		return ready && head && 'stopped' === head.power ? words.stopped : fallback;
+	}
+
 	/* Milliseconds until a database is read again by itself, 0 for never: every five seconds while it is built or restored or a job runs
 	 * on it (a new password, a memory setting, a power change). The access list that is being applied is followed by its own pane. */
 	function wait( body ) {
@@ -176,6 +186,7 @@
 		dataRoute: dataRoute,
 		rowOf: rowOf,
 		headStatus: headStatus,
+		statusRow: statusRow,
 		wait: wait,
 		withPassword: withPassword,
 		waitKey: waitKey,
