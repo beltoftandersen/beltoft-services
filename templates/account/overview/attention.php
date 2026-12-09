@@ -15,7 +15,7 @@ defined( 'ABSPATH' ) || exit;
 	<?php foreach ( $items as $beltoft_services_item ) : ?>
 		<div>
 			<span class="beltoft-services-state is-<?php echo esc_attr( $beltoft_services_item['tone'] ); ?>"><?php echo esc_html( $beltoft_services_item['state'] ); ?></span>
-			<span><b><?php echo esc_html( $beltoft_services_item['name'] ); ?></b><?php echo esc_html( $beltoft_services_item['sep'] ?? '' ); ?> <?php echo esc_html( $beltoft_services_item['text'] ); ?></span>
+			<span><?php if ( '' !== (string) $beltoft_services_item['name'] ) : ?><b><?php echo esc_html( $beltoft_services_item['name'] ); ?></b><?php echo esc_html( $beltoft_services_item['sep'] ?? '' ); ?> <?php endif; ?><?php echo esc_html( $beltoft_services_item['text'] ); ?></span>
 			<a href="<?php echo esc_url( $beltoft_services_item['link'] ); ?>"><?php echo esc_html( $beltoft_services_item['label'] ); ?></a>
 			<?php if ( ! empty( $beltoft_services_item['link2'] ) ) : ?>
 				<a href="<?php echo esc_url( $beltoft_services_item['link2'] ); ?>"><?php echo esc_html( $beltoft_services_item['label2'] ?? '' ); ?></a>

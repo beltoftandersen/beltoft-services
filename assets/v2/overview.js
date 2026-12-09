@@ -15,7 +15,12 @@
 	// What waits for the customer or is being worked on: the state, whose it is, and where to go.
 	function attention( items ) {
 		return items.map( function ( item ) {
-			var text = [ ui.status( item.tone, item.state ), ' ', h( 'strong', {}, [ item.name ] ), ( item.sep || '' ) + ' ' + item.text ];
+			// An item with no name (the card line) prints no empty bold part and no separator.
+			var text = [ ui.status( item.tone, item.state ), ' ' ];
+			if ( item.name ) {
+				text.push( h( 'strong', {}, [ item.name ] ) );
+			}
+			text.push( ( item.name ? ( item.sep || '' ) + ' ' : '' ) + item.text );
 			var buttons = [ ui.button( { label: item.label, href: item.link, small: true, tone: 'secondary' } ) ];
 
 			// A second way on (a failed payment: pay the invoice, or update the card).

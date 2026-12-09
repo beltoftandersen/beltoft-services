@@ -41,14 +41,28 @@ final class CardExpiring extends \WC_Email {
 	 * Default subject.
 	 */
 	public function get_default_subject() {
-		return __( 'Your saved card expires soon', 'beltoft-services' );
+		return ! empty( $this->values['card_expired'] ) ? __( 'Your saved card has expired', 'beltoft-services' ) : __( 'Your saved card expires soon', 'beltoft-services' );
 	}
 
 	/**
 	 * Default heading.
 	 */
 	public function get_default_heading() {
-		return __( 'Your saved card expires soon', 'beltoft-services' );
+		return $this->get_default_subject();
+	}
+
+	/**
+	 * The subject: the owner's own text when one is saved, else the variant of this send (expires soon, has expired).
+	 */
+	public function get_subject() {
+		return '' !== trim( (string) ( $this->settings['subject'] ?? '' ) ) ? parent::get_subject() : $this->get_default_subject();
+	}
+
+	/**
+	 * The heading: the owner's own text when one is saved, else the variant of this send.
+	 */
+	public function get_heading() {
+		return '' !== trim( (string) ( $this->settings['heading'] ?? '' ) ) ? parent::get_heading() : $this->get_default_heading();
 	}
 
 	/**
@@ -70,6 +84,7 @@ final class CardExpiring extends \WC_Email {
 			$this->values    = array(
 				'customer_name' => (string) ( $user->first_name ? $user->first_name : $user->display_name ),
 				'card_last4'    => preg_replace( '/\D/', '', $last4 ),
+				// The site's date format (a date, no time); the alias alert keeps ServiceEmail::DATE_TIME because it needs a time.
 				'card_date'     => wp_date( (string) get_option( 'date_format', 'j F Y' ), $ends, new \DateTimeZone( 'UTC' ) ),
 				'card_expired'  => $expired,
 				'card_url'      => esc_url_raw( $url ),

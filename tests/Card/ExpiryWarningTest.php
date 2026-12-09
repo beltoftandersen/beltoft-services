@@ -25,6 +25,7 @@ final class ExpiryWarningTest extends \BeltoftServices\Tests\Usage\UsageTestCase
 	}
 
 	public function tear_down(): void {
+		$this->set_email_enabled( true );
 		unset( WC()->payment_gateways()->payment_gateways['stripe_cc'] );
 		Overview::reset();
 		wp_set_current_user( 0 );
@@ -249,5 +250,118 @@ final class ExpiryWarningTest extends \BeltoftServices\Tests\Usage\UsageTestCase
 			$this->assertStringContainsString( '<a href="http://example.org/pm/">Update card</a>', $html );
 			$this->assertStringNotContainsString( '<', $plain );
 		}
+	}
+
+	private function set_email_enabled( bool $on ): void {
+		foreach ( WC()->mailer()->get_emails() as $email ) {
+			if ( $email instanceof \BeltoftServices\Emails\CardExpiring ) {
+				$email->enabled = $on ? 'yes' : 'no';
+			}
+		}
+	}
+
+	public function test_a_failed_send_leaves_no_record_and_the_next_run_sends(): void {
+		$user = $this->customer( 0 );
+		$this->set_email_enabled( false );
+
+		$this->assertSame( 0, ExpiryWarning::run() );
+		$this->assertCount( 0, $this->mails );
+		$this->assertSame( '', (string) Account::for_user( $user )->get_meta( ExpiryWarning::META ) );
+
+		$this->set_email_enabled( true );
+		$this->assertSame( 1, ExpiryWarning::run() );
+		$this->assertSame( 0, ExpiryWarning::run() );
+		$this->assertCount( 1, $this->mails );
+	}
+
+	public function test_a_card_seen_first_when_it_has_expired_gets_one_mail_that_says_so_in_subject_heading_and_body(): void {
+		$user = $this->customer( -1 );
+		$this->assertSame( 1, ExpiryWarning::run() );
+		$this->assertSame( 0, ExpiryWarning::run() );
+
+		$this->assertCount( 1, $this->mails );
+		$this->assertSame( 'Your saved card has expired', $this->mails[0]['subject'] );
+		$this->assertStringContainsString( 'Your saved card has expired', (string) $this->mails[0]['message'] );
+		$this->assertStringContainsString( 'ending in 4242 has expired', (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( (string) $this->mails[0]['message'] ) ) );
+		$this->assertNotNull( $user );
+	}
+
+	public function test_the_mail_is_built_in_the_language_of_the_first_order(): void {
+		$this->settings( array( 'usage_order_language_meta' => '_bs_test_lang' ) );
+		add_filter( 'get_available_languages', static fn( $l ) => array_merge( (array) $l, array( 'da_DK' ) ) );
+		$old                           = $GLOBALS['wp_locale_switcher'];
+		$GLOBALS['wp_locale_switcher'] = new \WP_Locale_Switcher();
+		$GLOBALS['wp_locale_switcher']->init();
+
+		$user  = $this->customer( 0 );
+		$order = wc_create_order();
+		$order->update_meta_data( '_bs_test_lang', 'da' );
+		$order->save();
+		$account = Account::for_user( $user );
+		$account->set_parent_id( $order->get_id() );
+		$account->save();
+
+		$locale = '';
+		$spy    = static function ( $date ) use ( &$locale ) {
+			$locale = determine_locale();
+			return $date;
+		};
+		add_filter( 'wp_date', $spy );
+		$this->assertSame( 1, ExpiryWarning::run() );
+		remove_filter( 'wp_date', $spy );
+		$GLOBALS['wp_locale_switcher'] = $old;
+
+		$this->assertSame( 'da_DK', $locale );
+	}
+
+	public function test_a_card_that_expires_in_december_is_warned_about_with_the_last_day_of_the_year(): void {
+		$user = $this->customer( 12 - (int) gmdate( 'n' ) );
+		$item = ExpiryWarning::item( $user );
+
+		$this->assertNotNull( $item );
+		$this->assertStringContainsString( wp_date( (string) get_option( 'date_format' ), gmmktime( 0, 0, 0, 12, 31, (int) gmdate( 'Y' ) ), new \DateTimeZone( 'UTC' ) ), $item['text'] );
+
+		// A card of January: the window opens in December, across the year end.
+		$year = (int) gmdate( 'Y' ) + 1;
+		$jan  = $this->new_user();
+		wp_set_current_user( $jan );
+		$token = new \WC_Payment_Token_CC();
+		$token->set_gateway_id( 'stripe_cc' );
+		$token->set_token( 'pm_jan' );
+		$token->set_user_id( $jan );
+		$token->set_card_type( 'visa' );
+		$token->set_last4( '0101' );
+		$token->set_expiry_month( '01' );
+		$token->set_expiry_year( (string) $year );
+		$token->save();
+		\WC_Payment_Tokens::set_users_default( $jan, $token->get_id() );
+		$plans = $this->usage_product();
+		$this->usage_vm( $plans['u-None'], $jan, 5, Account::for_user( $jan )->get_id() );
+
+		$this->assertNull( ExpiryWarning::for_user( $jan, gmmktime( 0, 0, 0, 12, 1, $year - 1 ) ) );
+		$this->assertNotNull( ExpiryWarning::for_user( $jan, gmmktime( 0, 0, 0, 12, 15, $year - 1 ) ) );
+	}
+
+	public function test_an_account_on_hold_has_its_payment_line_and_no_card_line(): void {
+		$user    = $this->customer( -1 );
+		$account = Account::for_user( $user );
+		$account->update_status( 'on-hold' );
+
+		$this->assertNotNull( ExpiryWarning::for_user( $user ) );
+		$this->assertNull( ExpiryWarning::item( $user ) );
+	}
+
+	public function test_the_classic_line_and_the_v2_script_print_an_item_without_a_name_cleanly(): void {
+		$items = array( array( 'tone' => 'busy', 'sep' => '', 'state' => 'Payment', 'name' => '', 'text' => 'Your card ending in 4242 has expired.', 'link' => 'http://example.org/pm/', 'label' => 'Update card' ) );
+		ob_start();
+		include BELTOFT_SERVICES_PATH . 'templates/account/overview/attention.php';
+		$html = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString( '<b>', $html );
+		$this->assertStringContainsString( '<span>Your card ending in 4242 has expired.</span>', $html );
+
+		$js = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/overview.js' );
+		$this->assertStringContainsString( 'if ( item.name ) {', $js, 'No empty bold part.' );
+		$this->assertStringContainsString( "item.name ? ( item.sep || '' ) + ' ' : ''", $js, 'No separator without a name.' );
 	}
 }

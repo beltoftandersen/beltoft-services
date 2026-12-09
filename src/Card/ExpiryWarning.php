@@ -12,6 +12,7 @@ use BeltoftServices\Background;
 use BeltoftServices\Emails\CardExpiring;
 use BeltoftServices\Jobs;
 use BeltoftServices\Locks;
+use BeltoftServices\OrderLanguage;
 use BeltoftServices\Resource;
 use BeltoftServices\Settings;
 use BeltoftServices\Usage\Account;
@@ -156,6 +157,16 @@ final class ExpiryWarning {
 	public static function item( int $user_id ): ?array {
 		$warning = self::for_user( $user_id );
 
+		// An account on hold, or with an unpaid renewal, has its own Payment line with Update card: that line covers the card.
+		if ( $warning ) {
+			$account = $warning['account'];
+			$last    = $account->get_last_order( 'all', 'renewal' );
+
+			if ( $account->has_status( 'on-hold' ) || ( $last instanceof \WC_Order && $last->needs_payment() ) ) {
+				return null;
+			}
+		}
+
 		return $warning ? array(
 			'tone'  => $warning['expired'] ? 'bad' : 'busy',
 			'sep'   => '',
@@ -203,7 +214,8 @@ final class ExpiryWarning {
 	}
 
 	/**
-	 * Warns one customer, once per card and expiry. The record is stored before the email goes, so a retry never mails twice.
+	 * Warns one customer, once per card and expiry. One mail only: when the job first sees a card that has expired already, that mail says so and no
+	 * second one follows. The record is stored only after a send that worked.
 	 *
 	 * @param int      $user_id Customer.
 	 * @param int|null $now     Unix time (tests).
@@ -224,33 +236,46 @@ final class ExpiryWarning {
 			return false;
 		}
 
-		list( $locked, $stored ) = Locks::with(
+		// Check, send and record are one step under the lock: two runs never both mail, and a send that fails leaves no record, so
+		// the next run tries again.
+		list( $locked, $sent ) = Locks::with(
 			Locks::name( 'card_expiry', $account->get_id() ),
 			5,
-			static function () use ( $account, $mark ): bool {
+			function () use ( $account, $mark, $user, $warning ): bool {
 				$fresh = wcs_get_subscription( $account->get_id() );
 
 				if ( ! $fresh || (string) $fresh->get_meta( self::META ) === $mark ) {
 					return false;
 				}
 
-				$fresh->update_meta_data( self::META, $mark );
-				$fresh->save();
+				$sent = false;
+				$send = function () use ( $user, $warning, &$sent ): void {
+					foreach ( WC()->mailer()->get_emails() as $email ) {
+						if ( $email instanceof CardExpiring ) {
+							$sent = $email->trigger( $user, $warning['last4'], $warning['ends'], $warning['expired'], $warning['url'] );
+							return;
+						}
+					}
+				};
 
-				return true;
+				// The job has no page language: the mail is built in the language the customer ordered in (the account's first order).
+				$order = $fresh->get_parent();
+
+				if ( $order instanceof \WC_Order ) {
+					OrderLanguage::run( $order, $send );
+				} else {
+					$send();
+				}
+
+				if ( $sent ) {
+					$fresh->update_meta_data( self::META, $mark );
+					$fresh->save();
+				}
+
+				return $sent;
 			}
 		);
 
-		if ( ! $locked || true !== $stored ) {
-			return false;
-		}
-
-		foreach ( WC()->mailer()->get_emails() as $email ) {
-			if ( $email instanceof CardExpiring ) {
-				return $email->trigger( $user, $warning['last4'], $warning['ends'], $warning['expired'], $warning['url'] );
-			}
-		}
-
-		return false;
+		return $locked && true === $sent;
 	}
 }
