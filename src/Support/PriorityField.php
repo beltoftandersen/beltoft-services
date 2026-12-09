@@ -139,7 +139,14 @@ final class PriorityField {
 
 		$errors = is_array( $errors ) ? $errors : array();
 
-		if ( is_array( $values ) && isset( $values['priority'] ) && ! self::choose( '1' === (string) $values['priority'] )['ok'] ) {
+		if ( ! is_array( $values ) ) {
+			return $errors;
+		}
+
+		// Not offered (the customer has it, or it is not sold): a line of an earlier try goes.
+		if ( ! isset( $values['priority'] ) ) {
+			self::choose( false );
+		} elseif ( ! self::choose( '1' === (string) $values['priority'] )['ok'] ) {
 			$errors['priority'] = \BeltoftServices\Checkout\OrderOptions::refusal();
 		}
 

@@ -74,6 +74,7 @@ final class OrderOptions {
 				'hint'     => (string) ( $option['hint'] ?? '' ),
 				'choices'  => $choices,
 				'disabled' => ! empty( $option['disabled'] ),
+				'labels'   => self::labels( $option['labels'] ?? array() ),
 				'order'    => (int) ( $option['order'] ?? 50 ),
 			);
 		}
@@ -81,6 +82,103 @@ final class OrderOptions {
 		uasort( $out, static fn( array $a, array $b ): int => $a['order'] <=> $b['order'] );
 
 		return array_values( $out );
+	}
+
+	/**
+	 * The label an option has for the value chosen for another option: `{ <other id>: { <value>: <label> } }`, as plain strings. The server
+	 * builds each with the functions the cart uses, so the page never works out a price.
+	 *
+	 * @param mixed $raw Labels as a feature gave them.
+	 * @return array<string, array<string, string>>
+	 */
+	private static function labels( $raw ): array {
+		$out = array();
+
+		foreach ( is_array( $raw ) ? $raw : array() as $other => $map ) {
+			foreach ( is_array( $map ) ? $map : array() as $value => $label ) {
+				if ( is_scalar( $label ) && '' !== (string) $other ) {
+					$out[ (string) $other ][ (string) $value ] = (string) $label;
+				}
+			}
+		}
+
+		return $out;
+	}
+
+	/**
+	 * Places the new service and puts the choices in the cart as one step: when the service is refused, a choice is refused or anything throws,
+	 * the lines this attempt added are taken out again, so the cart is as it was (lines that were there before are never touched).
+	 *
+	 * @param callable             $place     Puts the service in the cart: array{redirect: string, errors: array<string, string>}.
+	 * @param string               $kind      Kind of the order.
+	 * @param int                  $variation Variation id of the plan the customer chose.
+	 * @param array<string, mixed> $chosen    The customer's choices by option id.
+	 * @param int                  $user      Customer.
+	 * @param string               $failed    What is said when something throws.
+	 * @return array{redirect: string, errors: array<string, string>, status: int}
+	 */
+	public static function run( callable $place, string $kind, int $variation, array $chosen, int $user, string $failed ): array {
+		$before = self::keys();
+
+		try {
+			$result = $place();
+
+			if ( array() !== $result['errors'] ) {
+				self::forget( $before );
+
+				return array( 'redirect' => '', 'errors' => $result['errors'], 'status' => 422 );
+			}
+
+			$refused = self::apply( $kind, $variation, $chosen, $user );
+
+			if ( array() !== $refused ) {
+				self::forget( $before );
+				$errors = array();
+
+				foreach ( $refused as $id => $message ) {
+					$errors[ 'options.' . $id ] = $message;
+				}
+
+				return array( 'redirect' => '', 'errors' => $errors, 'status' => 422 );
+			}
+
+			return array( 'redirect' => (string) $result['redirect'], 'errors' => array(), 'status' => 200 );
+		} catch ( \Throwable $e ) {
+			self::forget( $before );
+
+			return array( 'redirect' => '', 'errors' => array( 'form' => $failed ), 'status' => 500 );
+		}
+	}
+
+	/**
+	 * The keys of the lines the cart holds now.
+	 *
+	 * @return array<int, string>
+	 */
+	private static function keys(): array {
+		return function_exists( 'WC' ) && WC()->cart ? array_map( 'strval', array_keys( WC()->cart->get_cart() ) ) : array();
+	}
+
+	/**
+	 * Takes out the lines that are not in $before (this attempt's: the service and its add-on lines).
+	 *
+	 * @param array<int, string> $before Keys before the attempt.
+	 */
+	private static function forget( array $before ): void {
+		$cart = function_exists( 'WC' ) ? WC()->cart : null;
+
+		if ( ! $cart ) {
+			return;
+		}
+
+		// A removal can take other lines with it (the add-ons of a removed service), so each key is looked up again.
+		foreach ( array_reverse( array_keys( $cart->get_cart() ) ) as $key ) {
+			if ( ! in_array( (string) $key, $before, true ) && isset( $cart->get_cart()[ $key ] ) ) {
+				$cart->remove_cart_item( (string) $key );
+			}
+		}
+
+		$cart->calculate_totals();
 	}
 
 	/**

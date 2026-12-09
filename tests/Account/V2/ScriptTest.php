@@ -133,6 +133,21 @@ class ScriptTest extends \WP_UnitTestCase {
 		$this->assertStringContainsString( 'usage-live.js', $js );
 	}
 
+	public function test_an_order_button_is_off_while_the_request_runs_and_a_second_press_sends_nothing(): void {
+		foreach ( array( 'server-new.js', 'database-new.js' ) as $file ) {
+			$code = (string) preg_replace( '/\s+/', ' ', (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/' . $file ) );
+
+			$this->assertStringContainsString( "go.getAttribute( 'aria-busy' ) ) { return; }", $code, $file . ': a press while busy returns first.' );
+			$this->assertLessThan( strpos( $code, 'ui.busy( go, true )' ), strpos( $code, "go.getAttribute( 'aria-busy' )" ), $file );
+			$this->assertLessThan( strpos( $code, 'beltoftApi.call( d.order' ), strpos( $code, 'ui.busy( go, true )' ), $file . ': the button is off before the request is sent.' );
+			// Every way out of the request turns the button on again: the answer, a refusal and a failure.
+			$this->assertGreaterThanOrEqual( 3, substr_count( $code, 'ui.busy( go, false )' ), $file );
+		}
+
+		$ui = (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/ui.js' );
+		$this->assertMatchesRegularExpression( "/function busy\\( el, on \\) \\{.*?aria-busy', 'true'.*?el\\.disabled = true/s", $ui, 'busy() switches the button off.' );
+	}
+
 	public function test_a_pane_in_use_is_held_and_the_rules_of_the_classic_page_are_kept(): void {
 		$root = BELTOFT_SERVICES_PATH . 'assets/v2/';
 		// Line breaks and indentation are the formatter's; the checks read the code with every run of white space as one space.

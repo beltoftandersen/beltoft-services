@@ -99,23 +99,19 @@ final class V2OrderRoute {
 			}
 
 			Offers::reset();
-			$result = ServerPicker::place( ServerPicker::values( $post ), $user );
+			$values = ServerPicker::values( $post );
+			// The server and its add-ons are one step: a refusal or an error leaves nothing of this attempt in the cart.
+			$result = OrderOptions::run(
+				static fn(): array => ServerPicker::place( $values, $user ),
+				'server',
+				(int) $values['plan'],
+				$chosen,
+				$user,
+				__( 'The server could not be added. Please try again.', 'beltoft-services' )
+			);
 
 			if ( array() !== $result['errors'] ) {
-				return self::refusal( $result['errors'], 422, 'beltoft_services_order_invalid' );
-			}
-
-			// The add-ons of the classic checkout's lines, put in the cart by each feature's own code after the server.
-			$refused = OrderOptions::apply( 'server', (int) ServerPicker::values( $post )['plan'], $chosen, $user );
-
-			if ( array() !== $refused ) {
-				$errors = array();
-
-				foreach ( $refused as $id => $message ) {
-					$errors[ 'options.' . $id ] = $message;
-				}
-
-				return self::refusal( $errors, 422, 'beltoft_services_order_invalid' );
+				return self::refusal( $result['errors'], $result['status'], 'beltoft_services_order_invalid' );
 			}
 
 			return new \WP_REST_Response( array( 'checkout' => $result['redirect'], 'pay' => PayStep::describe( (string) $result['redirect'] ) ), 200 );

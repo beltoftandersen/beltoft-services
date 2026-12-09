@@ -73,7 +73,14 @@ final class DiskField {
 	public static function order_apply( $errors, $kind = '', $values = array() ): array {
 		$errors = is_array( $errors ) ? $errors : array();
 
-		if ( 'server' !== $kind || ! is_array( $values ) || ! isset( $values['disk'] ) ) {
+		if ( 'server' !== $kind || ! is_array( $values ) ) {
+			return $errors;
+		}
+
+		// No size is sold with this server: a disk line of an earlier try goes.
+		if ( ! isset( $values['disk'] ) ) {
+			self::choose( 0 );
+
 			return $errors;
 		}
 

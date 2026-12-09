@@ -118,7 +118,14 @@ final class ManagedField {
 
 		$errors = is_array( $errors ) ? $errors : array();
 
-		if ( is_array( $values ) && isset( $values['managed'] ) && ! self::choose( '1' === (string) $values['managed'] )['ok'] ) {
+		if ( ! is_array( $values ) ) {
+			return $errors;
+		}
+
+		// Not offered for this order: a line of an earlier try goes.
+		if ( ! isset( $values['managed'] ) ) {
+			self::choose( false );
+		} elseif ( ! self::choose( '1' === (string) $values['managed'] )['ok'] ) {
 			$errors['managed'] = \BeltoftServices\Checkout\OrderOptions::refusal();
 		}
 

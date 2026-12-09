@@ -70,30 +70,29 @@ final class V2OrderRoute {
 				wc_load_cart();
 			}
 
-			$result = DbPicker::place( array( ServerPicker::PLAN => $value ), $user );
+			// The database and its add-ons are one step: a refusal or an error leaves nothing of this attempt in the cart.
+			$result = OrderOptions::run(
+				static function () use ( $user, $value ): array {
+					$placed = DbPicker::place( array( ServerPicker::PLAN => $value ), $user );
+
+					// The database stays the first line (the order summary names the first), whatever an earlier try left beside it.
+					$database = array() === $placed['errors'] ? DbIpField::new_database() : null;
+
+					if ( null !== $database && WC()->cart ) {
+						BackupField::server_first( WC()->cart, $database['key'] );
+					}
+
+					return $placed;
+				},
+				'database',
+				absint( $value ),
+				$chosen,
+				$user,
+				__( 'The database could not be added. Please try again.', 'beltoft-services' )
+			);
 
 			if ( array() !== $result['errors'] ) {
-				return self::refusal( $result['errors'], 422, 'beltoft_services_order_invalid' );
-			}
-
-			// The add-ons of the classic checkout's lines, put in the cart by each feature's own code after the database.
-			$refused = OrderOptions::apply( 'database', absint( $value ), $chosen, $user );
-
-			if ( array() !== $refused ) {
-				$errors = array();
-
-				foreach ( $refused as $id => $message ) {
-					$errors[ 'options.' . $id ] = $message;
-				}
-
-				return self::refusal( $errors, 422, 'beltoft_services_order_invalid' );
-			}
-
-			// The database stays the first line (the order summary names the first), whatever an earlier try left beside it.
-			$database = DbIpField::new_database();
-
-			if ( null !== $database && WC()->cart ) {
-				BackupField::server_first( WC()->cart, $database['key'] );
+				return self::refusal( $result['errors'], $result['status'], 'beltoft_services_order_invalid' );
 			}
 
 			return new \WP_REST_Response( array( 'checkout' => $result['redirect'], 'pay' => PayStep::describe( (string) $result['redirect'] ) ), 200 );

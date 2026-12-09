@@ -420,6 +420,12 @@ class V2OrderAddonsTest extends BackupTestCase {
 		$this->assertSame( array( '0', (string) $usage_disk->get_id() ), array_column( $options['disk']['choices'], 'value' ), 'A pay as you go server is offered pay as you go sizes only.' );
 		$this->assertStringContainsString( 'billed by the hour', $options['disk']['choices'][1]['label'] );
 		$this->assertStringContainsString( 'billed by the hour', $options['ipv4']['label'], 'The address terms are the pay as you go ones.' );
+		$this->assertStringContainsString( 'per month', $options['disk']['choices'][1]['label'], 'The size says its period.' );
+		foreach ( array( 'ipv4', 'managed', 'priority' ) as $id ) {
+			if ( isset( $options[ $id ] ) ) {
+				$this->assertMatchesRegularExpression( '/per month|per hour|\/hour|\/month|billed by the hour/', $options[ $id ]['label'], $id . ' says its billing period on a pay as you go plan.' );
+			}
+		}
 
 		$expected = $this->classic( $plan, array( 'disk' => $usage_disk->get_id(), 'ipv4' => 2, 'managed' => true ) );
 		$reply    = $this->order( array( 'plan' => (string) $plan, 'name' => 'web', 'os' => '9000', 'options' => array( 'disk' => (string) $usage_disk->get_id(), 'ipv4' => '2', 'managed' => '1' ) ) );
@@ -500,5 +506,105 @@ class V2OrderAddonsTest extends BackupTestCase {
 		$this->assertSame( 422, $reply->get_status() );
 		$this->assertArrayNotHasKey( 'checkout', $reply->get_data() );
 		$this->assertArrayNotHasKey( 'pay', $reply->get_data() );
+	}
+
+	// -- Nothing half-built, nothing stale, every label true ----------------------------------------
+
+	/**
+	 * An unrelated line (a simple product) that must survive whatever an order does.
+	 */
+	private function unrelated(): string {
+		$product = new \WC_Product_Simple();
+		$product->set_name( 'Mug' );
+		$product->set_status( 'publish' );
+		$product->set_regular_price( '5' );
+		$product->save();
+		$key = WC()->cart->add_to_cart( $product->get_id() );
+		$this->assertNotFalse( $key );
+
+		return (string) $key;
+	}
+
+	public function test_a_refusal_in_the_second_option_leaves_the_cart_as_it_was(): void {
+		$mug  = $this->unrelated();
+		$plan = $this->v['a-None']->get_id();
+
+		$reply = $this->order( array( 'plan' => (string) $plan, 'name' => 'web', 'os' => '9000', 'options' => array( 'disk' => (string) $this->disks[0]->get_id(), 'ipv4' => '99' ) ) );
+
+		$this->assertSame( 422, $reply->get_status() );
+		$this->assertSame( array( $mug ), array_map( 'strval', array_keys( WC()->cart->get_cart() ) ), 'The server and the disk of this attempt are out; the mug stays.' );
+	}
+
+	public function test_a_callback_that_throws_leaves_the_cart_as_it_was(): void {
+		$mug = $this->unrelated();
+		add_filter(
+			'beltoft_services_order_apply',
+			static function () {
+				throw new \RuntimeException( 'boom' );
+			},
+			99
+		);
+
+		$reply = $this->order( array( 'plan' => (string) $this->v['a-None']->get_id(), 'name' => 'web', 'os' => '9000', 'options' => array( 'ipv4' => '1', 'managed' => '1' ) ) );
+		remove_all_filters( 'beltoft_services_order_apply' );
+
+		$this->assertSame( 500, $reply->get_status() );
+		$this->assertSame( 'The server could not be added. Please try again.', $reply->get_data()['errors']['form'] );
+		$this->assertSame( array( $mug ), array_map( 'strval', array_keys( WC()->cart->get_cart() ) ) );
+	}
+
+	public function test_an_address_line_of_an_earlier_try_goes_when_the_plan_no_longer_offers_it(): void {
+		$plan = (string) $this->v['a-None']->get_id();
+		$this->order( array( 'plan' => $plan, 'name' => 'web', 'os' => '9000', 'options' => array( 'ipv4' => '2', 'managed' => '1' ) ) );
+		$this->assertCount( 4, WC()->cart->get_cart() );
+
+		// The address product is gone (as it is for a plan of another billing): the page no longer offers the choice.
+		wp_delete_post( $this->ipv4['m']->get_parent_id(), true );
+		AddonCart::reset_products();
+		$this->assertArrayNotHasKey( 'ipv4', $this->options_of( $this->page(), $this->v['a-None'] ) );
+
+		$reply = $this->order( array( 'plan' => $plan, 'name' => 'web', 'os' => '9000', 'options' => array( 'managed' => '1' ) ) );
+
+		$this->assertSame( 200, $reply->get_status(), wp_json_encode( $reply->get_data() ) );
+		$this->assertSame( 0, count( array_filter( $this->lines(), static fn( $l ) => null !== $l['ipv4_for'] ) ), 'The stale address lines are out.' );
+		$this->assertCount( 2, WC()->cart->get_cart(), 'The server and managed.' );
+	}
+
+	/**
+	 * The first number of a label's text: its price.
+	 *
+	 * @param string $label Label.
+	 */
+	private function amount( string $label ): float {
+		$this->assertSame( 1, preg_match( '/([0-9]+(?:\.[0-9]+)?)/', str_replace( array( ',', 'IPv4' ), '', $label ), $m ), $label );
+
+		return (float) $m[1];
+	}
+
+	public function test_every_label_states_the_price_of_its_cart_line(): void {
+		$plan    = $this->v['a-None']->get_id();
+		$options = $this->options_of( $this->page(), $this->v['a-None'] );
+		$this->classic( $plan, array() );
+
+		$cases = array(
+			'ipv4'     => array( $this->amount( $options['ipv4']['label'] ), array( 'ipv4' => '1' ), static fn( $l ) => null !== $l['ipv4_for'] ),
+			'managed'  => array( $this->amount( $options['managed']['label'] ), array( 'managed' => '1' ), static fn( $l ) => null !== $l['managed_for'] ),
+			'priority' => array( $this->amount( $options['priority']['label'] ), array( 'priority' => '1' ), static fn( $l ) => null !== $l['priority'] ),
+		);
+
+		foreach ( $this->disks as $i => $disk ) {
+			$label = $options['disk']['choices'][ $i + 1 ]['label'];
+			$cases[ 'disk' . $i ] = array( $this->amount( substr( $label, strpos( $label, ':' ) + 1 ) ), array( 'disk' => (string) $disk->get_id() ), static fn( $l ) => null !== $l['disk_for'] );
+		}
+
+		foreach ( $cases as $name => $case ) {
+			WC()->cart->empty_cart();
+			$reply = $this->order( array( 'plan' => (string) $plan, 'name' => 'web', 'os' => '9000', 'options' => $case[1] ) );
+			$this->assertSame( 200, $reply->get_status(), $name );
+			$lines = array_values( array_filter( $this->lines(), $case[2] ) );
+
+			$this->assertCount( 1, $lines, $name );
+			$this->assertEqualsWithDelta( $case[0], (float) $lines[0]['subtotal'], 0.001, $name . ': the label says what the cart charges' );
+		}
 	}
 }

@@ -283,7 +283,14 @@ final class Ipv4Field {
 
 		$errors = is_array( $errors ) ? $errors : array();
 
-		if ( ! is_array( $values ) || ! isset( $values['ipv4'] ) ) {
+		if ( ! is_array( $values ) ) {
+			return $errors;
+		}
+
+		// Not offered for this plan (it has no address product of its billing): an address line of an earlier try goes.
+		if ( ! isset( $values['ipv4'] ) ) {
+			self::clear();
+
 			return $errors;
 		}
 
@@ -431,6 +438,19 @@ final class Ipv4Field {
 		}
 
 		return array( 'ok' => true, 'count' => self::chosen() );
+	}
+
+	/**
+	 * Takes every address line of the new server or database out of the cart.
+	 */
+	private static function clear(): void {
+		$cart = function_exists( 'WC' ) ? WC()->cart : null;
+
+		foreach ( $cart ? $cart->get_cart() : array() as $key => $item ) {
+			if ( 'cart_server' === ( $item['beltoft_services_ipv4_for'] ?? null ) ) {
+				$cart->remove_cart_item( (string) $key );
+			}
+		}
 	}
 
 	/**
