@@ -39,6 +39,10 @@
 		var enginesBox = h( 'div' );
 		var plansBox = h( 'div' );
 		var soldOut = h( 'div' );
+		var extrasBox = h( 'div' );
+		var extrasSection = ui.section( null, extrasBox );
+		var extras = null;
+		var extrasKey = '';
 		var summary = h( 'p', { class: 'v2-muted', 'aria-live': 'polite' } );
 		var form = h( 'form', { novalidate: true } );
 		var go = ui.button( { label: t.dbNewContinue, tone: 'primary', submit: true, disabled: true } );
@@ -74,6 +78,40 @@
 						ui.button( { label: note.link.label, href: note.link.url, small: true, tone: 'secondary' } )
 					] )
 				);
+			}
+		}
+
+		/* The add-ons of the plan (the classic checkout's lines), drawn anew when the plan's set of choices is another; what was chosen stays
+		 * chosen for a choice the new plan also offers. */
+		function drawExtras() {
+			var p = plan();
+			var list = p && d.optionSets ? d.optionSets[ p.options ] || [] : [];
+			var key = JSON.stringify( list );
+			var kept = extras ? extras.values() : {};
+
+			if ( key === extrasKey ) {
+				return;
+			}
+
+			extrasKey = key;
+			ui.clear( extrasBox );
+			extras = list.length ? ui.optionsForm( list, logic.optionLabel ) : null;
+			extrasSection.hidden = ! extras;
+
+			if ( extras ) {
+				list.forEach( function ( option ) {
+					var input = extras.input( option.id );
+
+					if ( input && undefined !== kept[ option.id ] ) {
+						if ( 'check' === option.type ) {
+							input.checked = !! kept[ option.id ] && ! option.disabled;
+						} else if ( logic.canKeep( option, kept[ option.id ] ) ) {
+							input.value = kept[ option.id ];
+						}
+					}
+				} );
+				extras.relabel();
+				extrasBox.appendChild( extras.node );
 			}
 		}
 
@@ -115,6 +153,7 @@
 			} );
 			plans.node.addEventListener( 'change', function () {
 				s.plan = parseInt( plans.value(), 10 ) || 0;
+				drawExtras();
 				texts();
 				ui.clear( formError );
 				plans.error( '' );
@@ -147,6 +186,7 @@
 				ui.clear( formError );
 				drawNotice();
 				drawPlans();
+				drawExtras();
 				texts();
 			} );
 			enginesBox.appendChild( engines.node );
@@ -164,11 +204,16 @@
 				plans.error( errors.plan || '' );
 			}
 
+			if ( extras ) {
+				extras.error( logic.optionErrors( errors ) );
+			}
+
 			if ( errors.form ) {
 				formError.appendChild( ui.notice( 'error', errors.form ) );
 			}
 
-			target = { plan: plans && plans.node.querySelector( 'input:checked, input' ), form: formError }[ first ] || null;
+			target = { plan: plans && plans.node.querySelector( 'input:checked, input' ), form: formError }[ first ];
+			target = target || ( extras ? extras.input( first.slice( 8 ) ) : null );
 
 			if ( target ) {
 				if ( 'form' === first ) {
@@ -189,6 +234,11 @@
 			}
 
 			body = { plan: String( s.plan ), lang: document.documentElement.getAttribute( 'lang' ) || '' };
+
+			if ( extras ) {
+				body.options = logic.optionsBody( d.optionSets[ plan().options ], extras.values() );
+			}
+
 			// A payment of an earlier order is still being waited for: no second order is placed beside it.
 			if ( window.bsV2Pay && window.bsV2Pay.pending().refused ) {
 				show( { form: window.bsV2Pay.pending().text } );
@@ -235,6 +285,7 @@
 		drawEngines();
 		drawNotice();
 		drawPlans();
+		drawExtras();
 		texts();
 
 		wrap.appendChild( h( 'p', { class: 'v2-muted' }, [ t.dbNewIntro ] ) );
@@ -248,6 +299,7 @@
 		form.appendChild( noticeBox );
 		form.appendChild( ui.section( null, enginesBox ) );
 		form.appendChild( ui.section( null, h( 'div', {}, [ soldOut, plansBox ] ) ) );
+		form.appendChild( extrasSection );
 		form.appendChild( h( 'div', {}, [ summary, h( 'p', {}, [ go ] ), blocked ? why : null ] ) );
 		wrap.appendChild( form );
 

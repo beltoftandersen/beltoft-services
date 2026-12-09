@@ -58,6 +58,84 @@ final class BackupField {
 		add_action( 'wc_ajax_' . self::AJAX, array( __CLASS__, 'ajax' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'woocommerce_get_item_data', array( __CLASS__, 'item_data' ), 20, 2 );
+		add_filter( 'beltoft_services_order_options', array( __CLASS__, 'order_options' ), 10, 3 );
+		add_filter( 'beltoft_services_order_apply', array( __CLASS__, 'order_apply' ), 15, 3 );
+	}
+
+	/**
+	 * Filter beltoft_services_order_options: the Daily backups box of a new database. (The New server page has backups as part of its plan
+	 * cards, so a server is not offered here.) The words are the classic box's.
+	 *
+	 * @param mixed $options   Options so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $variation Plan variation id.
+	 * @return array<int, mixed>
+	 */
+	public static function order_options( $options, $kind = '', $variation = 0 ): array {
+		$options = is_array( $options ) ? $options : array();
+		$without = 'database' === $kind ? wc_get_product( (int) $variation ) : null;
+
+		if ( ! $without instanceof \WC_Product_Variation || ! self::is_database( $without->get_parent_id() ) ) {
+			return $options;
+		}
+
+		$plan    = Product::plan( $without->get_parent_id(), $without->get_id() );
+		$cluster = Clusters::get( (string) ( $plan['cluster'] ?? '' ) );
+		$with    = null === $cluster || '' === (string) $cluster['backup_storage'] || (int) ( $plan['backup_days'] ?? 0 ) > 0 ? null : Backups::sibling( $without, true, true );
+
+		if ( null === $with ) {
+			return $options;
+		}
+
+		$days  = (int) ( Product::plan( $without->get_parent_id(), $with->get_id() )['backup_days'] ?? 0 );
+		$hint  = $days > 0 ? sprintf(
+			/* translators: %d: number of days */
+			_n( 'The whole database server is backed up every night and kept for %d day. You can restore the database from your account.', 'The whole database server is backed up every night and kept for %d days. You can restore the database from your account.', $days, 'beltoft-services' ),
+			$days
+		) : '';
+
+		// What the box says follows the extra storage chosen: the storage step is its own variation, with its own backups sibling, and the
+		// cart charges the difference of that pair. One label for each step, built as the classic box builds it for the line it holds.
+		$labels = array();
+
+		foreach ( \BeltoftServices\Proxmox\Db\DbDisk::ladder( $without ) as $extra => $step ) {
+			$pair = Backups::sibling( $step, true, true );
+
+			if ( null !== $pair ) {
+				$labels['storage'][ (string) $extra ] = self::label( $step, $pair, Backups::price_difference( $step, $pair ) );
+			}
+		}
+
+		if ( \BeltoftServices\Usage\Rates::is_usage( $without ) ) {
+			$hint = trim( $hint . ' ' . \BeltoftServices\Usage\Breakdown::addon_note_text( true ) );
+		}
+
+		$options[] = array( 'id' => 'backups', 'type' => 'check', 'label' => self::label( $without, $with, Backups::price_difference( $without, $with ) ), 'labels' => $labels, 'hint' => $hint, 'order' => 5 );
+
+		return $options;
+	}
+
+	/**
+	 * Filter beltoft_services_order_apply: the backups of a new database, through the swap the classic box's call runs. It runs after the
+	 * extra storage, which swaps the line too.
+	 *
+	 * @param mixed $errors Refusals so far.
+	 * @param mixed $kind   `server` or `database`.
+	 * @param mixed $values The offered options' values.
+	 * @return array<string, string>
+	 */
+	public static function order_apply( $errors, $kind = '', $values = array() ): array {
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( 'database' !== $kind || ! is_array( $values ) || ! isset( $values['backups'] ) ) {
+			return $errors;
+		}
+
+		if ( ! self::swap( '1' === (string) $values['backups'] )['ok'] ) {
+			$errors['backups'] = __( 'The backups option could not be changed. Please reload the page and try again.', 'beltoft-services' );
+		}
+
+		return $errors;
 	}
 
 	/** Show the paid backup choice as its own line, with the surcharge inside the server price. */

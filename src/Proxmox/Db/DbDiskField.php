@@ -48,6 +48,120 @@ final class DbDiskField {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'woocommerce_get_item_data', array( __CLASS__, 'item_data' ), 21, 2 );
 		add_action( 'woocommerce_after_checkout_validation', array( __CLASS__, 'validate' ), 10, 2 );
+		add_filter( 'beltoft_services_order_options', array( __CLASS__, 'order_options' ), 10, 3 );
+		add_filter( 'beltoft_services_order_check', array( __CLASS__, 'order_check' ), 10, 4 );
+		add_filter( 'beltoft_services_order_apply', array( __CLASS__, 'order_apply' ), 5, 3 );
+	}
+
+	/**
+	 * Filter beltoft_services_order_options: the extra storage of a new database, with the steps of the plan's ladder.
+	 *
+	 * @param mixed $options   Options so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $variation Plan variation id.
+	 * @return array<int, mixed>
+	 */
+	public static function order_options( $options, $kind = '', $variation = 0 ): array {
+		$options = is_array( $options ) ? $options : array();
+		$plan    = 'database' === $kind ? wc_get_product( (int) $variation ) : null;
+		$ladder  = $plan instanceof \WC_Product_Variation ? DbDisk::ladder( $plan ) : array();
+
+		if ( count( $ladder ) < 2 ) {
+			return $options;
+		}
+
+		$base    = $ladder[0] ?? null;
+		$choices = array();
+		$blocked = false;
+
+		foreach ( $ladder as $extra => $step ) {
+			$free      = self::available( $step );
+			$blocked   = $blocked || ! $free;
+			/* translators: %d: gigabytes of extra storage. */
+			$plain     = sprintf( __( '+%d GB', 'beltoft-services' ), $extra );
+			$choices[] = array(
+				'value'    => (string) $extra,
+				'label'    => 0 === $extra ? __( 'No extra storage', 'beltoft-services' ) : ( null === $base ? $plain : self::step_label( $extra, $base, $step ) ),
+				'disabled' => ! $free,
+			);
+		}
+
+		$hint = __( 'More room for your data. You can add more later from your dashboard. Storage can only be made larger, not smaller.', 'beltoft-services' );
+
+		if ( $blocked ) {
+			$hint .= ' ' . __( 'Some sizes are not available right now.', 'beltoft-services' );
+		}
+
+		if ( \BeltoftServices\Usage\Rates::is_usage( $plan ) ) {
+			$hint .= ' ' . \BeltoftServices\Usage\Breakdown::addon_note_text( true );
+		}
+
+		$options[] = array( 'id' => 'storage', 'type' => 'select', 'label' => __( 'Extra storage', 'beltoft-services' ), 'hint' => $hint, 'choices' => $choices, 'order' => 50 );
+
+		return $options;
+	}
+
+	/**
+	 * Filter beltoft_services_order_apply: the storage, through the swap the classic select's call runs (a step that is not on the ladder, cannot
+	 * be bought or does not fit is refused by it). It runs before the backups choice, which swaps the line again.
+	 *
+	 * @param mixed $errors Refusals so far.
+	 * @param mixed $kind   `server` or `database`.
+	 * @param mixed $values The offered options' values.
+	 * @return array<string, string>
+	 */
+	public static function order_apply( $errors, $kind = '', $values = array() ): array {
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( 'database' !== $kind || ! is_array( $values ) || ! isset( $values['storage'] ) ) {
+			return $errors;
+		}
+
+		// A choice that was not made is none.
+		$raw = '' === (string) $values['storage'] ? '0' : (string) $values['storage'];
+
+		// The same reading of the posted number as the classic call.
+		if ( 1 !== preg_match( '/^[0-9]{1,6}$/D', $raw ) || ! self::swap( (int) $raw )['ok'] ) {
+			$errors['storage'] = self::failed_text();
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * Filter beltoft_services_order_check: a step the plan does not have, or one that is not available now, is refused before the cart is
+	 * touched (the classic swap refuses the same).
+	 *
+	 * @param mixed $errors    Refusals so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $values    The offered options' values.
+	 * @param mixed $variation Plan variation id.
+	 * @return array<string, string>
+	 */
+	public static function order_check( $errors, $kind = '', $values = array(), $variation = 0 ): array {
+		$errors = is_array( $errors ) ? $errors : array();
+		$plan   = 'database' === $kind ? wc_get_product( (int) $variation ) : null;
+
+		if ( ! $plan instanceof \WC_Product_Variation || ! is_array( $values ) || ! isset( $values['storage'] ) ) {
+			return $errors;
+		}
+
+		$raw    = '' === (string) $values['storage'] ? '0' : (string) $values['storage'];
+		$ladder = DbDisk::ladder( $plan );
+		$step   = 1 === preg_match( '/^[0-9]{1,6}$/D', $raw ) ? ( $ladder[ (int) $raw ] ?? null ) : null;
+
+		if ( null === $step || ( (int) $raw > 0 && ! self::available( $step ) ) ) {
+			$errors['storage'] = self::failed_text();
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * The classic select's words for a step it could not take.
+	 */
+	private static function failed_text(): string {
+		return __( 'The extra storage could not be changed. Please reload the page and try again.', 'beltoft-services' );
 	}
 
 	// -- The cart --------------------------------------------------------------------------------
@@ -90,7 +204,7 @@ final class DbDiskField {
 	 *
 	 * @param \WC_Product_Variation $step Step.
 	 */
-	private static function available( \WC_Product_Variation $step ): bool {
+	public static function available( \WC_Product_Variation $step ): bool {
 		$plan = Product::plan( $step->get_parent_id(), $step->get_id() );
 
 		return 0 === DbDisk::extra( $plan ) || ( $step->is_purchasable() && $step->is_in_stock() );

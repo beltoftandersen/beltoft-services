@@ -8,9 +8,11 @@
 namespace BeltoftServices\Proxmox\Db;
 
 use BeltoftServices\Account\PickerCart;
+use BeltoftServices\Checkout\OrderOptions;
 use BeltoftServices\Account\V2\Lang;
 use BeltoftServices\Account\V2\PayStep;
 use BeltoftServices\Api\Routes;
+use BeltoftServices\Proxmox\Backup\BackupField;
 use BeltoftServices\Proxmox\Vm\ServerPicker;
 
 defined( 'ABSPATH' ) || exit;
@@ -55,7 +57,8 @@ final class V2OrderRoute {
 		$lang  = $request->get_param( 'lang' );
 		$plan  = $request->get_param( 'plan' );
 		$value = is_scalar( $plan ) ? (string) $plan : '';
-		$run   = static function () use ( $user, $value ): \WP_REST_Response {
+		$chosen = OrderOptions::from_request( $request->get_param( 'options' ) );
+		$run   = static function () use ( $user, $value, $chosen ): \WP_REST_Response {
 			$limited = PickerCart::limited( $user );
 
 			if ( null !== $limited ) {
@@ -67,10 +70,29 @@ final class V2OrderRoute {
 				wc_load_cart();
 			}
 
-			$result = DbPicker::place( array( ServerPicker::PLAN => $value ), $user );
+			// The database and its add-ons are one step: a refusal or an error leaves nothing of this attempt in the cart.
+			$result = OrderOptions::run(
+				static function () use ( $user, $value ): array {
+					$placed = DbPicker::place( array( ServerPicker::PLAN => $value ), $user );
+
+					// The database stays the first line (the order summary names the first), whatever an earlier try left beside it.
+					$database = array() === $placed['errors'] ? DbIpField::new_database() : null;
+
+					if ( null !== $database && WC()->cart ) {
+						BackupField::server_first( WC()->cart, $database['key'] );
+					}
+
+					return $placed;
+				},
+				'database',
+				absint( $value ),
+				$chosen,
+				$user,
+				__( 'The database could not be added. Please try again.', 'beltoft-services' )
+			);
 
 			if ( array() !== $result['errors'] ) {
-				return self::refusal( $result['errors'], 422, 'beltoft_services_order_invalid' );
+				return self::refusal( $result['errors'], $result['status'], 'beltoft_services_order_invalid' );
 			}
 
 			return new \WP_REST_Response( array( 'checkout' => $result['redirect'], 'pay' => PayStep::describe( (string) $result['redirect'] ) ), 200 );

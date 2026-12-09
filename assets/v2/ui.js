@@ -770,6 +770,80 @@
 		};
 	}
 
+	/* The add-on choices of an order page, as the server sent them: options: [{ id, type: check|select, label, hint, choices: [{ value, label,
+	 * disabled }], disabled }]. A tick or a select for each, nothing priced here. Returns { node, values(), error( errors ) } where values() is
+	 * { id: true|false | the select's value } and error( { id: text } ) puts each refusal under its field. words( option, values ) (optional)
+	 * gives the label an option has for what is chosen now; it is asked again at each change. */
+	function optionsForm( options, words ) {
+		var rows = {};
+		var box = h( 'div', { class: 'v2-options' } );
+
+		( options || [] ).forEach( function ( option ) {
+			var row;
+
+			if ( 'check' === option.type ) {
+				row = check( { label: option.label, hint: option.hint || null, disabled: !! option.disabled, name: 'options.' + option.id } );
+			} else {
+				row = field( {
+					kind: 'select',
+					label: option.label,
+					hint: option.hint || null,
+					name: 'options.' + option.id,
+					options: option.choices || [],
+					value: option.choices && option.choices.length ? option.choices[ 0 ].value : ''
+				} );
+
+				if ( option.disabled ) {
+					row.input.disabled = true;
+				}
+			}
+
+			rows[ option.id ] = { option: option, row: row };
+			box.appendChild( row.node );
+		} );
+
+		function values() {
+			var out = {};
+
+			Object.keys( rows ).forEach( function ( id ) {
+				var input = rows[ id ].row.input;
+
+				out[ id ] = 'check' === rows[ id ].option.type ? !! input.checked : input.value;
+			} );
+
+			return out;
+		}
+
+		function relabel() {
+			Object.keys( rows ).forEach( function ( id ) {
+				var spot = rows[ id ].row.node.querySelector( 'check' === rows[ id ].option.type ? '.v2-check__label span' : '.v2-label' );
+
+				if ( words && spot ) {
+					spot.textContent = words( rows[ id ].option, values() );
+				}
+			} );
+		}
+
+		Object.keys( rows ).forEach( function ( id ) {
+			rows[ id ].row.input.addEventListener( 'change', relabel );
+		} );
+		relabel();
+
+		return {
+			node: box,
+			input: function ( id ) {
+				return rows[ id ] ? rows[ id ].row.input : null;
+			},
+			values: values,
+			relabel: relabel,
+			error: function ( errors ) {
+				Object.keys( rows ).forEach( function ( id ) {
+					rows[ id ].row.error( ( errors && errors[ id ] ) || '' );
+				} );
+			}
+		};
+	}
+
 	/* A list of things to do with a tick on each: rows: [{ done, label, action, state }]. state is the hidden word for a screen reader
 	 * ("Done" / "To do"); action is a node (a button) that sits at the end of an open row. */
 	function checklist( rows ) {
@@ -1321,6 +1395,7 @@
 		field: field,
 		control: control,
 		check: check,
+		optionsForm: optionsForm,
 		disclosure: disclosure,
 		checklist: checklist,
 		records: records,

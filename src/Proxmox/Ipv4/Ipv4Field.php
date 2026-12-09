@@ -39,6 +39,9 @@ final class Ipv4Field {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'woocommerce_cart_item_removed', array( __CLASS__, 'clean_orphan' ) );
 		add_action( 'woocommerce_check_cart_items', array( __CLASS__, 'trim_excess' ), 5 );
+		add_filter( 'beltoft_services_order_options', array( __CLASS__, 'order_options' ), 20, 4 );
+		add_filter( 'beltoft_services_order_check', array( __CLASS__, 'order_check' ), 20, 5 );
+		add_filter( 'beltoft_services_order_apply', array( __CLASS__, 'order_apply' ), 20, 4 );
 	}
 
 	/**
@@ -92,17 +95,10 @@ final class Ipv4Field {
 		}
 
 		$product = Ipv4Cart::product( Ipv4Cart::cart_parent_usage() );
-		$price   = $product instanceof \WC_Product_Variation && Rates::is_usage( $product ) ? Rates::addon_terms( $product ) : ( $product instanceof \WC_Product_Variation ? Panels::price_text( $product ) : ( $product ? \BeltoftServices\Billing\TaxNote::plain( (float) wc_get_price_to_display( $product ), null, '', false ) . Panels::per( $product ) : '' ) );
+		$price   = self::price( $product );
 		$chosen  = self::chosen();
 		$free    = IpPool::available_for_addon() > 0 || $chosen > 0;
-		if ( $target['box'] ) {
-			/* translators: %s: the price, such as 19 kr. a month */
-			$label = '' === $price ? __( 'IPv4 address', 'beltoft-services' ) : sprintf( __( 'IPv4 address, %s', 'beltoft-services' ), $price );
-		} else {
-			// A dedicated server already has one address in its plan: the number counts extra ones.
-			/* translators: %s: the price of one address, such as 19 kr. a month */
-			$label = '' === $price ? __( 'Extra IPv4 addresses', 'beltoft-services' ) : sprintf( __( 'Extra IPv4 addresses, %s each', 'beltoft-services' ), $price );
-		}
+		$label   = self::label( $target, $price );
 
 		if ( ! $free ) {
 			Ipv4Alerts::sold_out();
@@ -138,13 +134,7 @@ final class Ipv4Field {
 			);
 		}
 
-		if ( 'db' === $target['kind'] ) {
-			echo '<p class="description">' . esc_html__( 'Reach the database from anywhere, not only from your servers with us. Access stays closed until you add addresses to the allow-list in your dashboard.', 'beltoft-services' ) . '</p>';
-		} elseif ( $target['box'] ) {
-			echo '<p class="description">' . esc_html__( 'A server with an IPv6 address only can be reached over IPv6. An IPv4 address makes it reachable over IPv4 too. The first IPv4 address becomes the main address of the server.', 'beltoft-services' ) . '</p>';
-		} else {
-			echo '<p class="description">' . esc_html__( 'Your server includes one IPv4 address. Choose how many extra addresses you want. They are set up in the server itself, which the dashboard explains.', 'beltoft-services' ) . '</p>';
-		}
+		echo '<p class="description">' . esc_html( self::help( $target ) ) . '</p>';
 
 		if ( ! $free ) {
 			echo '<p class="description">' . esc_html__( 'No IPv4 address is free right now. You can add one later from your dashboard.', 'beltoft-services' ) . '</p>';
@@ -155,6 +145,172 @@ final class Ipv4Field {
 		}
 
 		echo '</div>';
+	}
+
+	/**
+	 * The price of one address as the line shows it, with its period ("19 kr. a month", or the pay as you go terms); '' without a product.
+	 *
+	 * @param \WC_Product|null $product The address product of the billing of the new server or database.
+	 */
+	private static function price( ?\WC_Product $product ): string {
+		return $product instanceof \WC_Product_Variation && Rates::is_usage( $product ) ? Rates::addon_terms( $product ) : ( $product instanceof \WC_Product_Variation ? Panels::price_text( $product ) : ( $product ? \BeltoftServices\Billing\TaxNote::plain( (float) wc_get_price_to_display( $product ), null, '', false ) . Panels::per( $product ) : '' ) );
+	}
+
+	/**
+	 * The words of the line: a box for one address, a number of extra addresses for a server that includes one.
+	 *
+	 * @param array{kind: string, max: int, box: bool} $target What the line is for.
+	 * @param string                                   $price  The price with its period, or ''.
+	 */
+	private static function label( array $target, string $price ): string {
+		if ( $target['box'] ) {
+			/* translators: %s: the price, such as 19 kr. a month */
+			return '' === $price ? __( 'IPv4 address', 'beltoft-services' ) : sprintf( __( 'IPv4 address, %s', 'beltoft-services' ), $price );
+		}
+
+		// A dedicated server already has one address in its plan: the number counts extra ones.
+		/* translators: %s: the price of one address, such as 19 kr. a month */
+		return '' === $price ? __( 'Extra IPv4 addresses', 'beltoft-services' ) : sprintf( __( 'Extra IPv4 addresses, %s each', 'beltoft-services' ), $price );
+	}
+
+	/**
+	 * The help under the line.
+	 *
+	 * @param array{kind: string, max: int, box: bool} $target What the line is for.
+	 */
+	private static function help( array $target ): string {
+		if ( 'db' === $target['kind'] ) {
+			return __( 'Reach the database from anywhere, not only from your servers with us. Access stays closed until you add addresses to the allow-list in your dashboard.', 'beltoft-services' );
+		}
+
+		if ( $target['box'] ) {
+			return __( 'A server with an IPv6 address only can be reached over IPv6. An IPv4 address makes it reachable over IPv4 too. The first IPv4 address becomes the main address of the server.', 'beltoft-services' );
+		}
+
+		return __( 'Your server includes one IPv4 address. Choose how many extra addresses you want. They are set up in the server itself, which the dashboard explains.', 'beltoft-services' );
+	}
+
+	/**
+	 * What the line would be for an order of this plan (no cart yet): the same rule as target().
+	 *
+	 * @param string $kind      `server` or `database`.
+	 * @param int    $variation Plan variation id.
+	 * @return array{kind: string, max: int, box: bool, usage: bool}|null Null: no line.
+	 */
+	private static function planned( string $kind, int $variation ): ?array {
+		$product = wc_get_product( $variation );
+
+		if ( ! $product instanceof \WC_Product_Variation ) {
+			return null;
+		}
+
+		$usage = Rates::is_usage( $product );
+
+		if ( null === Ipv4Cart::product( $usage ) ) {
+			return null;
+		}
+
+		if ( 'server' === $kind ) {
+			$dedicated = VpsProfile::plan_has_ipv4( Product::plan( $product->get_parent_id(), $variation ) );
+
+			return array( 'kind' => 'server', 'max' => $dedicated ? Ipv4Meta::max_extra() : 1, 'box' => ! $dedicated, 'usage' => $usage );
+		}
+
+		return 'database' === $kind ? array( 'kind' => 'db', 'max' => 1, 'box' => true, 'usage' => $usage ) : null;
+	}
+
+	/**
+	 * Filter beltoft_services_order_options: the line as a choice of an order page, with the words of the classic line.
+	 *
+	 * @param mixed $options   Options so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $variation Plan variation id.
+	 * @param mixed $user      Customer.
+	 * @return array<int, mixed>
+	 */
+	public static function order_options( $options, $kind = '', $variation = 0, $user = 0 ): array {
+		unset( $user );
+
+		$options = is_array( $options ) ? $options : array();
+		$target  = self::planned( (string) $kind, (int) $variation );
+
+		if ( null === $target ) {
+			return $options;
+		}
+
+		$free  = IpPool::available_for_addon() > 0;
+		$label = self::label( $target, self::price( Ipv4Cart::product( $target['usage'] ) ) );
+		$hint  = self::help( $target );
+
+		if ( ! $free ) {
+			$hint .= ' ' . __( 'No IPv4 address is free right now. You can add one later from your dashboard.', 'beltoft-services' );
+		}
+
+		$choices = array();
+
+		if ( ! $target['box'] ) {
+			$available = IpPool::available_for_addon();
+
+			// More than the pool can give is shown but cannot be picked (the server checks it again), as the classic line does.
+			for ( $n = 0; $n <= (int) $target['max']; $n++ ) {
+				$choices[] = array( 'value' => (string) $n, 'label' => (string) $n, 'disabled' => $n > $available );
+			}
+		}
+
+		$options[] = array(
+			'id'       => 'ipv4',
+			'type'     => $target['box'] ? 'check' : 'select',
+			'label'    => $label,
+			'hint'     => $hint,
+			'choices'  => $choices,
+			'disabled' => ! $free,
+			'order'    => 10,
+		);
+
+		return $options;
+	}
+
+	/**
+	 * Filter beltoft_services_order_apply: the number of addresses, through the function the classic line's call runs.
+	 *
+	 * @param mixed $errors Refusals so far.
+	 * @param mixed $kind   `server` or `database`.
+	 * @param mixed $values The offered options' values.
+	 * @param mixed $user   Customer.
+	 * @return array<string, string>
+	 */
+	public static function order_apply( $errors, $kind = '', $values = array(), $user = 0 ): array {
+		unset( $kind, $user );
+
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( ! is_array( $values ) ) {
+			return $errors;
+		}
+
+		// Not offered for this plan (it has no address product of its billing): an address line of an earlier try goes.
+		if ( ! isset( $values['ipv4'] ) ) {
+			self::clear();
+
+			return $errors;
+		}
+
+		$target  = self::target();
+		$refusal = self::problem( (string) $values['ipv4'], null === $target ? null : (int) $target['max'], self::chosen() );
+
+		if ( null !== $refusal ) {
+			$errors['ipv4'] = $refusal;
+
+			return $errors;
+		}
+
+		$count = (int) ( '' === (string) $values['ipv4'] ? '0' : (string) $values['ipv4'] );
+
+		if ( ! self::choose( $count )['ok'] ) {
+			$errors['ipv4'] = self::failed_text();
+		}
+
+		return $errors;
 	}
 
 	/**
@@ -275,6 +431,75 @@ final class Ipv4Field {
 		}
 
 		return array( 'ok' => true, 'count' => self::chosen() );
+	}
+
+	/**
+	 * Filter beltoft_services_order_check: the address count against the plan's limit and the free pool, before the cart is touched.
+	 *
+	 * @param mixed $errors    Refusals so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $values    The offered options' values.
+	 * @param mixed $variation Plan variation id.
+	 * @return array<string, string>
+	 */
+	public static function order_check( $errors, $kind = '', $values = array(), $variation = 0 ): array {
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( ! is_array( $values ) || ! isset( $values['ipv4'] ) ) {
+			return $errors;
+		}
+
+		$planned = self::planned( (string) $kind, (int) $variation );
+		$problem = self::problem( (string) $values['ipv4'], null === $planned ? null : (int) $planned['max'], 0 );
+
+		if ( null !== $problem ) {
+			$errors['ipv4'] = $problem;
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * What is wrong with a count of extra addresses, or null: a number from 0 up to the limit, and as many free as are asked for beyond
+	 * those already chosen. One rule for the check and the apply.
+	 *
+	 * @param string   $raw  The posted count ('' is none).
+	 * @param int|null $max  What the line allows (null: the line is not there).
+	 * @param int      $have Addresses chosen already.
+	 */
+	private static function problem( string $raw, ?int $max, int $have ): ?string {
+		$raw = '' === $raw ? '0' : $raw;
+
+		// Text, a negative number or a larger number is a refusal, never rounded.
+		if ( 1 !== preg_match( '/^[0-9]{1,3}$/D', $raw ) || null === $max || (int) $raw > $max ) {
+			return self::failed_text();
+		}
+
+		if ( (int) $raw > $have && IpPool::available_for_addon() < (int) $raw ) {
+			return __( 'No IPv4 address is free right now. You can add one later from your dashboard.', 'beltoft-services' );
+		}
+
+		return null;
+	}
+
+	/**
+	 * The classic field's words for an address count it could not take.
+	 */
+	private static function failed_text(): string {
+		return __( 'The IPv4 address could not be changed. Reload the page and try again.', 'beltoft-services' );
+	}
+
+	/**
+	 * Takes every address line of the new server or database out of the cart.
+	 */
+	private static function clear(): void {
+		$cart = function_exists( 'WC' ) ? WC()->cart : null;
+
+		foreach ( $cart ? $cart->get_cart() : array() as $key => $item ) {
+			if ( 'cart_server' === ( $item['beltoft_services_ipv4_for'] ?? null ) ) {
+				$cart->remove_cart_item( (string) $key );
+			}
+		}
 	}
 
 	/**

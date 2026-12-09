@@ -29,6 +29,8 @@ final class ManagedField {
 		add_action( 'wc_ajax_' . self::AJAX, array( __CLASS__, 'ajax' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'woocommerce_cart_item_removed', array( __CLASS__, 'clean_orphan' ) );
+		add_filter( 'beltoft_services_order_options', array( __CLASS__, 'order_options' ), 30, 4 );
+		add_filter( 'beltoft_services_order_apply', array( __CLASS__, 'order_apply' ), 30, 4 );
 	}
 
 	/** Is there a box: the product is sold and the cart holds one new server or one new database, not both (a line could not say which). */
@@ -55,18 +57,20 @@ final class ManagedField {
 		return $n;
 	}
 
-	public static function render(): void {
-		if ( ! self::offered() ) {
-			return;
-		}
+	/**
+	 * The label (with the price and its period) and the help of the box.
+	 *
+	 * @param \WC_Product $product The managed product.
+	 * @param string|null $target  `server` or `database`.
+	 * @return array{label: string, hint: string}
+	 */
+	private static function words( \WC_Product $product, ?string $target ): array {
+		$price = CheckBox::price( $product );
 
-		$product = ManagedCart::product();
-		$price   = CheckBox::price( $product );
-
-		if ( 'database' === self::target() ) {
-			$help  = __( 'We install updates, act on the database\'s alerts and check that the backups run. Help with your own data and queries is billed per started 15 minutes.', 'beltoft-services' );
+		if ( 'database' === $target ) {
+			$help = __( 'We install updates, act on the database\'s alerts and check that the backups run. Help with your own data and queries is billed per started 15 minutes.', 'beltoft-services' );
 		} else {
-			$help  = __( 'We install operating system updates, act on the server\'s alerts and check that the backups run. Help with your own software is billed per started 15 minutes.', 'beltoft-services' );
+			$help = __( 'We install operating system updates, act on the server\'s alerts and check that the backups run. Help with your own software is billed per started 15 minutes.', 'beltoft-services' );
 		}
 
 		$period = \BeltoftServices\Billing\Subscriptions::product_period( $product );
@@ -77,7 +81,65 @@ final class ManagedField {
 			$label = sprintf( __( 'Managed, %1$s per %2$s', 'beltoft-services' ), $price, $period );
 		}
 
-		$html = CheckBox::html( 'beltoft_services_managed', self::AJAX, self::NONCE, self::chosen() > 0, $label, $help );
+		return array( 'label' => $label, 'hint' => $help );
+	}
+
+	/**
+	 * Filter beltoft_services_order_options: the box as a choice of an order page.
+	 *
+	 * @param mixed $options Options so far.
+	 * @param mixed $kind    `server` or `database`.
+	 * @return array<int, mixed>
+	 */
+	public static function order_options( $options, $kind = '' ): array {
+		$options = is_array( $options ) ? $options : array();
+		$product = ManagedCart::product();
+
+		if ( null === $product || ! in_array( $kind, array( 'server', 'database' ), true ) ) {
+			return $options;
+		}
+
+		$words     = self::words( $product, (string) $kind );
+		$options[] = array( 'id' => 'managed', 'type' => 'check', 'label' => $words['label'], 'hint' => $words['hint'], 'order' => 20 );
+
+		return $options;
+	}
+
+	/**
+	 * Filter beltoft_services_order_apply: the box, through the function the classic box's call runs.
+	 *
+	 * @param mixed $errors Refusals so far.
+	 * @param mixed $kind   `server` or `database`.
+	 * @param mixed $values The offered options' values.
+	 * @return array<string, string>
+	 */
+	public static function order_apply( $errors, $kind = '', $values = array() ): array {
+		unset( $kind );
+
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( ! is_array( $values ) ) {
+			return $errors;
+		}
+
+		// Not offered for this order: a line of an earlier try goes.
+		if ( ! isset( $values['managed'] ) ) {
+			self::choose( false );
+		} elseif ( ! self::choose( '1' === (string) $values['managed'] )['ok'] ) {
+			$errors['managed'] = \BeltoftServices\Checkout\OrderOptions::refusal();
+		}
+
+		return $errors;
+	}
+
+	public static function render(): void {
+		if ( ! self::offered() ) {
+			return;
+		}
+
+		$words = self::words( ManagedCart::product(), self::target() );
+
+		$html = CheckBox::html( 'beltoft_services_managed', self::AJAX, self::NONCE, self::chosen() > 0, $words['label'], $words['hint'] );
 
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in CheckBox::html().
 	}

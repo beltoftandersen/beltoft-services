@@ -12,6 +12,7 @@ use BeltoftServices\Account\V2\Lang;
 use BeltoftServices\Account\V2\PayStep;
 use BeltoftServices\Api\Routes;
 use BeltoftServices\Apps\AppField;
+use BeltoftServices\Checkout\OrderOptions;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * it is a guest and is refused with 401). The choices are the same as the classic form's, under short names, and go through
  * ServerPicker::place(): the same check and the same cart line as the classic page, nothing is decided here. The answer is
  * { checkout: <address> } or, with 422, { code, message, errors: { <field>: <message> } } with the fields of the classic page (plan,
- * backups, os, app, name, ssh_key, form). The rate limit is the classic picker's.
+ * backups, os, app, name, ssh_key, form) and `options.<id>` for an add-on choice (the `options` object of the body, see OrderOptions). The rate limit is the classic picker's.
  */
 final class V2OrderRoute {
 
@@ -84,7 +85,8 @@ final class V2OrderRoute {
 			}
 		}
 
-		$run = static function () use ( $user, $post ): \WP_REST_Response {
+		$chosen = OrderOptions::from_request( $request->get_param( 'options' ) );
+		$run    = static function () use ( $user, $post, $chosen ): \WP_REST_Response {
 			$limited = PickerCart::limited( $user );
 
 			if ( null !== $limited ) {
@@ -97,10 +99,19 @@ final class V2OrderRoute {
 			}
 
 			Offers::reset();
-			$result = ServerPicker::place( ServerPicker::values( $post ), $user );
+			$values = ServerPicker::values( $post );
+			// The server and its add-ons are one step: a refusal or an error leaves nothing of this attempt in the cart.
+			$result = OrderOptions::run(
+				static fn(): array => ServerPicker::place( $values, $user ),
+				'server',
+				(int) $values['plan'],
+				$chosen,
+				$user,
+				__( 'The server could not be added. Please try again.', 'beltoft-services' )
+			);
 
 			if ( array() !== $result['errors'] ) {
-				return self::refusal( $result['errors'], 422, 'beltoft_services_order_invalid' );
+				return self::refusal( $result['errors'], $result['status'], 'beltoft_services_order_invalid' );
 			}
 
 			return new \WP_REST_Response( array( 'checkout' => $result['redirect'], 'pay' => PayStep::describe( (string) $result['redirect'] ) ), 200 );

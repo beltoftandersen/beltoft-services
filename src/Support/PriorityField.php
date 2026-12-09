@@ -29,6 +29,8 @@ final class PriorityField {
 		add_action( 'wc_ajax_' . self::AJAX, array( __CLASS__, 'ajax' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_filter( 'beltoft_services_cart_companion', array( __CLASS__, 'companion' ), 10, 3 );
+		add_filter( 'beltoft_services_order_options', array( __CLASS__, 'order_options' ), 40, 4 );
+		add_filter( 'beltoft_services_order_apply', array( __CLASS__, 'order_apply' ), 40, 4 );
 	}
 
 	/**
@@ -80,14 +82,15 @@ final class PriorityField {
 		return $keys;
 	}
 
-	public static function render(): void {
-		if ( ! self::offered() ) {
-			return;
-		}
-
-		$product = Priority::product();
-		$price   = CheckBox::price( $product );
-		$period  = \BeltoftServices\Billing\Subscriptions::product_period( $product );
+	/**
+	 * The label (with the price and its period) and the help of the box.
+	 *
+	 * @param \WC_Product $product The priority support product.
+	 * @return array{label: string, hint: string}
+	 */
+	private static function words( \WC_Product $product ): array {
+		$price  = CheckBox::price( $product );
+		$period = \BeltoftServices\Billing\Subscriptions::product_period( $product );
 		/* translators: %s: the price, such as 49 kr. */
 		$label = sprintf( __( 'Priority support, %s', 'beltoft-services' ), $price );
 		if ( '' !== $period ) {
@@ -95,14 +98,68 @@ final class PriorityField {
 			$label = sprintf( __( 'Priority support, %1$s per %2$s', 'beltoft-services' ), $price, $period );
 		}
 
-		$html = CheckBox::html(
-			'beltoft_services_priority',
-			self::AJAX,
-			self::NONCE,
-			array() !== self::keys(),
-			$label,
-			__( 'An answer within 4 hours, from 8 to 22 every day, weekends included. Covers every service on your account.', 'beltoft-services' )
-		);
+		return array( 'label' => $label, 'hint' => __( 'An answer within 4 hours, from 8 to 22 every day, weekends included. Covers every service on your account.', 'beltoft-services' ) );
+	}
+
+	/**
+	 * Filter beltoft_services_order_options: the box as a choice of an order page (the order is the other service the box needs).
+	 *
+	 * @param mixed $options Options so far.
+	 * @param mixed $kind    Kind of the order.
+	 * @param mixed $variation Plan variation id.
+	 * @param mixed $user    Customer.
+	 * @return array<int, mixed>
+	 */
+	public static function order_options( $options, $kind = '', $variation = 0, $user = 0 ): array {
+		unset( $kind, $variation );
+
+		$options = is_array( $options ) ? $options : array();
+		$product = Priority::product();
+
+		if ( null === $product || Priority::has( (int) $user ) ) {
+			return $options;
+		}
+
+		$words     = self::words( $product );
+		$options[] = array( 'id' => 'priority', 'type' => 'check', 'label' => $words['label'], 'hint' => $words['hint'], 'order' => 30 );
+
+		return $options;
+	}
+
+	/**
+	 * Filter beltoft_services_order_apply: the box, through the function the classic box's call runs.
+	 *
+	 * @param mixed $errors Refusals so far.
+	 * @param mixed $kind   Kind of the order.
+	 * @param mixed $values The offered options' values.
+	 * @return array<string, string>
+	 */
+	public static function order_apply( $errors, $kind = '', $values = array() ): array {
+		unset( $kind );
+
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( ! is_array( $values ) ) {
+			return $errors;
+		}
+
+		// Not offered (the customer has it, or it is not sold): a line of an earlier try goes.
+		if ( ! isset( $values['priority'] ) ) {
+			self::choose( false );
+		} elseif ( ! self::choose( '1' === (string) $values['priority'] )['ok'] ) {
+			$errors['priority'] = \BeltoftServices\Checkout\OrderOptions::refusal();
+		}
+
+		return $errors;
+	}
+
+	public static function render(): void {
+		if ( ! self::offered() ) {
+			return;
+		}
+
+		$words = self::words( Priority::product() );
+		$html  = CheckBox::html( 'beltoft_services_priority', self::AJAX, self::NONCE, array() !== self::keys(), $words['label'], $words['hint'] );
 
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in CheckBox::html().
 	}

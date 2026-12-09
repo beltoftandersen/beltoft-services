@@ -22,6 +22,119 @@ final class DiskField {
 		add_action( 'wc_ajax_' . self::AJAX, array( __CLASS__, 'ajax' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'woocommerce_cart_item_removed', array( __CLASS__, 'clean_orphan' ) );
+		add_filter( 'beltoft_services_order_options', array( __CLASS__, 'order_options' ), 10, 3 );
+		add_filter( 'beltoft_services_order_check', array( __CLASS__, 'order_check' ), 10, 4 );
+		add_filter( 'beltoft_services_order_apply', array( __CLASS__, 'order_apply' ), 10, 3 );
+	}
+
+	/**
+	 * Filter beltoft_services_order_options: the extra disk of a new server, with the sizes sold with a server of its billing.
+	 *
+	 * @param mixed $options   Options so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $variation Plan variation id.
+	 * @return array<int, mixed>
+	 */
+	public static function order_options( $options, $kind = '', $variation = 0 ): array {
+		$options = is_array( $options ) ? $options : array();
+		$plan    = 'server' === $kind ? wc_get_product( (int) $variation ) : null;
+
+		if ( ! $plan instanceof \WC_Product_Variation ) {
+			return $options;
+		}
+
+		$usage = Rates::is_usage( $plan );
+		$sizes = self::sizes_for( $usage );
+
+		if ( array() === $sizes ) {
+			return $options;
+		}
+
+		$choices = array( array( 'value' => '0', 'label' => __( 'None', 'beltoft-services' ) ) );
+
+		foreach ( $sizes as $id => $size ) {
+			$numbers   = Product::plan( $size->get_parent_id(), $id );
+			$choices[] = array( 'value' => (string) $id, 'label' => self::size_label( (int) $numbers['disk_gb'], $size, $usage ) );
+		}
+
+		// The classic step says under a pay-as-you-go server's add-ons that they are billed by the hour, like the server.
+		$hint      = $usage ? \BeltoftServices\Usage\Breakdown::addon_note_text( false ) : '';
+		$options[] = array( 'id' => 'disk', 'type' => 'select', 'label' => __( 'Extra disk', 'beltoft-services' ), 'hint' => $hint, 'choices' => $choices, 'order' => 40 );
+
+		return $options;
+	}
+
+	/**
+	 * Filter beltoft_services_order_apply: the disk, through the function the classic select's call runs (a size that is not sold with this
+	 * server is refused by it).
+	 *
+	 * @param mixed $errors Refusals so far.
+	 * @param mixed $kind   `server` or `database`.
+	 * @param mixed $values The offered options' values.
+	 * @return array<string, string>
+	 */
+	public static function order_apply( $errors, $kind = '', $values = array() ): array {
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( 'server' !== $kind || ! is_array( $values ) ) {
+			return $errors;
+		}
+
+		// No size is sold with this server: a disk line of an earlier try goes.
+		if ( ! isset( $values['disk'] ) ) {
+			self::choose( 0 );
+
+			return $errors;
+		}
+
+		$raw = (string) $values['disk'];
+
+		if ( self::problem( $raw, self::cart_server_usage() ) || ! self::choose( (int) $raw ) ) {
+			$errors['disk'] = self::failed_text();
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * Filter beltoft_services_order_check: a size that is not sold with this server is refused before the cart is touched.
+	 *
+	 * @param mixed $errors    Refusals so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $values    The offered options' values.
+	 * @param mixed $variation Plan variation id.
+	 * @return array<string, string>
+	 */
+	public static function order_check( $errors, $kind = '', $values = array(), $variation = 0 ): array {
+		$errors = is_array( $errors ) ? $errors : array();
+		$plan   = 'server' === $kind ? wc_get_product( (int) $variation ) : null;
+
+		if ( $plan instanceof \WC_Product_Variation && is_array( $values ) && isset( $values['disk'] ) && self::problem( (string) $values['disk'], Rates::is_usage( $plan ) ) ) {
+			$errors['disk'] = self::failed_text();
+		}
+
+		return $errors;
+	}
+
+	/**
+	 * Whether a posted size is refused: not a number, or not sold with a server of this billing. None ('' or 0) is always fine.
+	 *
+	 * @param string $raw   Posted variation id.
+	 * @param bool   $usage Pay as you go server.
+	 */
+	private static function problem( string $raw, bool $usage ): bool {
+		if ( '' === $raw ) {
+			return false;
+		}
+
+		return 1 !== preg_match( '/^[0-9]{1,12}$/D', $raw ) || ( 0 !== (int) $raw && ! isset( self::sizes_for( $usage )[ (int) $raw ] ) );
+	}
+
+	/**
+	 * The classic select's words for a size it could not take.
+	 */
+	private static function failed_text(): string {
+		return __( 'The extra disk could not be changed. Reload checkout and try again.', 'beltoft-services' );
 	}
 
 	/** The sole new server in the cart, independent of whether backups are offered. */
