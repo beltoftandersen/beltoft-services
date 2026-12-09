@@ -70,6 +70,7 @@ final class OverviewView implements View {
 			'billing_link' => __( 'Go to Billing', 'beltoft-services' ),
 			'next'         => __( 'Next payment', 'beltoft-services' ),
 			'due'          => __( 'Due', 'beltoft-services' ),
+			/* translators: %s: date. */
 			'overdue'      => __( 'Payment overdue since %s', 'beltoft-services' ),
 			'covers'       => __( 'Covers', 'beltoft-services' ),
 			'more'         => __( 'Everything here is also in the current My Account.', 'beltoft-services' ),
