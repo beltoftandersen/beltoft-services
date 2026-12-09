@@ -22,6 +22,68 @@ final class DiskField {
 		add_action( 'wc_ajax_' . self::AJAX, array( __CLASS__, 'ajax' ) );
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'assets' ) );
 		add_action( 'woocommerce_cart_item_removed', array( __CLASS__, 'clean_orphan' ) );
+		add_filter( 'beltoft_services_order_options', array( __CLASS__, 'order_options' ), 10, 3 );
+		add_filter( 'beltoft_services_order_apply', array( __CLASS__, 'order_apply' ), 10, 3 );
+	}
+
+	/**
+	 * Filter beltoft_services_order_options: the extra disk of a new server, with the sizes sold with a server of its billing.
+	 *
+	 * @param mixed $options   Options so far.
+	 * @param mixed $kind      `server` or `database`.
+	 * @param mixed $variation Plan variation id.
+	 * @return array<int, mixed>
+	 */
+	public static function order_options( $options, $kind = '', $variation = 0 ): array {
+		$options = is_array( $options ) ? $options : array();
+		$plan    = 'server' === $kind ? wc_get_product( (int) $variation ) : null;
+
+		if ( ! $plan instanceof \WC_Product_Variation ) {
+			return $options;
+		}
+
+		$usage = Rates::is_usage( $plan );
+		$sizes = self::sizes_for( $usage );
+
+		if ( array() === $sizes ) {
+			return $options;
+		}
+
+		$choices = array( array( 'value' => '0', 'label' => __( 'None', 'beltoft-services' ) ) );
+
+		foreach ( $sizes as $id => $size ) {
+			$numbers   = Product::plan( $size->get_parent_id(), $id );
+			$choices[] = array( 'value' => (string) $id, 'label' => self::size_label( (int) $numbers['disk_gb'], $size, $usage ) );
+		}
+
+		$options[] = array( 'id' => 'disk', 'type' => 'select', 'label' => __( 'Extra disk', 'beltoft-services' ), 'hint' => '', 'choices' => $choices, 'order' => 5 );
+
+		return $options;
+	}
+
+	/**
+	 * Filter beltoft_services_order_apply: the disk, through the function the classic select's call runs (a size that is not sold with this
+	 * server is refused by it).
+	 *
+	 * @param mixed $errors Refusals so far.
+	 * @param mixed $kind   `server` or `database`.
+	 * @param mixed $values The offered options' values.
+	 * @return array<string, string>
+	 */
+	public static function order_apply( $errors, $kind = '', $values = array() ): array {
+		$errors = is_array( $errors ) ? $errors : array();
+
+		if ( 'server' !== $kind || ! is_array( $values ) || ! isset( $values['disk'] ) ) {
+			return $errors;
+		}
+
+		$raw = (string) $values['disk'];
+
+		if ( ( '' !== $raw && 1 !== preg_match( '/^[0-9]{1,12}$/D', $raw ) ) || ! self::choose( (int) $raw ) ) {
+			$errors['disk'] = \BeltoftServices\Checkout\OrderOptions::refusal();
+		}
+
+		return $errors;
 	}
 
 	/** The sole new server in the cart, independent of whether backups are offered. */

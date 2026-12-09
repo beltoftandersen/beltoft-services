@@ -9,6 +9,7 @@ namespace BeltoftServices\Proxmox\Db;
 
 use BeltoftServices\Account\V2\Text;
 use BeltoftServices\Api\Routes;
+use BeltoftServices\Checkout\OrderOptions;
 use BeltoftServices\Proxmox\Network\PrivateNets;
 use BeltoftServices\Proxmox\Vm\Tiles;
 
@@ -31,11 +32,21 @@ final class V2NewDatabase {
 		$plans   = DbPicker::plans();
 		$engines = DbPicker::engines( $plans );
 		$list    = array();
+		$o_keys  = array();
+		$o_sets  = array();
 		$first   = 0;
 		$notices = array();
 
 		foreach ( $plans as $plan ) {
-			$id    = (int) $plan['variation_id'];
+			$id      = (int) $plan['variation_id'];
+			$options = OrderOptions::options( 'database', $id, $user );
+			$okey    = md5( (string) wp_json_encode( $options ) );
+
+			if ( ! isset( $o_keys[ $okey ] ) ) {
+				$o_keys[ $okey ] = count( $o_sets );
+				$o_sets[]        = $options;
+			}
+
 			$stock = ! empty( $plan['in_stock'] );
 			$first = 0 === $first && $stock ? $id : $first;
 			$list[] = array(
@@ -46,6 +57,8 @@ final class V2NewDatabase {
 				'specs'  => array_map( array( Text::class, 'plain_text' ), DbPicker::specs( $plan ) ),
 				'payg'   => ! empty( $plan['usage'] ),
 				'texts'  => array_map( array( Text::class, 'plain_text' ), DbPicker::card_texts( $plan ) ),
+				// The add-on choices of an order of this plan (the classic checkout's lines), by set.
+				'options' => $o_keys[ $okey ],
 			);
 		}
 
@@ -78,6 +91,7 @@ final class V2NewDatabase {
 			'ready'   => array() !== $list,
 			'engines' => $out,
 			'plans'   => $list,
+			'optionSets' => $o_sets,
 			// The plan the page starts on when the address names none that can be chosen: the first that can be bought; 0 when none can.
 			'first'   => $first,
 			'notices' => $notices,

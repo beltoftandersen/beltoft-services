@@ -12,6 +12,7 @@ use BeltoftServices\Account\V2\Lang;
 use BeltoftServices\Account\V2\PayStep;
 use BeltoftServices\Api\Routes;
 use BeltoftServices\Apps\AppField;
+use BeltoftServices\Checkout\OrderOptions;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,7 +21,7 @@ defined( 'ABSPATH' ) || exit;
  * it is a guest and is refused with 401). The choices are the same as the classic form's, under short names, and go through
  * ServerPicker::place(): the same check and the same cart line as the classic page, nothing is decided here. The answer is
  * { checkout: <address> } or, with 422, { code, message, errors: { <field>: <message> } } with the fields of the classic page (plan,
- * backups, os, app, name, ssh_key, form). The rate limit is the classic picker's.
+ * backups, os, app, name, ssh_key, form) and `options.<id>` for an add-on choice (the `options` object of the body, see OrderOptions). The rate limit is the classic picker's.
  */
 final class V2OrderRoute {
 
@@ -84,7 +85,8 @@ final class V2OrderRoute {
 			}
 		}
 
-		$run = static function () use ( $user, $post ): \WP_REST_Response {
+		$chosen = OrderOptions::from_request( $request->get_param( 'options' ) );
+		$run    = static function () use ( $user, $post, $chosen ): \WP_REST_Response {
 			$limited = PickerCart::limited( $user );
 
 			if ( null !== $limited ) {
@@ -101,6 +103,19 @@ final class V2OrderRoute {
 
 			if ( array() !== $result['errors'] ) {
 				return self::refusal( $result['errors'], 422, 'beltoft_services_order_invalid' );
+			}
+
+			// The add-ons of the classic checkout's lines, put in the cart by each feature's own code after the server.
+			$refused = OrderOptions::apply( 'server', (int) ServerPicker::values( $post )['plan'], $chosen, $user );
+
+			if ( array() !== $refused ) {
+				$errors = array();
+
+				foreach ( $refused as $id => $message ) {
+					$errors[ 'options.' . $id ] = $message;
+				}
+
+				return self::refusal( $errors, 422, 'beltoft_services_order_invalid' );
 			}
 
 			return new \WP_REST_Response( array( 'checkout' => $result['redirect'], 'pay' => PayStep::describe( (string) $result['redirect'] ) ), 200 );

@@ -8,9 +8,11 @@
 namespace BeltoftServices\Proxmox\Db;
 
 use BeltoftServices\Account\PickerCart;
+use BeltoftServices\Checkout\OrderOptions;
 use BeltoftServices\Account\V2\Lang;
 use BeltoftServices\Account\V2\PayStep;
 use BeltoftServices\Api\Routes;
+use BeltoftServices\Proxmox\Backup\BackupField;
 use BeltoftServices\Proxmox\Vm\ServerPicker;
 
 defined( 'ABSPATH' ) || exit;
@@ -55,7 +57,8 @@ final class V2OrderRoute {
 		$lang  = $request->get_param( 'lang' );
 		$plan  = $request->get_param( 'plan' );
 		$value = is_scalar( $plan ) ? (string) $plan : '';
-		$run   = static function () use ( $user, $value ): \WP_REST_Response {
+		$chosen = OrderOptions::from_request( $request->get_param( 'options' ) );
+		$run   = static function () use ( $user, $value, $chosen ): \WP_REST_Response {
 			$limited = PickerCart::limited( $user );
 
 			if ( null !== $limited ) {
@@ -71,6 +74,26 @@ final class V2OrderRoute {
 
 			if ( array() !== $result['errors'] ) {
 				return self::refusal( $result['errors'], 422, 'beltoft_services_order_invalid' );
+			}
+
+			// The add-ons of the classic checkout's lines, put in the cart by each feature's own code after the database.
+			$refused = OrderOptions::apply( 'database', absint( $value ), $chosen, $user );
+
+			if ( array() !== $refused ) {
+				$errors = array();
+
+				foreach ( $refused as $id => $message ) {
+					$errors[ 'options.' . $id ] = $message;
+				}
+
+				return self::refusal( $errors, 422, 'beltoft_services_order_invalid' );
+			}
+
+			// The database stays the first line (the order summary names the first), whatever an earlier try left beside it.
+			$database = DbIpField::new_database();
+
+			if ( null !== $database && WC()->cart ) {
+				BackupField::server_first( WC()->cart, $database['key'] );
 			}
 
 			return new \WP_REST_Response( array( 'checkout' => $result['redirect'], 'pay' => PayStep::describe( (string) $result['redirect'] ) ), 200 );

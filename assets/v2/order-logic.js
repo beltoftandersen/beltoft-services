@@ -210,16 +210,53 @@
 	/* The fields of a refusal in the order they stand on the page; the first has the focus. */
 	var ORDER = [ 'plan', 'backups', 'os', 'app', 'name', 'ssh_key', 'form' ];
 
+	/* A refusal of an add-on choice comes under "options.<id>" (the order route's name for it). */
+	function isOption( field ) {
+		return 'string' === typeof field && 0 === field.indexOf( 'options.' ) && field.length > 8;
+	}
+
+	/* The first field with a refusal: the fields of the page in order, then the add-ons (they stand under the name and key), then the form. */
 	function firstError( errors ) {
 		var found = '';
+		var optionFields = Object.keys( errors || {} ).filter( function ( field ) {
+			return isOption( field ) && errors[ field ];
+		} );
+		var order = ORDER.slice( 0, ORDER.indexOf( 'form' ) ).concat( optionFields, [ 'form' ] );
 
-		ORDER.forEach( function ( field ) {
+		order.forEach( function ( field ) {
 			if ( ! found && errors && errors[ field ] ) {
 				found = field;
 			}
 		} );
 
 		return found;
+	}
+
+	/* What the order route is sent for the add-ons: one value for each choice the plan offers, a tick as 1 or 0, a select as its value. The
+	 * server puts the lines in the cart; nothing is priced here. options: the plan's choices as the server sent them, values: { id: value }. */
+	function optionsBody( options, values ) {
+		var out = {};
+
+		( options || [] ).forEach( function ( option ) {
+			var value = values ? values[ option.id ] : undefined;
+
+			out[ option.id ] = 'check' === option.type ? ( value ? '1' : '0' ) : undefined === value || null === value ? '' : String( value );
+		} );
+
+		return out;
+	}
+
+	/* The refusals an add-on form shows: the ones under "options.<id>", by the id of the choice. */
+	function optionErrors( errors ) {
+		var out = {};
+
+		Object.keys( errors || {} ).forEach( function ( field ) {
+			if ( isOption( field ) && errors[ field ] ) {
+				out[ field.slice( 8 ) ] = errors[ field ];
+			}
+		} );
+
+		return out;
 	}
 
 	/* The refusals of a reply by field: the order route's own for a 422 (and a 429, which says so in "form"), else one for the form whose words
@@ -231,7 +268,7 @@
 		if ( errors && ( 422 === reply.status || 429 === reply.status ) ) {
 			Object.keys( errors ).forEach( function ( field ) {
 				if ( 'string' === typeof errors[ field ] && errors[ field ] ) {
-					out[ ORDER.indexOf( field ) >= 0 ? field : 'form' ] = errors[ field ];
+					out[ ORDER.indexOf( field ) >= 0 || isOption( field ) ? field : 'form' ] = errors[ field ];
 				}
 			} );
 
@@ -315,6 +352,8 @@
 		appBody: appBody,
 		orderBody: orderBody,
 		firstError: firstError,
+		optionsBody: optionsBody,
+		optionErrors: optionErrors,
 		refusals: refusals
 	};
 

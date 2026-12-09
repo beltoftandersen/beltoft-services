@@ -770,6 +770,61 @@
 		};
 	}
 
+	/* The add-on choices of an order page, as the server sent them: options: [{ id, type: check|select, label, hint, choices: [{ value, label,
+	 * disabled }], disabled }]. A tick or a select for each, nothing priced here. Returns { node, values(), error( errors ) } where values() is
+	 * { id: true|false | the select's value } and error( { id: text } ) puts each refusal under its field. */
+	function optionsForm( options ) {
+		var rows = {};
+		var box = h( 'div', { class: 'v2-options' } );
+
+		( options || [] ).forEach( function ( option ) {
+			var row;
+
+			if ( 'check' === option.type ) {
+				row = check( { label: option.label, hint: option.hint || null, disabled: !! option.disabled, name: 'options.' + option.id } );
+			} else {
+				row = field( {
+					kind: 'select',
+					label: option.label,
+					hint: option.hint || null,
+					name: 'options.' + option.id,
+					options: option.choices || [],
+					value: option.choices && option.choices.length ? option.choices[ 0 ].value : ''
+				} );
+
+				if ( option.disabled ) {
+					row.input.disabled = true;
+				}
+			}
+
+			rows[ option.id ] = { option: option, row: row };
+			box.appendChild( row.node );
+		} );
+
+		return {
+			node: box,
+			input: function ( id ) {
+				return rows[ id ] ? rows[ id ].row.input : null;
+			},
+			values: function () {
+				var out = {};
+
+				Object.keys( rows ).forEach( function ( id ) {
+					var input = rows[ id ].row.input;
+
+					out[ id ] = 'check' === rows[ id ].option.type ? !! input.checked : input.value;
+				} );
+
+				return out;
+			},
+			error: function ( errors ) {
+				Object.keys( rows ).forEach( function ( id ) {
+					rows[ id ].row.error( ( errors && errors[ id ] ) || '' );
+				} );
+			}
+		};
+	}
+
 	/* A list of things to do with a tick on each: rows: [{ done, label, action, state }]. state is the hidden word for a screen reader
 	 * ("Done" / "To do"); action is a node (a button) that sits at the end of an open row. */
 	function checklist( rows ) {
@@ -1321,6 +1376,7 @@
 		field: field,
 		control: control,
 		check: check,
+		optionsForm: optionsForm,
 		disclosure: disclosure,
 		checklist: checklist,
 		records: records,

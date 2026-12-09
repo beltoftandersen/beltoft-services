@@ -11,6 +11,7 @@ use BeltoftServices\Account\V2\Text;
 use BeltoftServices\Api\Routes;
 use BeltoftServices\Apps\AppField;
 use BeltoftServices\Apps\V2Choice;
+use BeltoftServices\Checkout\OrderOptions;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -32,6 +33,8 @@ final class V2NewServer {
 		$products = Offers::products();
 		$sets     = array();
 		$keys     = array();
+		$opt_keys = array();
+		$opt_sets = array();
 		$list     = array();
 		$first    = 0;
 		$out      = array();
@@ -48,7 +51,15 @@ final class V2NewServer {
 					$sets[]       = $set;
 				}
 
-				$id    = (int) $plan['variation_id'];
+				$id      = (int) $plan['variation_id'];
+				$options = OrderOptions::options( 'server', $id, $user );
+				$okey    = md5( (string) wp_json_encode( $options ) );
+
+				if ( ! isset( $opt_keys[ $okey ] ) ) {
+					$opt_keys[ $okey ] = count( $opt_sets );
+					$opt_sets[]        = $options;
+				}
+
 				$stock = ! empty( $plan['in_stock'] );
 				$first = 0 === $first && $stock ? $id : $first;
 				$ids[] = $id;
@@ -66,6 +77,8 @@ final class V2NewServer {
 					'backups'   => ! empty( $plan['backups'] ),
 					'texts'     => array_map( array( Text::class, 'plain_text' ), ServerPicker::card_texts( $plan ) ),
 					'set'       => $keys[ $key ],
+					// The add-on choices of an order of this plan (the classic checkout's lines), by set.
+					'options'   => $opt_keys[ $okey ],
 				);
 			}
 
@@ -77,6 +90,7 @@ final class V2NewServer {
 			'products' => $out,
 			'plans'    => $list,
 			'sets'     => $sets,
+			'optionSets' => $opt_sets,
 			// The plan the page starts on when the address names none that can be chosen: the first that can be bought; 0 when none can.
 			'first'    => $first,
 			'order'    => esc_url_raw( rest_url( Routes::NAMESPACE . '/servers/order' ) ),
