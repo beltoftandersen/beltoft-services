@@ -111,7 +111,7 @@ final class OverviewData {
 				return $data;
 			}
 
-			$data['attention']    = self::attention( array(), array(), array(), $subscriptions, array() );
+			$data['attention']    = self::with_card( self::attention( array(), array(), array(), $subscriptions, array() ), $user_id );
 			$data['next_payment'] = self::next_payment( $user_id, $subscriptions, array() );
 
 			return $data;
@@ -260,7 +260,7 @@ final class OverviewData {
 			$by_id[ (int) $license['id'] ] = $license;
 		}
 
-		$data['attention']    = self::attention( $all_resources, $by_id, $names, $subscriptions, $by_subscription );
+		$data['attention']    = self::with_card( self::attention( $all_resources, $by_id, $names, $subscriptions, $by_subscription ), $user_id );
 		$data['next_payment'] = self::next_payment( $user_id, $subscriptions, $by_subscription );
 		$data['activity']     = OverviewActivity::feed( $user_id );
 
@@ -380,6 +380,23 @@ final class OverviewData {
 				$items[ $i ]['link']   = $last->get_checkout_payment_url();
 				$items[ $i ]['label']  = __( 'Pay the invoice', 'beltoft-services' );
 			}
+		}
+
+		return $items;
+	}
+
+	/**
+	 * Adds the line about a saved card that expires (or has expired), for a customer with a pay as you go account.
+	 *
+	 * @param array<int, array<string, string>> $items   Attention items.
+	 * @param int                               $user_id Customer.
+	 * @return array<int, array<string, string>>
+	 */
+	private static function with_card( array $items, int $user_id ): array {
+		$item = \BeltoftServices\Card\ExpiryWarning::item( $user_id );
+
+		if ( $item ) {
+			$items[] = $item;
 		}
 
 		return $items;

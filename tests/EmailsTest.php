@@ -594,7 +594,7 @@ final class EmailsTest extends TestCase {
 		$seen    = array();
 
 		foreach ( $classes as $class ) {
-			if ( \BeltoftServices\Emails\StepUpCode::class === $class ) {
+			if ( ! is_subclass_of( $class, \BeltoftServices\Emails\ServiceEmail::class ) ) {
 				continue;
 			}
 

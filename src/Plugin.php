@@ -356,6 +356,7 @@ final class Plugin {
 		Usage\Minimum::register();
 		Usage\InvoiceView::register();
 		Card\Card::register();
+		Card\ExpiryWarning::register();
 		Card\DeleteGuard::register();
 		GiftCredit\GiftCredit::register();
 		Storage\StorageSettings::register();

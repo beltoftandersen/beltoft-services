@@ -173,6 +173,23 @@
         "label": "Pay as you go services before the first paid usage invoice",
         "desc": "The most services an account may run until a usage invoice has been paid. 0 means no limit."
     },
+    "card_expiry_notice": {
+        "tab": "general",
+        "section": "usage",
+        "type": "checkbox",
+        "default": 1,
+        "label": "Email the customer before the saved card of a pay as you go account expires",
+        "desc": "One email for each card and expiry, to the account address. It names the card by its last digits and the date, and links to the payment methods page. The line on the dashboard overview is always shown."
+    },
+    "card_expiry_warn_days": {
+        "tab": "general",
+        "section": "usage",
+        "type": "number",
+        "default": 30,
+        "min": 0,
+        "label": "Warn about an expiring card this many days before the month it expires in",
+        "desc": "A card is valid to the end of the month printed on it. With 30 the warning starts one month ahead, so a card that expires this month or next month is warned about."
+    },
     "gift_credit": {
         "tab": "general",
         "section": "credit",

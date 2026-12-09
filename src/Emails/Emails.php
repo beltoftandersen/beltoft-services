@@ -68,6 +68,7 @@ final class Emails {
 		'BeltoftServices_DnsWatchTimeout' => DnsWatchTimeout::class,
 		'BeltoftServices_RenewalReminder' => RenewalReminder::class,
 		'BeltoftServices_StepUpCode' => StepUpCode::class,
+		'BeltoftServices_CardExpiring' => CardExpiring::class,
 		'BeltoftServices_SslIssued' => SslIssued::class,
 		'BeltoftServices_SslActionNeeded' => SslActionNeeded::class,
 		'BeltoftServices_SslReissued' => SslReissued::class,
