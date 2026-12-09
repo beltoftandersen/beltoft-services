@@ -48,7 +48,7 @@
 	/* The two-factor wizard of the plugin that owns it, in a frame (the classic Security page without its frame and without the token sections,
 	 * which this area draws itself). A page the wizard goes to when it is done ends the frame: what it printed is told, the view is read again. */
 	panes.security = function ( p, d, live, ctx ) {
-		return ui.embed( {
+		var frame = ui.embed( {
 			src: p.embed,
 			title: d.t.acctTwoFactor,
 			loading: ctx.shell.loading,
@@ -61,6 +61,11 @@
 				ctx.reload().catch( function () {} );
 			}
 		} );
+
+		// The wizard has its own panels: the page does not box it again.
+		frame.classList.add( 'v2-pane-bare' );
+
+		return frame;
 	};
 
 	// -- API tokens -----------------------------------------------------------------------------------------------

@@ -69,7 +69,7 @@
 .v2-tabs__tab[aria-selected="true"] { border-bottom-color: var(--v2-accent); color: var(--v2-text); }
 .v2-pane { outline: 0; animation: v2-settle var(--v2-slow) var(--v2-ease); }
 /* the page of a tab sits in the boxed panel the classic tabs have; the overview tab is open, as in the classic page, and so is a tab that is a list of boxed rows (no box in a box) */
-.v2-tabs ~ .v2-pane:not([aria-labelledby="v2-tab-overview"]):not(:has(.v2-table--servers)):not(:has(.v2-pane-bare)) { padding: var(--bs-card-pad); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
+.v2-tabs ~ .v2-pane:not([aria-labelledby="v2-tab-overview"]):not(:has(.v2-table--servers)):not(:has(.v2-pane-bare)):not(.v2-pane-bare) { padding: var(--bs-card-pad); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
 /* a tab page whose tab bar is not its sibling (OdooWoo) asks for the same box */
 .v2-pane.v2-pane--boxed { padding: var(--bs-card-pad); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
 .v2-pane--boxed > :last-child, .v2-pane--boxed > .v2-section:last-child, .v2-pane--boxed > .v2-section:last-child > :last-child { margin-bottom: 0; }
