@@ -136,7 +136,21 @@
 		return { text: String( ( step && step.status_label ) || '' ), visible: !! step && 'done' === step.status };
 	}
 
+	/* What the server list shows: 'empty' (the sentence that there are no servers) only when there is neither a server nor another license of
+	 * the tab (a kept app license); 'others' alone when there is no server; else 'table', with the others below it. */
+	function listShape( rows, others ) {
+		var r = ( rows || [] ).length;
+		var o = ( others || [] ).length;
+
+		if ( ! r && ! o ) {
+			return 'empty';
+		}
+
+		return r ? ( o ? 'table+others' : 'table' ) : 'others';
+	}
+
 	var api = {
+		listShape: listShape,
 		stepWord: stepWord,
 		listState: listState,
 		fill: fill,

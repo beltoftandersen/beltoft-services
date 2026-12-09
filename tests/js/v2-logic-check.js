@@ -114,6 +114,7 @@ same( server.runsOn( [ 'ubuntu-24.04' ], 'ubuntu-26.04' ), false, 'the app does 
 same( server.runsOn( [ 'ubuntu-24.04' ], 'ubuntu-24.04' ), true, 'the app runs on that system' );
 same( server.runsOn( [], 'ubuntu-26.04' ), true, 'no app, or one for every system' );
 same( server.listState( { state: 'Point app.example.com to 203.0.113.9', short: 'Waiting for you' } ), { text: 'Waiting for you', hint: 'Point app.example.com to 203.0.113.9' }, 'a long app sentence is a hint, the cell holds the short word' );
+same( [ server.listShape( [], [] ), server.listShape( [], [ {} ] ), server.listShape( [ {} ], [] ), server.listShape( [ {} ], [ {} ] ) ], [ 'empty', 'others', 'table', 'table+others' ], 'the empty sentence only when no server and no kept license is listed' );
 same( server.listState( { state: 'Running', short: '' } ), { text: 'Running', hint: '' }, 'a plain state stays' );
 same( server.runsOn( [ 'ubuntu-24.04' ], '' ), true, 'a system without a family is not judged' );
 same( [ server.stepWord( { status: 'done', status_label: 'Done' } ), server.stepWord( { status: 'todo', status_label: 'Waiting' } ), server.stepWord( { status: 'current', status_label: 'In progress' } ) ], [ { text: 'Done', visible: true }, { text: 'Waiting', visible: false }, { text: 'In progress', visible: false } ], 'only a finished step says its word on screen' );
