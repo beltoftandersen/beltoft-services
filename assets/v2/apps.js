@@ -50,7 +50,7 @@
 		);
 
 		if ( ! rows.length ) {
-			wrap.appendChild( ui.empty( shell.apps_none ) );
+			wrap.appendChild( ui.emptyOffer( shell.apps_none, ( body.data.buttons || [] )[ 0 ], ctx ) );
 
 			return wrap;
 		}

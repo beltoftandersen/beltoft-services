@@ -456,6 +456,21 @@
 		return h( 'div', { class: 'v2-empty' }, [ h( 'p', {}, [ text ] ), action || null ] );
 	}
 
+	/* An empty list with the way to fill it: the area's first button (b: { label, url, route }) as the one primary action. */
+	function emptyOffer( text, b, ctx ) {
+		var btn;
+
+		if ( ! b ) {
+			return empty( text );
+		}
+		btn = button( { label: b.label, tone: 'primary', href: b.route && ctx && ctx.routeUrl ? ctx.routeUrl( b.route ) : b.url } );
+		if ( b.route ) {
+			btn.setAttribute( 'data-v2', 'true' );
+		}
+
+		return empty( text, btn );
+	}
+
 	/* Loading blocks the height of a row; aria-hidden, no motion for people who ask for none (CSS). */
 	function skeleton( n ) {
 		var el = h( 'div', { class: 'v2-skeleton', 'aria-hidden': 'true' } );
@@ -1274,6 +1289,7 @@
 		table: table,
 		button: button,
 		busy: busy,
+		emptyOffer: emptyOffer,
 		dangerButton: dangerButton,
 		notice: notice,
 		empty: empty,

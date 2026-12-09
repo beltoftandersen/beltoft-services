@@ -115,7 +115,7 @@
 		);
 
 		if ( ! rows.length ) {
-			wrap.appendChild( ui.empty( shell.databases_none ) );
+			wrap.appendChild( ui.emptyOffer( shell.databases_none, ( body.data.buttons || [] )[ 0 ], ctx ) );
 
 			return wrap;
 		}

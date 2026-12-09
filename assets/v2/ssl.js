@@ -35,7 +35,7 @@
 		);
 
 		if ( ! rows.length ) {
-			wrap.appendChild( ui.empty( shell.ssl_none ) );
+			wrap.appendChild( ui.emptyOffer( shell.ssl_none, ( body.data.buttons || [] )[ 0 ], ctx ) );
 
 			return wrap;
 		}
