@@ -44,17 +44,18 @@ abstract class ServiceEmail extends \WC_Email {
 	public const DATE_TIME = 'j F Y, H:i';
 
 	/**
-	 * A date, or a date and time, in the site's own formats (Settings, General). $utc keeps a calendar date that is stored as UTC midnight.
+	 * A date, or a date and time, in the emails' long format (the month spelled out, in the language of the send), the time in the
+	 * site's time format. $utc keeps a calendar date that is stored as UTC midnight.
 	 *
-	 * @param int  $time Unix time.
+	 * @param int  $time      Unix time.
 	 * @param bool $with_time Add the time of day.
-	 * @param bool $utc Print in UTC instead of the site's time zone.
+	 * @param bool $utc       Print in UTC instead of the site's time zone.
 	 */
 	public static function site_date( int $time, bool $with_time = false, bool $utc = false ): string {
-		$format = (string) get_option( 'date_format', 'j F Y' );
+		$format = self::DATE;
 
 		if ( $with_time ) {
-			$format .= ' ' . (string) get_option( 'time_format', 'H:i' );
+			$format .= ', ' . (string) get_option( 'time_format', 'H:i' );
 		}
 
 		return wp_date( $format, $time, $utc ? new \DateTimeZone( 'UTC' ) : null );

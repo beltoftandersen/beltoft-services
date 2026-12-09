@@ -181,10 +181,12 @@ final class ExpiryWarning {
 	/**
 	 * The daily job: one email to each customer whose card needs a warning that has not been sent for this card and expiry.
 	 *
-	 * @param int|null $now Unix time (tests).
+	 * @param mixed $now Unix time (tests); anything but a positive integer means now (do_action passes '').
 	 * @return int Emails sent.
 	 */
-	public static function run( ?int $now = null ): int {
+	public static function run( $now = null ): int {
+		$now = is_int( $now ) && $now > 0 ? $now : null;
+
 		if ( ! (bool) Settings::get( 'card_expiry_notice' ) ) {
 			return 0;
 		}

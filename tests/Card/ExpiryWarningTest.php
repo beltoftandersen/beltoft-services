@@ -247,10 +247,30 @@ final class ExpiryWarningTest extends \BeltoftServices\Tests\Usage\UsageTestCase
 				$this->assertStringNotContainsString( '!', wp_strip_all_tags( $body ) );
 			}
 
-			$this->assertStringContainsString( $expired ? 'has expired' : 'expires on August 31, 2030', $plain );
+			$this->assertStringContainsString( $expired ? 'has expired' : 'expires on 31 August 2030', $plain );
 			$this->assertStringContainsString( '<a href="http://example.org/pm/">Update card</a>', $html );
 			$this->assertStringNotContainsString( '<', $plain );
 		}
+	}
+
+	public function test_the_card_email_date_is_the_long_date_whatever_the_site_format_is(): void {
+		update_option( 'date_format', 'd/m/Y' );
+		$user = get_userdata( $this->new_user() );
+		$email = \BeltoftServices\Emails\Emails::classes()['BeltoftServices_CardExpiring'];
+		$email = new $email();
+		$email->trigger( $user, '4242', gmmktime( 0, 0, 0, 9, 0, 2030 ), false, 'http://example.org/pm/' );
+		$plain = (string) $email->get_content_plain();
+		update_option( 'date_format', 'F j, Y' );
+
+		$this->assertStringContainsString( '31 August 2030', $plain );
+		$this->assertStringNotContainsString( '31/08/2030', $plain );
+	}
+
+	public function test_the_job_hook_may_fire_with_an_empty_string_argument(): void {
+		$this->assertSame( 0, ExpiryWarning::run( '' ) );
+		$this->assertSame( 0, ExpiryWarning::run( 0 ) );
+		do_action( ExpiryWarning::HOOK );
+		$this->assertTrue( true, 'No TypeError.' );
 	}
 
 	private function set_email_enabled( bool $on ): void {
