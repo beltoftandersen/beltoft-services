@@ -261,6 +261,10 @@
 	.v2-cols .v2-table.v2-table--servers tr:hover { background: var(--v2-box-bg-hover); }
 	.v2-cols .v2-table.v2-table--servers tr > td:is(:nth-child(n)) { display: block; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; }
 	.v2-cols .v2-table.v2-table--servers tr > td:nth-child(3) { grid-column: 2; grid-row: 2; text-align: right; }
+	/* the small third cell (date, count, limit) stands on the second line of the card, opposite the description, not on a line of its own */
+	.v2-cols .v2-table.v2-table--servers tr:has(> td:nth-child(3):not(:empty)):not(:has(.v2-usage)) { row-gap: 0; }
+	.v2-cols .v2-table.v2-table--servers tr:has(> td:nth-child(3):not(:empty)):not(:has(.v2-usage)) > td:nth-child(1) { grid-row: 1 / span 2; }
+	.v2-cols .v2-table.v2-table--servers tr:has(> td:nth-child(3):not(:empty)):not(:has(.v2-usage)) > td:nth-child(3) { align-self: end; margin-top: var(--v2-space-2); }
 	.v2-cols .v2-table.v2-table--servers tr > td:nth-child(3):not(:has(.v2-usage)) { font-size: var(--v2-text-size-small); color: var(--v2-text); }
 	.v2-cols .v2-table.v2-table--servers tr > td:nth-child(3):has(.v2-usage) { grid-column: 1 / -1; text-align: left; }
 	.v2-cols .v2-table.v2-table--servers tr > td:nth-child(n+4), .v2-cols .v2-table.v2-table--servers tr > td:empty, .v2-cols .v2-table.v2-table--servers tr > td:nth-child(3):has(> :only-child:empty) { display: none; }
