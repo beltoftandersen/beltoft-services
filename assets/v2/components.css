@@ -530,6 +530,16 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 	.v2-table td > .v2-cell-figure .v2-cell-money { align-items: flex-start; }
 	.v2-table .is-end { text-align: right; }
 	.v2-table .v2-usage { grid-template-columns: repeat(3, minmax(0, 1fr)); min-width: 0; flex: 1 1 100%; }
+	/* the list of an area on a phone: one boxed row for each item as on a wide screen, the values without their column names */
+	.v2-table.v2-table--servers tr { gap: var(--v2-space-2) var(--v2-space-3); margin: 0 0 var(--bs-list-gap); padding: var(--bs-list-pad-y) var(--bs-list-pad-x); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }
+	.v2-table.v2-table--servers td[data-label]:not(.is-primary):not(.is-action)::before { flex: none; }
+	.v2-table.v2-table--servers td[data-label]:is(:has(.v2-status), :has(.v2-usage)):not(.is-primary):not(.is-action)::before { content: none; }
+	/* the bars of a row: one line each (name, bar, figure), the three columns shared so the bars line up */
+	.v2-table--servers .v2-usage { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: var(--v2-space-2) var(--v2-space-3); align-items: center; margin-top: var(--v2-space-1); }
+	.v2-table--servers .v2-stat:not([hidden]) { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; }
+	.v2-table--servers .v2-stat__top { display: contents; }
+	.v2-table--servers .v2-stat__value { order: 3; text-align: right; white-space: nowrap; }
+	.v2-table--servers .v2-meter { order: 2; margin-top: 0; }
 	.v2-facts__row { grid-template-columns: minmax(0, 1fr); gap: var(--v2-space-1); }
 	.v2-facts__row { padding-left: var(--v2-space-3); padding-right: var(--v2-space-3); }
 	/* a row of a panel table keeps its side padding when the cells stack */

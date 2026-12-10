@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.78.1
+Stable tag: 0.78.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,9 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.78.2 =
+* Dashboard on a phone: every list (servers, domains, databases, billing and the others) shows one boxed row for each item, as on a wide screen. The usage bars of a server stand one under the other and line up, and a figure no longer breaks over two lines.
 
 = 0.78.1 =
 * Emails to Danish customers: the links in the email (account pages, order and card pages) now go to the Danish pages, not the English ones. Mails with no order language (confirmation codes, connected app notices, usage invoices, services with no order) use the customer's latest order language or saved language.
