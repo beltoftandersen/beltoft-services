@@ -206,6 +206,35 @@ class V2PanesTest extends MonitoringTestCase {
 		}
 	}
 
+	public function test_the_delete_block_is_its_own_last_tab_and_only_where_a_delete_is_offered(): void {
+		$r    = $this->server();
+		$data = $this->answer( $r )['body']['data'];
+
+		// A monthly service is not deleted here: no tab, no pane, and the overview never carried the block.
+		$this->assertNotContains( 'delete', array_column( $data['tabs'], 'slug' ) );
+		$this->assertArrayNotHasKey( 'delete', $data['panes'] );
+
+		$this->assertTrue( \BeltoftLicenses\Licenses::update( (int) $r->license()['id'], array( 'source' => 'usage' ) ) );
+		wp_cache_flush();
+
+		$data  = $this->answer( Resource::find( $r->id() ) )['body']['data'];
+		$slugs = array_column( $data['tabs'], 'slug' );
+		$tab   = $data['tabs'][ count( $data['tabs'] ) - 1 ];
+
+		$this->assertSame( 'delete', end( $slugs ), 'Delete is the last tab.' );
+		$this->assertSame( 'Delete', $tab['title'] );
+		$this->assertTrue( $tab['pane'] );
+		$this->assertArrayNotHasKey( 'delete', $data['panes']['overview'], 'The Overview no longer ends with the block.' );
+
+		$pane = $data['panes']['delete'];
+
+		$this->assertSame( 'Delete server', $pane['title'] );
+		$this->assertSame( \BeltoftServices\Usage\CustomerDelete::kind( Resource::find( $r->id() ) ), $pane['kind'] );
+		$this->assertSame( \BeltoftServices\Usage\CustomerDelete::word( Resource::find( $r->id() ) ), $pane['word']['send'] );
+		$this->assertArrayHasKey( 'blocker', $pane );
+		$this->assertArrayHasKey( 'ask', $pane );
+	}
+
 	public function test_a_server_that_takes_no_actions_is_offered_no_managed_add_on(): void {
 		$r = $this->server();
 		$r->set( array( 'state' => 'paused' ) );

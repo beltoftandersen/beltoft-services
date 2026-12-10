@@ -239,6 +239,28 @@ class V2PanesTest extends TestCase {
 		}
 	}
 
+	public function test_the_delete_block_is_its_own_last_tab_and_only_where_a_delete_is_offered(): void {
+		$r    = $this->ready_db();
+		$data = $this->answer( $r )['body']['data'];
+
+		$this->assertNotContains( 'delete', array_column( $data['tabs'], 'slug' ), 'A monthly database is not deleted here.' );
+		$this->assertArrayNotHasKey( 'delete', $data['panes'] );
+
+		$this->assertTrue( \BeltoftLicenses\Licenses::update( (int) $r->license()['id'], array( 'source' => 'usage' ) ) );
+		wp_cache_flush();
+
+		$data  = $this->answer( Resource::find( $r->id() ) )['body']['data'];
+		$slugs = array_column( $data['tabs'], 'slug' );
+		$tab   = $data['tabs'][ count( $data['tabs'] ) - 1 ];
+
+		$this->assertSame( 'delete', end( $slugs ), 'Delete is the last tab.' );
+		$this->assertSame( 'Delete', $tab['title'] );
+		$this->assertTrue( $tab['pane'] );
+		$this->assertArrayNotHasKey( 'delete', $data['panes']['overview'] );
+		$this->assertSame( 'Delete database', $data['panes']['delete']['title'] );
+		$this->assertSame( \BeltoftServices\Usage\CustomerDelete::word( Resource::find( $r->id() ) ), $data['panes']['delete']['word']['send'] );
+	}
+
 	public function test_the_panes_state_what_the_classic_builder_states(): void {
 		$r     = $this->ready_db();
 		$view  = DbCard::view( $r );

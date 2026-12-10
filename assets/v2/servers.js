@@ -1034,12 +1034,13 @@
 				] )
 			);
 		}
-		// Folded, as the classic page keeps it: one boxed row that opens on a press.
-		return h( 'details', { class: 'v2-fold is-danger' }, [
-			h( 'summary', {}, [ del.title ] ),
-			h( 'div', { class: 'v2-fold__body' }, kids )
-		] );
+		return ui.section( del.title, kids );
 	}
+
+	// The Delete tab: what the Overview used to end with.
+	panes.delete = function ( p, d, live, ctx ) {
+		return h( 'div', {}, [ deleteBlock( ctx, d, p ) ] );
+	};
 
 	panes.overview = function ( p, d, live, ctx ) {
 		var t = d.t;
@@ -1160,9 +1161,6 @@
 		}
 		if ( p.metrics ) {
 			wrap.appendChild( monitoring( ctx, d, p.metrics ) );
-		}
-		if ( p.delete ) {
-			wrap.appendChild( deleteBlock( ctx, d, p.delete ) );
 		}
 		return wrap;
 	};

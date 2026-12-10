@@ -37,6 +37,7 @@ final class V2Panes {
 			'network'  => self::network( $view ),
 			'backups'  => self::backups( $view ),
 			'password' => self::password( $r ),
+			'delete'   => self::delete( $r ),
 		);
 	}
 
@@ -102,22 +103,6 @@ final class V2Panes {
 			);
 		}
 
-		$delete = null;
-		$kind   = CustomerDelete::kind( $r );
-
-		if ( 'database' === $kind ) {
-			$word   = CustomerDelete::word( $r );
-			$fixed  = CustomerDelete::CONFIRM === $word;
-			$delete = array(
-				'title'   => __( 'Delete database', 'beltoft-services' ),
-				'text'    => CustomerDelete::text( $kind ),
-				'licence' => CustomerDelete::licence_note( $r ),
-				'ask'     => __( 'Delete this database and all its data, including backups? This cannot be undone. Billing stops in the hour it is deleted.', 'beltoft-services' ),
-				'billing' => CustomerDelete::billing_note( $kind ),
-				'word'    => array( 'send' => $word, 'shown' => $fixed ? Phrases::shown( $word ) : $word ),
-			);
-		}
-
 		return array(
 			'kind'            => (string) $view['kind'],
 			'engine'          => (string) $view['engine'],
@@ -163,7 +148,6 @@ final class V2Panes {
 				'options' => $options,
 				'full'    => (bool) $storage['full'],
 			) : null,
-			'delete'          => $delete,
 		);
 	}
 
@@ -304,6 +288,33 @@ final class V2Panes {
 			'phrase'     => array( 'send' => DbActions::CONFIRM, 'shown' => DbActions::phrase() ),
 			// The step-up purpose the action needs (the same filter the action route asks), so the page asks for the code the route will want.
 			'reset_step' => (string) apply_filters( 'beltoft_services_action_step_up', '', $r, DbActions::RESET ),
+		);
+	}
+
+	/**
+	 * The Delete tab, the last one: the block the Overview used to end with. Null (no tab) where a delete is not offered. The blocker is
+	 * live and comes with the page's live part, not from here.
+	 *
+	 * @param Resource $r Database.
+	 * @return array<string, mixed>|null
+	 */
+	private static function delete( Resource $r ): ?array {
+		$kind = CustomerDelete::kind( $r );
+
+		if ( 'database' !== $kind ) {
+			return null;
+		}
+
+		$word  = CustomerDelete::word( $r );
+		$fixed = CustomerDelete::CONFIRM === $word;
+
+		return array(
+			'title'   => __( 'Delete database', 'beltoft-services' ),
+			'text'    => CustomerDelete::text( $kind ),
+			'licence' => CustomerDelete::licence_note( $r ),
+			'ask'     => __( 'Delete this database and all its data, including backups? This cannot be undone. Billing stops in the hour it is deleted.', 'beltoft-services' ),
+			'billing' => CustomerDelete::billing_note( $kind ),
+			'word'    => array( 'send' => $word, 'shown' => $fixed ? Phrases::shown( $word ) : $word ),
 		);
 	}
 }

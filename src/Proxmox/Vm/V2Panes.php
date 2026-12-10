@@ -1,7 +1,7 @@
 <?php
 /**
- * The tabs of one server in the v2 dashboard that belong to the virtual machine itself: overview, snapshots, backups, disks, access and
- * reinstall.
+ * The tabs of one server in the v2 dashboard that belong to the virtual machine itself: overview, snapshots, backups, disks, access, reinstall and
+ * delete.
  *
  * @package BeltoftServices
  */
@@ -57,11 +57,12 @@ final class V2Panes {
 			'disks'     => \BeltoftServices\Proxmox\Disk\V2Pane::pane( $r, $state ),
 			'access'    => self::access( $r, $state ),
 			'reinstall' => self::reinstall( $r, $state ),
+			'delete'    => self::delete( $r ),
 		);
 	}
 
 	/**
-	 * The overview's extra blocks: managed, IPv4, the cost line, monitoring, the glance row and the delete block.
+	 * The overview's extra blocks: managed, IPv4, the cost line, monitoring, and the glance row.
 	 *
 	 * @param Resource             $r     Server.
 	 * @param array<string, mixed> $state Panels::state().
@@ -88,26 +89,6 @@ final class V2Panes {
 			);
 		}
 
-		$delete = null;
-		$kind   = CustomerDelete::kind( $r );
-
-		if ( '' !== $kind && 'ipv4' !== $kind ) {
-			$word   = CustomerDelete::word( $r );
-			$fixed  = CustomerDelete::CONFIRM === $word;
-			$delete = array(
-				'kind'    => $kind,
-				'title'   => __( 'Delete server', 'beltoft-services' ),
-				'text'    => CustomerDelete::text( $kind ),
-				'licence' => CustomerDelete::licence_note( $r ),
-				'blocker' => CustomerDelete::blocker( $r ),
-				'word'    => array( 'send' => $word, 'shown' => $fixed ? Phrases::shown( $word ) : $word ),
-				'ask'     => 'dedicated' === $kind
-					? __( 'Delete this server? All its data is deleted at once and cannot be brought back. This cannot be undone. Billing stops in the hour you delete it.', 'beltoft-services' )
-					: __( 'Delete this server and all its data, including snapshots and backups? This cannot be undone. Billing stops in the hour it is deleted.', 'beltoft-services' ),
-				'billing' => CustomerDelete::billing_note( $kind ),
-			);
-		}
-
 		return array(
 			'managed' => is_array( $managed ) && $state['forms'] ? array( 'add_price' => Text::plain_text( (string) $managed['add_price'] ) ) + $managed + array( 'text' => $managed['active']
 				? __( 'This server is managed: we keep it up to date, answer its alerts and check its backups. Help with your own software is billed per started 15 minutes.', 'beltoft-services' )
@@ -121,7 +102,6 @@ final class V2Panes {
 				// The words of the classic charts (assets/metrics.js) and the note under its memory chart.
 				'chart'        => \BeltoftServices\Monitoring\Charts::strings() + array( 'cacheNote' => __( 'Linux uses free memory as a file cache and gives it back when programs need it; that part is not counted.', 'beltoft-services' ) ),
 			) : null,
-			'delete'  => $delete,
 			'hostname_pending' => (string) $state['hostname_pending'],
 			'can_rename'       => (bool) $state['can_rename'],
 			'server_name'      => (string) $state['server_name'],
@@ -324,4 +304,36 @@ final class V2Panes {
 	public static function classic_tab( array $license, string $tab ): string {
 		return ServerLinks::url( $license, 'overview' === $tab ? '' : $tab );
 	}
+
+	/**
+	 * The Delete tab, the last one: the block the Overview used to end with. Null (no tab) where a delete is not offered.
+	 *
+	 * @param Resource $r Server.
+	 * @return array<string, mixed>|null
+	 */
+	private static function delete( Resource $r ): ?array {
+		$kind = CustomerDelete::kind( $r );
+
+		if ( '' === $kind || 'ipv4' === $kind ) {
+			return null;
+		}
+
+		$word  = CustomerDelete::word( $r );
+		$fixed = CustomerDelete::CONFIRM === $word;
+
+		return array(
+			'tab'     => array( 'title' => __( 'Delete', 'beltoft-services' ) ),
+			'kind'    => $kind,
+			'title'   => __( 'Delete server', 'beltoft-services' ),
+			'text'    => CustomerDelete::text( $kind ),
+			'licence' => CustomerDelete::licence_note( $r ),
+			'blocker' => CustomerDelete::blocker( $r ),
+			'word'    => array( 'send' => $word, 'shown' => $fixed ? Phrases::shown( $word ) : $word ),
+			'ask'     => 'dedicated' === $kind
+				? __( 'Delete this server? All its data is deleted at once and cannot be brought back. This cannot be undone. Billing stops in the hour you delete it.', 'beltoft-services' )
+				: __( 'Delete this server and all its data, including snapshots and backups? This cannot be undone. Billing stops in the hour it is deleted.', 'beltoft-services' ),
+			'billing' => CustomerDelete::billing_note( $kind ),
+		);
+	}
+
 }
