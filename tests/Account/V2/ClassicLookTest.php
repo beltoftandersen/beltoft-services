@@ -81,4 +81,13 @@ final class ClassicLookTest extends TestCase {
 		$this->assertStringContainsString( '.v2-table--servers .v2-stat:not([hidden]) { display: grid; grid-template-columns: subgrid;', $css );
 		$this->assertStringContainsString( '.v2-table--servers .v2-stat__value { order: 3; text-align: right; white-space: nowrap; }', $css );
 	}
+
+	public function test_a_risky_button_asks_in_a_pop_up(): void {
+		$js = $this->css( 'ui.js' );
+
+		// Owner 2026-12-10: the question of a risky button is a pop-up as in the first dashboard, not a box in the page.
+		$this->assertStringContainsString( "h( 'dialog', { class: 'v2-modal is-ask'", $js );
+		$this->assertStringNotContainsString( 'asks in place', $js );
+		$this->assertStringNotContainsString( '.v2-header__actions .v2-confirm__ask', $this->css( 'components.css' ) );
+	}
 }

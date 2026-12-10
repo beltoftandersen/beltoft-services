@@ -361,11 +361,13 @@
 		}
 	}
 
-	/* A danger button that asks in place: the first press swaps it for "text  [confirm] [cancel]"; Escape or Cancel puts it back, the safe
-	 * button has the focus. With phrase { send, shown } the confirm needs the word typed first (the field is labelled and the confirm stays
-	 * off until it matches). onConfirm( value ) -> Promise. t: { cancel, typeConfirm }. */
+	/* A danger button that asks in a pop-up (the browser's dialog: the page behind is dimmed, the focus stays inside, Escape closes it): the
+	 * press opens "label / text / [confirm] [cancel]", the safe button has the focus. With phrase { send, shown } the confirm needs the word
+	 * typed first (the field is labelled and the confirm stays off until it matches). onConfirm( value ) -> Promise. t: { cancel, typeConfirm }.
+	 * The dialog stands inside the button's own wrap, so a view that is drawn again takes an open question with it. */
 	function dangerButton( o ) {
 		var wrap = h( 'span', { class: 'v2-confirm' } );
+		var dialog = null;
 		var first = button( {
 			label: o.label,
 			tone: o.tone || 'danger',
@@ -375,9 +377,19 @@
 			}
 		} );
 
-		function show() {
-			clear( wrap );
-			wrap.appendChild( first );
+		function close( focus ) {
+			if ( dialog ) {
+				if ( dialog.close && dialog.open ) {
+					dialog.close();
+				}
+				if ( dialog.parentNode ) {
+					dialog.parentNode.removeChild( dialog );
+				}
+				dialog = null;
+			}
+			if ( focus && doc.contains( first ) ) {
+				first.focus();
+			}
 		}
 		function ask() {
 			var field = null;
@@ -385,7 +397,8 @@
 			var no;
 			var box;
 			var label;
-			clear( wrap );
+			var title = uid( 'v2-ask' );
+			close( false );
 			if ( o.phrase ) {
 				field = h( 'input', {
 					type: 'text',
@@ -400,33 +413,31 @@
 			yes = button( {
 				label: o.confirmLabel || o.label,
 				tone: o.confirmTone || o.tone || 'danger',
-				small: o.small,
 				disabled: !! o.phrase,
-				onClick: function ( btn ) {
+				onClick: function () {
 					var typed = field ? field.value.trim() : '';
+					function done() {
+						close( true );
+					}
 					if ( field && typed !== o.phrase.shown && typed !== o.phrase.send ) {
 						return null;
 					}
-					return Promise.resolve( o.onConfirm( field ? ( typed === o.phrase.shown ? o.phrase.send : typed ) : '' ) ).then(
-						show,
-						show
-					);
+					return Promise.resolve( o.onConfirm( field ? ( typed === o.phrase.shown ? o.phrase.send : typed ) : '' ) ).then( done, done );
 				}
 			} );
 			no = button( {
 				label: o.t.cancel,
 				tone: 'secondary',
-				small: o.small,
 				onClick: function () {
-					show();
-					first.focus();
+					close( true );
 				}
 			} );
-			box = h( 'span', { class: 'v2-confirm__ask', role: 'group' }, [
-				o.text ? h( 'span', { class: 'v2-confirm__text' }, [ 'function' === typeof o.text ? o.text() : o.text ] ) : null,
+			box = h( 'div', { class: 'v2-confirm__ask' }, [
+				h( 'h3', { id: title, class: 'v2-modal__title' }, [ o.label ] ),
+				o.text ? h( 'p', { class: 'v2-confirm__text' }, [ 'function' === typeof o.text ? o.text() : o.text ] ) : null,
 				label,
 				field,
-				h( 'span', { class: 'v2-confirm__buttons' }, [ yes, no ] )
+				h( 'div', { class: 'v2-confirm__buttons v2-modal__buttons' }, [ yes, no ] )
 			] );
 			if ( field ) {
 				field.addEventListener( 'input', function () {
@@ -440,17 +451,30 @@
 					}
 				} );
 			}
-			box.addEventListener( 'keydown', function ( event ) {
-				if ( 'Escape' === event.key ) {
-					event.stopPropagation();
-					show();
-					first.focus();
+			dialog = h( 'dialog', { class: 'v2-modal is-ask', 'aria-labelledby': title }, [ box ] );
+			// Escape (the dialog's own cancel) closes it unless the answer is being carried out; a press on the dimmed page closes it too.
+			dialog.addEventListener( 'cancel', function ( event ) {
+				event.preventDefault();
+				if ( ! yes.getAttribute( 'aria-busy' ) ) {
+					close( true );
 				}
 			} );
-			wrap.appendChild( box );
+			dialog.addEventListener( 'click', function ( event ) {
+				// A press inside the question is no press on the row or card the button stands in.
+				event.stopPropagation();
+				if ( event.target === dialog && ! yes.getAttribute( 'aria-busy' ) ) {
+					close( true );
+				}
+			} );
+			wrap.appendChild( dialog );
+			if ( dialog.showModal ) {
+				dialog.showModal();
+			} else {
+				dialog.setAttribute( 'open', '' );
+			}
 			( field || no ).focus();
 		}
-		show();
+		wrap.appendChild( first );
 		return wrap;
 	}
 

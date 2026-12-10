@@ -49,7 +49,6 @@
 .v2-header__line > :first-child { flex: 1 0 100%; }
 .v2-header__id .v2-header__meta { margin: 0; }
 .v2-header__actions { position: relative; }
-.v2-header__actions .v2-confirm__ask { width: 26em; max-width: calc(100vw - var(--v2-space-6)); margin-top: var(--v2-space-2); box-shadow: 0 0 0 1px var(--v2-divider); background: var(--v2-box-bg-hover); }
 .v2-header__rename { display: inline-flex; align-items: baseline; gap: var(--v2-space-3); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 /* always shown: a control that appears on hover only is not found, and a phone has no hover */
 .v2-header__hint { color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); text-decoration: underline; text-underline-offset: 0.2em; transition: color var(--v2-fast) var(--v2-ease); }
@@ -193,8 +192,6 @@
 .v2-tabs ~ .v2-pane .v2-table:not(.v2-table--servers):not(.v2-table--panel) :is(th, td):last-child { padding-right: 0; }
 .v2-table .is-end { text-align: right; }
 .v2-table .is-action .v2-btn { white-space: nowrap; }
-@media (min-width: 641px) { .v2-table .is-action .v2-confirm { flex-wrap: nowrap; } }
-@media (max-width: 640px) { .v2-table td.is-action:has(.v2-confirm__ask) { grid-column: 1 / -1; grid-row: auto; text-align: left; } }
 .v2-table select.v2-input { min-width: 9em; text-overflow: ellipsis; }
 .v2-table tbody tr { transition: background var(--v2-fast) var(--v2-ease); }
 .v2-table tbody tr:hover { background: var(--v2-box-bg); }
@@ -299,10 +296,6 @@
 
 /* the inline confirm of a danger button */
 .v2-confirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--v2-space-2); max-width: 100%; }
-.v2-confirm__ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--v2-space-2) var(--v2-space-3); padding: var(--v2-space-3); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); max-width: 100%; }
-.v2-confirm__text { flex: 1 1 100%; font-size: var(--v2-text-size-small); color: var(--v2-text-soft); }
-.v2-confirm__ask .v2-input { width: auto; flex: 1 1 10em; }
-.v2-confirm__buttons { display: inline-flex; }
 
 /* notice */
 .v2-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--v2-space-2) var(--v2-space-4); margin: var(--v2-space-3) 0; padding: var(--v2-space-3) var(--v2-space-4); border-left: 3px solid var(--v2-accent); border-radius: var(--v2-radius); background: var(--v2-tint-info); }
@@ -470,6 +463,10 @@ select.v2-input { appearance: none; padding-right: var(--v2-space-6); background
 .v2-modal::backdrop { background: color-mix(in srgb, var(--v2-page-bg) 75%, transparent); }
 .v2-modal__title { margin: 0 0 var(--v2-space-4); font: var(--v2-weight-strong) var(--v2-text-size-title) / var(--bs-lh-title) var(--v2-font-heading); }
 .v2-modal__buttons { margin-top: var(--v2-space-4); }
+/* the question of a risky button: the same pop-up, the text of the question over the two buttons */
+.v2-modal.is-ask { text-align: left; white-space: normal; font-size: var(--v2-text-size-body); font-weight: var(--v2-weight-regular, 400); }
+.v2-confirm__text { margin: 0 0 var(--v2-space-3); color: var(--v2-text); }
+.v2-confirm__ask .v2-input { width: 100%; }
 /* the code dialog of the shared account script (assets/api.js prints the classic markup): on this page it is the same modal with the same buttons */
 .bs-v2 .bs-dialog { width: min(100% - var(--v2-space-6), 32em); max-width: none; border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); color: var(--v2-text); }
 .bs-v2 .bs-dialog::backdrop { background: color-mix(in srgb, var(--v2-page-bg) 75%, transparent); }
