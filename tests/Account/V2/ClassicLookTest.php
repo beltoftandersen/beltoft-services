@@ -71,4 +71,14 @@ final class ClassicLookTest extends TestCase {
 			$this->assertStringNotContainsString( 'facts--rows', $this->css( $file ), $file );
 		}
 	}
+
+	public function test_the_console_screen_has_a_height_and_the_list_bars_share_their_columns(): void {
+		$css = $this->css( 'components.css' );
+
+		// noVNC scales the picture to its box: a box with only a minimum height gave a picture of 0 by 0.
+		$this->assertStringContainsString( '.v2-console__screen { height: 60vh;', $css );
+		// The bars of a list row are lines (name, bar, figure) on shared columns, and a figure never breaks.
+		$this->assertStringContainsString( '.v2-table--servers .v2-stat:not([hidden]) { display: grid; grid-template-columns: subgrid;', $css );
+		$this->assertStringContainsString( '.v2-table--servers .v2-stat__value { order: 3; text-align: right; white-space: nowrap; }', $css );
+	}
 }

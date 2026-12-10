@@ -259,7 +259,8 @@ The settings, connections, clusters, IP pool, VM records, breach marks, DNS host
 == Changelog ==
 
 = 0.78.2 =
-* Dashboard on a phone: every list (servers, domains, databases, billing and the others) shows one boxed row for each item, as on a wide screen. The usage bars of a server stand one under the other and line up, and a figure no longer breaks over two lines.
+* Dashboard on a phone: every list (servers, domains, databases, billing and the others) shows one boxed row for each item, as on a wide screen. The usage bars of a server stand one under the other and line up, and a figure no longer breaks over two lines. The same bars on a wide screen.
+* Console of a server: the screen was black because the picture was scaled to nothing. It has its size again.
 
 = 0.78.1 =
 * Emails to Danish customers: the links in the email (account pages, order and card pages) now go to the Danish pages, not the English ones. Mails with no order language (confirmation codes, connected app notices, usage invoices, services with no order) use the customer's latest order language or saved language.
