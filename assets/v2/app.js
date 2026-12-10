@@ -305,8 +305,12 @@
 
 	/* While the next page is read the page the customer is on stays as it is, and a thin line runs at the top (the busy state of the main
 	 * part draws it). Only when there is no page to keep (the first one of a visit, or after a failure) the frame of the page is drawn. */
+	function pageKept() {
+		return null !== current && !! view.firstChild && ! view.querySelector( '.bs-v2__error' );
+	}
+
 	function drawWaiting( route ) {
-		if ( null !== current && view.firstChild && ! view.querySelector( '.bs-v2__error' ) ) {
+		if ( pageKept() ) {
 			return;
 		}
 		drawLoading( route );
@@ -381,7 +385,8 @@
 		loadScript( 'usage-live.js' );
 	}
 
-	function markMenu( route ) {
+	/* keep: the name in the bar stays that of the page still shown (the menu already marks where the customer is going). */
+	function markMenu( route, keep ) {
 		var first = route.split( '/' )[ 0 ];
 		var here = '';
 		doc.querySelectorAll( '.bs-v2__rail a[data-v2]' ).forEach( function ( link ) {
@@ -394,7 +399,7 @@
 				link.removeAttribute( 'aria-current' );
 			}
 		} );
-		if ( menuHere ) {
+		if ( menuHere && ! keep ) {
 			menuHere.textContent = here;
 		}
 	}
@@ -848,7 +853,7 @@
 			if ( push ) {
 				history.pushState( { route: route }, '', routeUrl( route ) + ( extra || '' ) );
 			}
-			markMenu( route );
+			markMenu( route, pageKept() );
 			main.setAttribute( 'aria-busy', 'true' );
 			drawWaiting( route );
 			return wait.then( function () {
@@ -883,7 +888,7 @@
 		} else {
 			// An answer that comes at once is drawn at once; only a wait the customer would notice shows the frame of the page.
 			main.setAttribute( 'aria-busy', 'true' );
-			markMenu( route );
+			markMenu( route, pageKept() );
 			window.clearTimeout( loadTimer );
 			loadTimer = window.setTimeout( function () {
 				if ( currentRoute() === route && 'true' === main.getAttribute( 'aria-busy' ) ) {
