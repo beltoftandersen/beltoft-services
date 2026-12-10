@@ -88,6 +88,8 @@ final class ClassicLookTest extends TestCase {
 		// Owner 2026-12-10: the question of a risky button is a pop-up as in the first dashboard, not a box in the page.
 		$this->assertStringContainsString( "h( 'dialog', { class: 'v2-modal is-ask'", $js );
 		$this->assertStringNotContainsString( 'asks in place', $js );
+		// The pop-up closes when the answer is given: an open dialog keeps the page from being drawn with the outcome (a deleted website stayed on the page).
+		$this->assertMatchesRegularExpression( '/close\( false \);\s+busy\( first, true \);\s+return run\.then/', $js );
 		$this->assertStringNotContainsString( '.v2-header__actions .v2-confirm__ask', $this->css( 'components.css' ) );
 	}
 

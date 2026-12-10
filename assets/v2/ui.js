@@ -416,13 +416,19 @@
 				disabled: !! o.phrase,
 				onClick: function () {
 					var typed = field ? field.value.trim() : '';
+					var run;
 					function done() {
-						close( true );
+						busy( first, false );
 					}
 					if ( field && typed !== o.phrase.shown && typed !== o.phrase.send ) {
 						return null;
 					}
-					return Promise.resolve( o.onConfirm( field ? ( typed === o.phrase.shown ? o.phrase.send : typed ) : '' ) ).then( done, done );
+					// The answer is given: the pop-up goes at once (an open one would keep the page from being drawn with the outcome), the
+					// button it came from is busy until the action has answered.
+					run = Promise.resolve( o.onConfirm( field ? ( typed === o.phrase.shown ? o.phrase.send : typed ) : '' ) );
+					close( false );
+					busy( first, true );
+					return run.then( done, done );
 				}
 			} );
 			no = button( {

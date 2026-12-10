@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.78.4
+Stable tag: 0.78.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,9 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.78.5 =
+* Dashboard: after a confirmed action (delete a website, restart, shut down and the like) the page shows the outcome again. The pop-up of 0.78.3 stayed open while the action ran and kept the page from being updated.
 
 = 0.78.4 =
 * Dashboard: going from one page to the next no longer shows grey lines. The page stays until the next one is ready, and a thin line runs along the top meanwhile. The first page of a visit still shows its frame.
