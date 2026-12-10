@@ -99,4 +99,13 @@ final class ClassicLookTest extends TestCase {
 		$this->assertSame( 2, substr_count( $js, 'drawLoading( route );' ), 'only the first page of a visit and drawWaiting draw the frame' );
 		$this->assertStringContainsString( '.bs-v2__main[aria-busy="true"]::before', $this->css( 'v2.css' ) );
 	}
+
+	public function test_the_trail_in_the_bar_is_small_and_its_area_is_a_link(): void {
+		$js = $this->css( 'app.js' );
+
+		// Owner 2026-12-10: "Servers / name" in the bar is small text and the area leads to its list.
+		$this->assertStringContainsString( "ui.h( 'a', { href: hereHref, 'data-v2': true }, [ area ] )", $js );
+		$this->assertStringContainsString( "menuHere.classList.add( 'is-trail' );", $js );
+		$this->assertStringContainsString( '.bs-v2__here.is-trail { font-family: inherit; font-size: var(--v2-text-size-small);', $this->css( 'v2.css' ) );
+	}
 }

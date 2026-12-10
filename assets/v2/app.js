@@ -26,6 +26,7 @@
 	var who = doc.getElementById( 'bs-v2-who' );
 	var menuButton = doc.getElementById( 'bs-v2-menu' );
 	var menuHere = doc.getElementById( 'bs-v2-menu-here' );
+	var hereHref = '';
 	var rail = doc.getElementById( 'bs-v2-rail' );
 	var baseTitle = doc.title;
 	var state = { nonce: '', n: '', data: '', user: 0, usage: null, logout: '', holder: null, holderSet: null };
@@ -389,10 +390,12 @@
 	function markMenu( route, keep ) {
 		var first = route.split( '/' )[ 0 ];
 		var here = '';
+		var href = '';
 		doc.querySelectorAll( '.bs-v2__rail a[data-v2]' ).forEach( function ( link ) {
 			var r = link.getAttribute( 'data-route' );
 			if ( ( '' === r && '' === first ) || ( '' !== r && r === first ) ) {
 				link.setAttribute( 'aria-current', 'page' );
+				href = link.getAttribute( 'href' ) || '';
 				// The name without the number a count part puts beside it.
 				here = link.firstChild ? link.firstChild.textContent : '';
 			} else {
@@ -401,6 +404,8 @@
 		} );
 		if ( menuHere && ! keep ) {
 			menuHere.textContent = here;
+			menuHere.classList.remove( 'is-trail' );
+			hereHref = href;
 		}
 	}
 
@@ -410,6 +415,7 @@
 		var head = view.querySelector( '.v2-header' );
 		var name = head ? head.querySelector( '.v2-header__title' ) : null;
 		var own = '';
+		var area = '';
 		if ( head && name && head.querySelector( '.v2-header__back' ) && menuHere && '' !== menuHere.textContent ) {
 			// A page with a way back: the bar reads "Area / name", as the classic bar does (markMenu wrote the area again for this page).
 			var copy = name.cloneNode( true );
@@ -418,7 +424,13 @@
 			} );
 			own = copy.textContent.trim();
 			if ( '' !== own ) {
-				menuHere.textContent = menuHere.textContent + ' / ' + own;
+				// The trail: the area is a link to its list, the page that is open is plain text.
+				area = menuHere.textContent;
+				menuHere.textContent = '';
+				menuHere.appendChild( '' !== hereHref ? ui.h( 'a', { href: hereHref, 'data-v2': true }, [ area ] ) : doc.createTextNode( area ) );
+				menuHere.appendChild( doc.createTextNode( ' / ' ) );
+				menuHere.appendChild( ui.h( 'span', { 'aria-current': 'page' }, [ own ] ) );
+				menuHere.classList.add( 'is-trail' );
 			}
 		}
 		if ( head ) {
