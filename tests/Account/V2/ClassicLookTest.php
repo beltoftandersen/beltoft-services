@@ -90,4 +90,13 @@ final class ClassicLookTest extends TestCase {
 		$this->assertStringNotContainsString( 'asks in place', $js );
 		$this->assertStringNotContainsString( '.v2-header__actions .v2-confirm__ask', $this->css( 'components.css' ) );
 	}
+
+	public function test_the_page_stays_while_the_next_one_is_read(): void {
+		$js = $this->css( 'app.js' );
+
+		// Owner 2026-12-10: no frame of grey lines between two pages; the page stays and a line runs at the top.
+		$this->assertStringContainsString( 'function drawWaiting( route )', $js );
+		$this->assertSame( 1, substr_count( $js, 'drawLoading( route );' ), 'only drawWaiting draws the frame' );
+		$this->assertStringContainsString( '.bs-v2__main[aria-busy="true"]::before', $this->css( 'v2.css' ) );
+	}
 }

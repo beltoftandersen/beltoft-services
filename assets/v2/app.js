@@ -303,6 +303,15 @@
 		return true === lazyDone[ first ] ? null : lazyDone[ first ];
 	}
 
+	/* While the next page is read the page the customer is on stays as it is, and a thin line runs at the top (the busy state of the main
+	 * part draws it). Only when there is no page to keep (the first one of a visit, or after a failure) the frame of the page is drawn. */
+	function drawWaiting( route ) {
+		if ( null !== current && view.firstChild && ! view.querySelector( '.bs-v2__error' ) ) {
+			return;
+		}
+		drawLoading( route );
+	}
+
 	/* The page while its data is read: the view's own frame, else lines in the shape of the address (a list, or a page with tabs). */
 	function drawLoading( route ) {
 		var def = viewFor( route );
@@ -841,7 +850,7 @@
 			}
 			markMenu( route );
 			main.setAttribute( 'aria-busy', 'true' );
-			drawLoading( route );
+			drawWaiting( route );
 			return wait.then( function () {
 				return currentRoute() === route ? went( route, false ) : undefined;
 			} );
@@ -878,7 +887,7 @@
 			window.clearTimeout( loadTimer );
 			loadTimer = window.setTimeout( function () {
 				if ( currentRoute() === route && 'true' === main.getAttribute( 'aria-busy' ) ) {
-					drawLoading( route );
+					drawWaiting( route );
 				}
 			}, 120 );
 		}
