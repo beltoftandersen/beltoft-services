@@ -96,7 +96,7 @@ final class ClassicLookTest extends TestCase {
 
 		// Owner 2026-12-10: no frame of grey lines between two pages; the page stays and a line runs at the top.
 		$this->assertStringContainsString( 'function drawWaiting( route )', $js );
-		$this->assertSame( 1, substr_count( $js, 'drawLoading( route );' ), 'only drawWaiting draws the frame' );
+		$this->assertSame( 2, substr_count( $js, 'drawLoading( route );' ), 'only the first page of a visit and drawWaiting draw the frame' );
 		$this->assertStringContainsString( '.bs-v2__main[aria-busy="true"]::before', $this->css( 'v2.css' ) );
 	}
 }
