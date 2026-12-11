@@ -85,7 +85,6 @@ final class V2Views implements View {
 
 		return ( is_array( $words ) ? $words : array() ) + array(
 			'dedicated'        => $area->label(),
-			'dedicated_back'   => $area->all_label(),
 			'dedicated_none'   => __( 'You have no dedicated server yet.', 'beltoft-services' ),
 			'dedicated_server' => __( 'Server', 'beltoft-services' ),
 		);

@@ -53,7 +53,14 @@
 /* always shown: a control that appears on hover only is not found, and a phone has no hover */
 .v2-header__hint { color: var(--v2-text-muted); font: var(--v2-weight-medium) var(--v2-text-size-small) var(--v2-font-text); text-decoration: underline; text-underline-offset: 0.2em; transition: color var(--v2-fast) var(--v2-ease); }
 .v2-header__rename:hover .v2-header__hint, .v2-header__rename:focus-visible .v2-header__hint { color: var(--v2-text); }
-/* The head of one thing (a header with a way back) as the classic page has it: the way back and the buttons on one row, the name, then the state with the product line. */
+/* The head of one thing (is-detail; the bar's trail is its way back): the name with the state and the product line, the buttons beside it. */
+.v2-header.is-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; column-gap: var(--v2-space-4); }
+.v2-header.is-detail .v2-header__row, .v2-header.is-detail .v2-header__line { display: contents; }
+.v2-header.is-detail .v2-header__id { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: var(--v2-space-4); }
+.v2-header.is-detail .v2-header__actions { grid-column: 2; grid-row: 1; justify-content: flex-end; }
+.v2-header.is-detail .v2-header__title { grid-column: 1 / -1; margin-bottom: var(--v2-space-2); }
+.v2-header.is-detail .v2-header__meta { margin: 0; color: var(--v2-text); font-size: var(--v2-text-size-small); }
+/* A page without a title keeps a way back above its buttons: */
 .v2-header:has(> .v2-header__back) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--v2-space-4); }
 .v2-header:has(> .v2-header__back) .v2-header__back { grid-column: 1; grid-row: 1; }
 .v2-header:has(> .v2-header__back) .v2-header__row, .v2-header:has(> .v2-header__back) .v2-header__line { display: contents; }
@@ -324,8 +331,8 @@
 .v2-loading-row .v2-bar { flex: 0 1 auto; }
 .v2-frame .v2-tabs__tab { cursor: default; }
 /* the list of an area while it is read: the bar over the page names it, as it does for the real page (no heading that is taken away later) */
-.v2-frame > .v2-header:not(:has(.v2-header__back)) .v2-header__id { display: none; }
-.v2-frame > .v2-header:not(:has(.v2-header__back)):not(:has(.v2-header__actions)) { display: none; }
+.v2-frame > .v2-header:not(.is-detail):not(:has(.v2-header__back)) .v2-header__id { display: none; }
+.v2-frame > .v2-header:not(.is-detail):not(:has(.v2-header__back)):not(:has(.v2-header__actions)) { display: none; }
 @media (max-width: 640px) { .v2-loading-row .v2-bar.is-mid { display: none; } }
 @media (prefers-reduced-motion: reduce) { .v2-bar { animation: none; } }
 

@@ -140,7 +140,7 @@
 		var st = logic.headStatus( head );
 		var wrap = h( 'div', { class: 'v2-server-head' }, [
 			ui.pageHeader( {
-				back: { href: ctx.routeUrl( 'apps' ), label: ctx.shell.apps_back, v2: true },
+				detail: true,
 				title: d.name,
 				status: ui.status( st.tone, st.text ),
 				actions: [ openButton( ctx, ( body.live && body.live.open ) || null, 'primary' ) ].filter( Boolean )
@@ -248,7 +248,7 @@
 		}
 
 		return ui.frame( {
-			back: { href: ctx.routeUrl( 'apps' ), label: shell.apps_back, v2: true },
+			detail: true,
 			title: row ? row.name : '',
 			sections: [ null ]
 		} );

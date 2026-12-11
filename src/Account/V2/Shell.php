@@ -396,7 +396,7 @@ final class Shell {
 
 	/**
 	 * The lines the page shows until the engine has drawn the view's own frame (ui.frame in ui.js draws the same shapes): a page with
-	 * a back link and tabs for a deeper address, a title and two blocks otherwise. Nothing about the visitor.
+	 * tabs for a deeper address, a title and two blocks otherwise. Nothing about the visitor.
 	 *
 	 * @param int $depth Parts of the address below the base.
 	 */
@@ -407,11 +407,7 @@ final class Shell {
 			return '<div class="v2-page v2-frame" aria-hidden="true"><div class="v2-cols">' . str_repeat( '<section class="v2-section"><div class="v2-section__head">' . $bar( 'mid' ) . '</div>' . $rows . '</section>', 4 ) . '</div></div>';
 		}
 
-		$html = '<div class="v2-page v2-frame" aria-hidden="true"><header class="v2-header">';
-
-		if ( $depth > 1 ) {
-			$html .= '<p class="v2-header__back">' . $bar( 'short' ) . '</p>';
-		}
+		$html = '<div class="v2-page v2-frame" aria-hidden="true"><header class="v2-header' . ( $depth > 1 ? ' is-detail' : '' ) . '">';
 
 		$html .= '<div class="v2-header__row"><div class="v2-header__id"><div class="v2-header__line">' . $bar( 'title' ) . '</div></div></div></header>';
 

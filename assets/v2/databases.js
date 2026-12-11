@@ -198,7 +198,7 @@
 		var t = d.t;
 		var st = logic.headStatus( head, { running: t.running, stopped: t.stopped, busy: t.busy } );
 		var node = ui.pageHeader( {
-			back: { href: ctx.routeUrl( 'databases' ), label: ctx.shell.databases_back, v2: true },
+			detail: true,
 			title: d.name,
 			status: ui.status( st.tone, st.text ),
 			meta: [ d.engine ],
@@ -581,7 +581,7 @@
 		}
 
 		return ui.frame( {
-			back: { href: ctx.routeUrl( 'databases' ), label: shell.databases_back, v2: true },
+			detail: true,
 			title: row ? row.name : '',
 			tabs:
 				d && d.tabs && d.t

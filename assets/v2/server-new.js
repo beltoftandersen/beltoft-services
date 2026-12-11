@@ -20,7 +20,7 @@
 		var shell = ctx.shell;
 
 		wrap.appendChild(
-			ui.pageHeader( { back: { href: ctx.routeUrl( 'servers' ), label: shell.back, v2: true }, title: shell.new_server } )
+			ui.pageHeader( { detail: true, title: shell.new_server } )
 		);
 
 		if ( ! d.ready ) {
@@ -491,7 +491,7 @@
 	/* The page while it is read: the back link and the lines of a form. */
 	function frame( route, ctx ) {
 		return ui.frame( {
-			back: { href: ctx.routeUrl( 'servers' ), label: ctx.shell.back, v2: true },
+			detail: true,
 			title: ctx.shell.new_server,
 			sections: [ null, null, null ]
 		} );

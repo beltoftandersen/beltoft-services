@@ -152,7 +152,7 @@
 		var st = logic.headStatus( head );
 		var wrap = h( 'div', { class: 'v2-server-head' }, [
 			ui.pageHeader( {
-				back: { href: ctx.routeUrl( 'email' ), label: ctx.shell.email_back, v2: true },
+				detail: true,
 				title: d.name,
 				status: ui.status( st.tone, st.text ),
 				meta: [ d.label ]
@@ -802,7 +802,7 @@
 		}
 
 		return ui.frame( {
-			back: { href: ctx.routeUrl( 'email' ), label: shell.email_back, v2: true },
+			detail: true,
 			title: row ? row.name : '',
 			tabs:
 				d && d.tabs && d.t

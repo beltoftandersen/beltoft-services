@@ -83,7 +83,6 @@ final class V2Views implements View {
 	public static function words( $words ): array {
 		return ( is_array( $words ) ? $words : array() ) + array(
 			'domains'       => self::area()->label(),
-			'domains_back'  => self::area()->all_label(),
 			'domains_none'  => self::area()->empty_line(),
 			'domain'        => __( 'Domain', 'beltoft-services' ),
 			'dom_expires'   => __( 'Registered until', 'beltoft-services' ),
@@ -221,7 +220,6 @@ final class V2Views implements View {
 
 		if ( 'domain_add' === $name ) {
 			return array(
-				'back'     => self::area()->all_label(),
 				'claims'   => esc_url_raw( rest_url( \BeltoftServices\Api\Routes::NAMESPACE . '/domains/dns-claims' ) ),
 				'interval' => 3000,
 				'attempts' => 40,

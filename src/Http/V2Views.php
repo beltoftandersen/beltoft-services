@@ -73,7 +73,6 @@ final class V2Views extends AreaView {
 	protected function list_words(): array {
 		return array(
 			'apps'         => __( 'Apps', 'beltoft-services' ),
-			'apps_back'    => __( 'All apps', 'beltoft-services' ),
 			'apps_none'    => __( 'You have no apps yet.', 'beltoft-services' ),
 			'apps_name'    => __( 'App', 'beltoft-services' ),
 			'apps_usage'   => __( 'Usage', 'beltoft-services' ),

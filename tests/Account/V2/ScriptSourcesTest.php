@@ -98,7 +98,8 @@ class ScriptSourcesTest extends TestCase {
 		$this->assertStringContainsString( 'v2-cols', $base, 'The overview: blocks side by side.' );
 		$this->assertStringNotContainsString( 'v2-header__back', $list );
 		$this->assertStringContainsString( 'v2-header__row', $list, 'A list: a title and its rows.' );
-		$this->assertStringContainsString( 'v2-header__back', $deeper, 'A deeper page: a back link and tabs.' );
+		$this->assertStringNotContainsString( 'v2-header__back', $deeper, 'The trail in the bar is the way back.' );
+		$this->assertStringContainsString( 'v2-header is-detail', $deeper, 'A deeper page: the head of one thing and tabs.' );
 		$this->assertStringContainsString( 'v2-tabs__list', $deeper );
 		$this->assertStringNotContainsString( 'servers', strstr( $deeper, 'id="bs-v2-view"' ) ? substr( (string) strstr( $deeper, 'id="bs-v2-view"' ), 0, 1500 ) : '', 'Only lines: nothing of the address is in them.' );
 	}

@@ -85,7 +85,6 @@ final class V2Views implements View {
 
 		return ( is_array( $words ) ? $words : array() ) + array(
 			'storage'      => $area->label(),
-			'storage_back' => $area->all_label(),
 			'storage_none' => __( 'You have no online backup yet.', 'beltoft-services' ),
 			'storage_box'  => __( 'Online backup', 'beltoft-services' ),
 			'storage_size' => __( 'Size', 'beltoft-services' ),

@@ -172,7 +172,7 @@
 		var st = logic.headStatus( head );
 		var wrap = h( 'div', { class: 'v2-server-head' }, [
 			ui.pageHeader( {
-				back: { href: ctx.routeUrl( 'storage' ), label: ctx.shell.storage_back, v2: true },
+				detail: true,
 				title: d.name,
 				status: ui.status( st.tone, st.text ),
 				meta: [ d.kind, d.renews ]
@@ -295,7 +295,7 @@
 		}
 
 		return ui.frame( {
-			back: { href: ctx.routeUrl( 'storage' ), label: shell.storage_back, v2: true },
+			detail: true,
 			title: row ? row.name : '',
 			tabs:
 				d && d.tabs && d.t

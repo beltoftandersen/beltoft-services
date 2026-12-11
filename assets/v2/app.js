@@ -333,7 +333,7 @@
 			node ||
 				ui.frame(
 					parts.length > 1
-						? { back: true, tabs: 4, sections: [ null, null ] }
+						? { detail: true, tabs: 4, sections: [ null, null ] }
 						: parts.length
 						? { sections: [ null ] }
 						: { head: false, cols: true, sections: [ null, null, null, null ] }
@@ -410,14 +410,14 @@
 	}
 
 	// A page whose heading says what the bar already says (the list of an area) does not say it twice: the heading of the page stays for
-	// screen readers (the h1), its line in the view is taken out. A page with a way back (a service, an order page) has its own name.
+	// screen readers (the h1), its line in the view is taken out. A page of one thing (a service, an order page) has its own name.
 	function namedByBar() {
 		var head = view.querySelector( '.v2-header' );
 		var name = head ? head.querySelector( '.v2-header__title' ) : null;
 		var own = '';
 		var area = '';
-		if ( head && name && head.querySelector( '.v2-header__back' ) && menuHere && '' !== menuHere.textContent ) {
-			// A page with a way back: the bar reads "Area / name", as the classic bar does (markMenu wrote the area again for this page).
+		if ( head && name && head.classList.contains( 'is-detail' ) && menuHere && '' !== menuHere.textContent ) {
+			// A page of one thing: the bar reads "Area / name", as the classic bar does (markMenu wrote the area again for this page).
 			var copy = name.cloneNode( true );
 			copy.querySelectorAll( '.v2-header__hint' ).forEach( function ( hint ) {
 				hint.remove();
@@ -437,6 +437,7 @@
 			head.classList.toggle(
 				'is-in-bar',
 				!! name &&
+					! head.classList.contains( 'is-detail' ) &&
 					! head.querySelector( '.v2-header__back' ) &&
 					!! menuHere &&
 					'' !== menuHere.textContent &&

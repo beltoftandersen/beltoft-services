@@ -96,7 +96,8 @@
 
 	// -- page header --------------------------------------------------------------------------------------------
 
-	/* { back: {href,label,v2}, title, status: node, meta: [text], actions: [node] } */
+	/* { detail: true for the page of one thing (the bar's trail is its way back), back: {href,label,v2} for a page
+	 * without a title, title, status: node, meta: [text], actions: [node] } */
 	function pageHeader( o ) {
 		var top = null;
 		if ( o.back ) {
@@ -104,7 +105,7 @@
 				h( 'a', { href: o.back.href, 'data-v2': o.back.v2 ? true : null }, [ '‹ ' + o.back.label ] )
 			] );
 		}
-		return h( 'header', { class: 'v2-header' }, [
+		return h( 'header', { class: o.detail ? 'v2-header is-detail' : 'v2-header' }, [
 			top,
 			h( 'div', { class: 'v2-header__row' }, [
 				h( 'div', { class: 'v2-header__id' }, [
@@ -554,15 +555,16 @@
 		return el;
 	}
 
-	/* A page while its data is read: what is known is drawn for real (the back link, the title, the tabs, the titles of the sections),
-	 * a grey line stands where the data comes. o: back { href, label, v2 } or true for a line; title (text) or nothing for a line;
-	 * status and meta as in pageHeader; tabs { label, list, active, onSelect } or a number of lines; sections: a list of titles (a title
-	 * that is not known is null) or body (a node) for a page that draws its own; head: false for a page without a header; cols: true
-	 * for sections side by side (the overview). */
+	/* A page while its data is read: what is known is drawn for real (the title, the tabs, the titles of the sections), a grey line
+	 * stands where the data comes. o: detail true for the page of one thing, back { href, label, v2 } for a page without a title;
+	 * title (text) or nothing for a line; status and meta as in pageHeader; tabs { label, list, active, onSelect } or a number of
+	 * lines; sections: a list of titles (a title that is not known is null) or body (a node) for a page that draws its own; head: false
+	 * for a page without a header; cols: true for sections side by side (the overview). */
 	function frame( o ) {
 		var wrap = h( 'div', { class: 'v2-page v2-frame' } );
 		var head = pageHeader( {
-			back: o.back && true !== o.back ? o.back : null,
+			detail: !! o.detail,
+			back: o.back || null,
 			title: o.title || '',
 			titleNode: o.title ? null : bar( 'title' ),
 			status: o.status || null,
@@ -571,9 +573,6 @@
 		var tabs;
 		var i;
 		var into = o.cols ? h( 'div', { class: 'v2-cols' } ) : wrap;
-		if ( true === o.back ) {
-			head.insertBefore( h( 'p', { class: 'v2-header__back' }, [ bar( 'short' ) ] ), head.firstChild );
-		}
 		if ( false !== o.head ) {
 			wrap.appendChild( head );
 		}

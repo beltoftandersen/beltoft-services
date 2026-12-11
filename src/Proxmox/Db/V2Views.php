@@ -83,7 +83,6 @@ final class V2Views implements View {
 	public static function words( $words ): array {
 		return ( is_array( $words ) ? $words : array() ) + array(
 			'databases'      => __( 'Databases', 'beltoft-services' ),
-			'databases_back' => __( 'All databases', 'beltoft-services' ),
 			'databases_none' => __( 'You have no databases yet.', 'beltoft-services' ),
 			'database'       => __( 'Database', 'beltoft-services' ),
 			'db_engine'      => __( 'Engine', 'beltoft-services' ),

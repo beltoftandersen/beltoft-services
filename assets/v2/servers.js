@@ -378,7 +378,7 @@
 		var head = live.head || {};
 		var pane = d.panes.overview;
 		var node = ui.pageHeader( {
-			back: { href: ctx.routeUrl( 'servers' ), label: ctx.shell.back, v2: true },
+			detail: true,
 			titleNode: renameNode( ctx, d, pane ),
 			status: ui.status( l.tone, l.state || '' ),
 			meta: [ d.plan_name && d.plan_name !== d.name ? d.plan_name : '', d.renews ],
@@ -1221,7 +1221,7 @@
 			} );
 		}
 		return ui.frame( {
-			back: { href: ctx.routeUrl( 'servers' ), label: shell.back, v2: true },
+			detail: true,
 			title: row ? row.name : '',
 			tabs:
 				d && d.tabs && d.t

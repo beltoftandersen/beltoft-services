@@ -80,7 +80,6 @@ final class V2Views implements View {
 	public static function words( $words ): array {
 		return ( is_array( $words ) ? $words : array() ) + array(
 			'email'           => __( 'Email', 'beltoft-services' ),
-			'email_back'      => __( 'All email domains', 'beltoft-services' ),
 			'email_none'      => __( 'You have no email domains yet.', 'beltoft-services' ),
 			'email_domain'    => __( 'Domain', 'beltoft-services' ),
 			'email_mailboxes' => __( 'Mailboxes', 'beltoft-services' ),

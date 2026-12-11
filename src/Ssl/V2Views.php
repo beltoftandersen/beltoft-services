@@ -66,7 +66,6 @@ final class V2Views extends AreaView {
 	protected function list_words(): array {
 		return array(
 			'ssl'         => __( 'SSL certificates', 'beltoft-services' ),
-			'ssl_back'    => __( 'All SSL certificates', 'beltoft-services' ),
 			'ssl_none'    => __( 'You have no SSL certificates yet.', 'beltoft-services' ),
 			'ssl_name'    => __( 'Name', 'beltoft-services' ),
 			'ssl_valid'   => __( 'Valid to', 'beltoft-services' ),

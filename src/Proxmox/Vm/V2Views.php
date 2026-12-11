@@ -91,7 +91,6 @@ final class V2Views implements View {
 	 */
 	public static function words( $words ): array {
 		return ( is_array( $words ) ? $words : array() ) + array(
-			'back'    => __( 'All servers', 'beltoft-services' ),
 			'empty'   => __( 'You have no servers yet.', 'beltoft-services' ),
 			'servers' => __( 'Servers', 'beltoft-services' ),
 			'server'  => __( 'Server', 'beltoft-services' ),

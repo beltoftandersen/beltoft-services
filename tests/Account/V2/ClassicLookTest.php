@@ -112,4 +112,30 @@ final class ClassicLookTest extends TestCase {
 		$this->assertStringContainsString( "menuHere.classList.add( 'is-trail' );", $js );
 		$this->assertStringContainsString( '.bs-v2__here.is-trail { font-family: inherit; font-size: var(--v2-text-size-small);', $this->css( 'v2.css' ) );
 	}
+
+	public function test_a_detail_page_has_no_back_link_above_it_the_trail_in_the_bar_is_the_way_back(): void {
+		$ui = $this->css( 'ui.js' );
+		$js = '';
+
+		foreach ( glob( BELTOFT_SERVICES_PATH . 'assets/v2/*.js' ) as $file ) {
+			$js .= (string) file_get_contents( $file );
+		}
+
+		$this->assertStringContainsString( "o.detail ? 'v2-header is-detail' : 'v2-header'", $ui );
+		$this->assertStringContainsString( "head.classList.contains( 'is-detail' )", $this->css( 'app.js' ) );
+		$this->assertStringContainsString( '.v2-header.is-detail {', $this->css( 'components.css' ) );
+		// Only the add card page, which has no title and so no trail, keeps its back link.
+		$this->assertSame( 2, substr_count( $js, 'back: { href:' ), 'the add card page and its frame' );
+		$this->assertStringContainsString( "ctx.routeUrl( 'billing/payment-methods' ), label: ctx.shell.billing_methods", $js );
+
+		$words = '';
+		foreach ( glob( BELTOFT_SERVICES_PATH . 'src/*/V2Views.php' ) + glob( BELTOFT_SERVICES_PATH . 'src/Proxmox/*/V2Views.php' ) as $file ) {
+			$words .= (string) file_get_contents( $file );
+		}
+		foreach ( array( 'apps_back', 'storage_back', 'email_back', 'dedicated_back', 'databases_back', 'licences_back', 'domains_back', 'ssl_back' ) as $key ) {
+			$this->assertStringNotContainsString( "'" . $key . "'", $words, $key );
+			$this->assertStringNotContainsString( 'shell.' . $key, $js, $key );
+		}
+		$this->assertStringNotContainsString( "'back'    =>", $words );
+	}
 }

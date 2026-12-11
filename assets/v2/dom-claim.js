@@ -22,7 +22,7 @@
 
 		wrap.appendChild(
 			ui.pageHeader( {
-				back: { href: ctx.routeUrl( 'domains' ), label: d.back, v2: true },
+				detail: true,
 				title: t.claimTitle
 			} )
 		);

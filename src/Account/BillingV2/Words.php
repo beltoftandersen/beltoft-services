@@ -57,7 +57,6 @@ final class Words {
 			'bEnded'           => __( 'Ended subscriptions (%d)', 'beltoft-services' ),
 			'bBack'            => __( 'Billing', 'beltoft-services' ),
 			'bBackSubs'        => __( 'Subscriptions', 'beltoft-services' ),
-			'bBackOrders'      => __( 'Orders and invoices', 'beltoft-services' ),
 			/* translators: %s: subscription number. */
 			'bSubTitle'        => __( 'Subscription #%s', 'beltoft-services' ),
 			/* translators: %s: order number. */
@@ -144,8 +143,6 @@ final class Words {
 	public static function shell(): array {
 		return array(
 			'billing'        => __( 'Billing', 'beltoft-services' ),
-			'billing_subs'   => __( 'Subscriptions', 'beltoft-services' ),
-			'billing_orders' => __( 'Orders and invoices', 'beltoft-services' ),
 			'billing_methods' => __( 'Payment methods', 'woocommerce' ), // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- WooCommerce's own tab name.
 		);
 	}

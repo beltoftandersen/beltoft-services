@@ -19,7 +19,7 @@
 
 		wrap.appendChild(
 			ui.pageHeader( {
-				back: { href: ctx.routeUrl( 'databases' ), label: shell.databases_back, v2: true },
+				detail: true,
 				title: shell.new_database
 			} )
 		);
@@ -309,7 +309,7 @@
 	/* The page while it is read: the back link and the lines of a form. */
 	function frame( route, ctx ) {
 		return ui.frame( {
-			back: { href: ctx.routeUrl( 'databases' ), label: ctx.shell.databases_back, v2: true },
+			detail: true,
 			title: ctx.shell.new_database,
 			sections: [ null, null ]
 		} );

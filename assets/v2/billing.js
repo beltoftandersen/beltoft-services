@@ -636,7 +636,7 @@
 
 		wrap.appendChild(
 			ui.pageHeader( {
-				back: { href: ctx.routeUrl( 'billing/subscriptions' ), label: t.bBackSubs, v2: true },
+				detail: true,
 				title: d.name,
 				status: ui.status( d.tone, d.status ),
 				meta: [ fill( t.bSubTitle, d.number ) ]
@@ -681,7 +681,7 @@
 
 		wrap.appendChild(
 			ui.pageHeader( {
-				back: { href: ctx.routeUrl( 'billing/orders' ), label: t.bBackOrders, v2: true },
+				detail: true,
 				title: fill( t.bOrderTitle, d.number ),
 				status: ui.status( d.tone, d.status ),
 				meta: [ d.date ],
@@ -850,11 +850,7 @@
 		}
 
 		return ui.frame( {
-			back: {
-				href: ctx.routeUrl( 'billing/' + p.tab ),
-				label: 'order' === p.kind ? shell.billing_orders : shell.billing_subs,
-				v2: true
-			},
+			detail: true,
 			title: logic.rowTitle( row, '#%s' ),
 			sections: [ null, null ]
 		} );

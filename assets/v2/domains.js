@@ -140,7 +140,7 @@
 		var head = live.head || {};
 		var st = logic.headStatus( head );
 		var node = ui.pageHeader( {
-			back: { href: ctx.routeUrl( 'domains' ), label: ctx.shell.domains_back, v2: true },
+			detail: true,
 			title: d.name,
 			status: ui.status( st.tone, st.text ),
 			meta: [ d.kind ]
@@ -407,14 +407,14 @@
 
 		if ( 'add' === parts[ 1 ] ) {
 			return ui.frame( {
-				back: { href: ctx.routeUrl( 'domains' ), label: shell.domains_back, v2: true },
+				detail: true,
 				title: '',
 				sections: [ null ]
 			} );
 		}
 
 		return ui.frame( {
-			back: { href: ctx.routeUrl( 'domains' ), label: shell.domains_back, v2: true },
+			detail: true,
 			title: row ? row.name : '',
 			tabs:
 				d && d.tabs && d.t
