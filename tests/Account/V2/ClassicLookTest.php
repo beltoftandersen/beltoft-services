@@ -150,4 +150,14 @@ final class ClassicLookTest extends TestCase {
 		$this->assertStringContainsString( ".v2-table td.is-action:has(> .v2-actions), .v2-table td.is-action:has(> .v2-row-actions) { grid-column: 1 / -1; grid-row: auto; text-align: left; }", $css, 'on a phone the buttons have their own line' );
 		$this->assertStringContainsString( '.v2-table .is-action .v2-btn { white-space: nowrap; }', $css );
 	}
+
+	public function test_a_list_that_the_create_menu_covers_has_no_create_button_of_its_own_but_the_empty_state_keeps_one(): void {
+		// Servers, databases and domains have the same order buttons in the bar's Create menu (their `create` filter listeners).
+		foreach ( array( 'servers.js', 'databases.js', 'domains.js' ) as $file ) {
+			$js = $this->css( $file );
+
+			$this->assertDoesNotMatchRegularExpression( '/ui\.pageHeader\( \{\s*title: shell\.\w+,\s*actions:/', $js, $file );
+			$this->assertStringContainsString( 'ui.emptyOffer(', $js, $file . ' keeps the button of the empty state' );
+		}
+	}
 }

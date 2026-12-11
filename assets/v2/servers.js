@@ -167,17 +167,7 @@
 
 		wrap.appendChild(
 			ui.pageHeader( {
-				title: shell.servers,
-				actions: ( rows.length || others.length ? body.data.buttons || [] : [] ).map( function ( b ) {
-					var btn = ui.button( { label: b.label, tone: 'primary', href: b.route ? ctx.routeUrl( b.route ) : b.url } );
-
-					// The New server page is inside the dashboard.
-					if ( b.route ) {
-						btn.setAttribute( 'data-v2', 'true' );
-					}
-
-					return btn;
-				} )
+				title: shell.servers
 			} )
 		);
 
