@@ -167,4 +167,11 @@ final class ClassicLookTest extends TestCase {
 		$this->assertStringContainsString( 'var detail = !! o.detail || ( !! o.back && !! o.title );', $ui );
 		$this->assertStringContainsString( 'if ( o.back && ! detail ) {', $ui );
 	}
+
+	public function test_a_pop_up_that_closes_leaves_the_results_on_the_page(): void {
+		$ui = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/v2/ui.js' );
+
+		$this->assertStringContainsString( 'if ( toasts && toasts.parentNode === dialog ) {', $ui );
+		$this->assertSame( 2, substr_count( $ui, 'keepToasts( dialog );' ), 'Both pop-ups (the risky button and the form) keep the results.' );
+	}
 }

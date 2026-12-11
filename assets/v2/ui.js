@@ -382,6 +382,7 @@
 
 		function close( focus ) {
 			if ( dialog ) {
+				keepToasts( dialog );
 				if ( dialog.close && dialog.open ) {
 					dialog.close();
 				}
@@ -1051,6 +1052,7 @@
 		} );
 
 		function close() {
+			keepToasts( dialog );
 			if ( dialog.close ) {
 				dialog.close();
 			} else {
@@ -1127,6 +1129,14 @@
 	// -- toast --------------------------------------------------------------------------------------------------
 
 	var toasts = null;
+
+	// A pop-up that closes leaves the results on the page: the results shown while it was open live inside it (toast()), and one that is
+	// still waiting for its answer (a refusal, an outcome) would go with it and never be seen.
+	function keepToasts( dialog ) {
+		if ( toasts && toasts.parentNode === dialog ) {
+			doc.body.appendChild( toasts );
+		}
+	}
 
 	/* A short result at the bottom of the page. tone: ok, error, info, busy. Returns { update( text, tone ), done( text ), fail( text ), close }.
 	 * ok and info leave by themselves after a few seconds, a failure stays until it is closed. */
