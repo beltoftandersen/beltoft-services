@@ -398,6 +398,7 @@
 			var box;
 			var label;
 			var title = uid( 'v2-ask' );
+			var downOutside = false;
 			close( false );
 			if ( o.phrase ) {
 				field = h( 'input', {
@@ -465,12 +466,22 @@
 					close( true );
 				}
 			} );
+			// The dimmed page counts as the dialog itself, and so does the edge of the box around the question: only a press that starts
+			// and ends outside the box closes it (a press on the edge, or a text selection dragged out of the box, does not).
+			function outside( event ) {
+				var r = dialog.getBoundingClientRect();
+				return event.target === dialog && ( event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom );
+			}
+			dialog.addEventListener( 'mousedown', function ( event ) {
+				downOutside = outside( event );
+			} );
 			dialog.addEventListener( 'click', function ( event ) {
 				// A press inside the question is no press on the row or card the button stands in.
 				event.stopPropagation();
-				if ( event.target === dialog && ! yes.getAttribute( 'aria-busy' ) ) {
+				if ( downOutside && outside( event ) && ! yes.getAttribute( 'aria-busy' ) ) {
 					close( true );
 				}
+				downOutside = false;
 			} );
 			wrap.appendChild( dialog );
 			if ( dialog.showModal ) {

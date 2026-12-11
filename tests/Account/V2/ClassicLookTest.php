@@ -90,6 +90,9 @@ final class ClassicLookTest extends TestCase {
 		// The pop-up closes when the answer is given: an open dialog keeps the page from being drawn with the outcome (a deleted website stayed on the page).
 		$this->assertMatchesRegularExpression( '/close\( false \);\s+busy\( first, true \);\s+return run\.then/', $js );
 		$this->assertStringNotContainsString( '.v2-header__actions .v2-confirm__ask', $this->css( 'components.css' ) );
+		// Owner 2026-12-11: a press on the edge of the box inside the pop-up closed it; only a press on the dimmed page does.
+		$this->assertStringContainsString( 'if ( downOutside && outside( event ) && ! yes.getAttribute(', $js );
+		$this->assertStringNotContainsString( 'if ( event.target === dialog &&', $js );
 	}
 
 	public function test_the_page_stays_while_the_next_one_is_read(): void {
