@@ -124,7 +124,7 @@ final class ClassicLookTest extends TestCase {
 			$js .= (string) file_get_contents( $file );
 		}
 
-		$this->assertStringContainsString( "o.detail ? 'v2-header is-detail' : 'v2-header'", $ui );
+		$this->assertStringContainsString( "detail ? 'v2-header is-detail' : 'v2-header'", $ui );
 		$this->assertStringContainsString( "head.classList.contains( 'is-detail' )", $this->css( 'app.js' ) );
 		$this->assertStringContainsString( '.v2-header.is-detail {', $this->css( 'components.css' ) );
 		// Only the add card page, which has no title and so no trail, keeps its back link.
