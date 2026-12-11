@@ -63,7 +63,7 @@ final class V2Panes {
 
 		$name = (string) $r->get( 'server_name' );
 
-		return array(
+		$panes = array(
 			'overview'  => array(
 				'delivered' => (int) $r->get( ManualServerDelivery::READY_AT ) > 0,
 				'minutes'   => ManualServerDelivery::promise_minutes(),
@@ -78,7 +78,6 @@ final class V2Panes {
 				'ipv6'      => $parts['ipv6'],
 				'login'     => $parts['login'],
 				'billing'   => CustomerDelete::billing_note( 'dedicated' ),
-				'delete'    => $delete,
 			),
 			'power'     => array(),
 			'rescue'    => array(),
@@ -87,6 +86,13 @@ final class V2Panes {
 				'phrase' => '' === $name ? null : array( 'send' => $name, 'shown' => $name ),
 			),
 		);
+
+		// The Delete tab, the last one: only where a delete is offered. Its blocker is live and comes with the page's live part.
+		if ( null !== $delete ) {
+			$panes['delete'] = $delete;
+		}
+
+		return $panes;
 	}
 
 	/**

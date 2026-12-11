@@ -53,8 +53,11 @@ final class ClassicLookTest extends TestCase {
 		$this->assertStringContainsString( '.v2-btn.is-link', $css );
 		$this->assertStringContainsString( '.v2-tiles .v2-tile { border-color: transparent; background: var(--v2-tile-bg); }', $css );
 		$this->assertStringContainsString( '--v2-tile-bg: var(--v2-p-line4);', $this->css( 'tokens.css' ) );
-		// The delete block of a dedicated server is a folded row, not an always open card (servers and databases have their own Delete tab).
-		$this->assertStringContainsString( "class: 'v2-fold is-danger'", $this->css( 'dedicated.js' ) );
+		// The delete block of a server, a database and a dedicated server is the Delete tab, not a fold on the Overview.
+		foreach ( array( 'servers.js', 'databases.js', 'dedicated.js' ) as $file ) {
+			$this->assertStringNotContainsString( "class: 'v2-fold is-danger'", $this->css( $file ), $file );
+			$this->assertStringContainsString( 'panes.delete = function', $this->css( $file ), $file );
+		}
 	}
 
 	public function test_the_merged_sheet_has_one_head_one_rows_variant_and_one_link_button(): void {

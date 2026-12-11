@@ -292,6 +292,16 @@ final class V2Views implements View {
 			);
 		}
 
+		// The Delete tab is the v2 dashboard's own and the last: the classic page keeps its block in the overview, so its link is the overview's.
+		if ( is_array( $panes['delete'] ?? null ) ) {
+			$tabs[] = array(
+				'slug'    => 'delete',
+				'title'   => __( 'Delete', 'beltoft-services' ),
+				'classic' => $area->url( $license ),
+				'pane'    => true,
+			);
+		}
+
 		return array(
 			'id'      => $r->id(),
 			'name'    => $area->title_of( $r, $view ),

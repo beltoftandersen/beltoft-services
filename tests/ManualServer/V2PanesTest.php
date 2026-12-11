@@ -49,7 +49,7 @@ final class V2PanesTest extends ControlsTestCase {
 
 		$this->assertSame( 200, $answer['status'] );
 		$this->assertSame( 'dedicated_server', $answer['body']['name'] );
-		$this->assertSame( array( 'overview', 'power', 'rescue', 'network', 'reinstall' ), array_column( $data['tabs'], 'slug' ) );
+		$this->assertSame( array( 'overview', 'power', 'rescue', 'network', 'reinstall', 'delete' ), array_column( $data['tabs'], 'slug' ) );
 
 		foreach ( $data['tabs'] as $tab ) {
 			$this->assertTrue( $tab['pane'], $tab['slug'] );
@@ -62,7 +62,26 @@ final class V2PanesTest extends ControlsTestCase {
 		$this->assertSame( $parts['cpu'], $overview['specs']['cpu'] );
 		$this->assertSame( $parts['login'], $overview['login'] );
 		$this->assertTrue( $overview['delivered'] );
-		$this->assertNotNull( $overview['delete'], 'A pay as you go server can be cancelled here.' );
+		$this->assertArrayNotHasKey( 'delete', $overview, 'The Overview no longer ends with the block.' );
+		$slugs = array_column( $data['tabs'], 'slug' );
+		$this->assertSame( 'delete', end( $slugs ), 'A pay as you go server can be cancelled here: Delete is the last tab.' );
+		$this->assertSame( 'Delete', $data['tabs'][ count( $data['tabs'] ) - 1 ]['title'] );
+		$this->assertSame( 'Delete server', $data['panes']['delete']['title'] );
+	}
+
+	public function test_the_delete_tab_is_only_there_where_a_delete_is_offered_and_its_address_opens_it(): void {
+		$r = $this->server();
+
+		$this->assertSame( 200, $this->answer( $r, '/delete' )['status'] );
+		$this->assertSame( 'dedicated_server', $this->answer( $r, '/delete' )['body']['name'] );
+
+		$this->assertTrue( \BeltoftLicenses\Licenses::update( (int) $r->license()['id'], array( 'source' => 'manual' ) ) );
+		wp_cache_flush();
+
+		$data = $this->answer( Resource::find( $r->id() ) )['body']['data'];
+
+		$this->assertNotContains( 'delete', array_column( $data['tabs'], 'slug' ) );
+		$this->assertArrayNotHasKey( 'delete', $data['panes'] );
 	}
 
 	public function test_the_facts_of_the_classic_card_are_built_from_the_same_parts(): void {
