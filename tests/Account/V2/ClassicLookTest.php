@@ -141,4 +141,13 @@ final class ClassicLookTest extends TestCase {
 		}
 		$this->assertStringNotContainsString( "'back'    =>", $words );
 	}
+
+	public function test_the_buttons_of_a_table_row_stay_on_one_line_in_a_wide_table_and_stack_on_a_phone(): void {
+		$css = $this->css( 'components.css' );
+
+		// The mailbox list, the storage list and every other row of buttons share this rule: no wrapped buttons at 1440 and 1024.
+		$this->assertMatchesRegularExpression( '/@media \(min-width: 901px\) \{\s*\.v2-table td\.is-action:has\(> \.v2-actions\), \.v2-table td\.is-action:has\(> \.v2-row-actions\) \{ width: 1%; white-space: nowrap; \}\s*\.v2-table td\.is-action > \.v2-actions, \.v2-table td\.is-action > \.v2-row-actions \{ flex-wrap: nowrap; \}/', $css );
+		$this->assertStringContainsString( ".v2-table td.is-action:has(> .v2-actions), .v2-table td.is-action:has(> .v2-row-actions) { grid-column: 1 / -1; grid-row: auto; text-align: left; }", $css, 'on a phone the buttons have their own line' );
+		$this->assertStringContainsString( '.v2-table .is-action .v2-btn { white-space: nowrap; }', $css );
+	}
 }

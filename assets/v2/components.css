@@ -213,6 +213,11 @@
 @media (max-width: 600px) { .v2-cell-state__long { display: block; } }
 /* a table cell that holds buttons ('end' column): the buttons stand at the end of the row, flush with the right edge of the header over them */
 .v2-table td.is-action > .v2-actions, .v2-table td.is-action > .v2-row-actions { display: flex; justify-content: flex-end; margin: 0; }
+/* a row of buttons stays on one line where the table is a table: its column takes the width of the buttons and the other columns give way */
+@media (min-width: 901px) {
+	.v2-table td.is-action:has(> .v2-actions), .v2-table td.is-action:has(> .v2-row-actions) { width: 1%; white-space: nowrap; }
+	.v2-table td.is-action > .v2-actions, .v2-table td.is-action > .v2-row-actions { flex-wrap: nowrap; }
+}
 .v2-table .v2-usage { grid-template-columns: repeat(auto-fit, minmax(5.5em, 1fr)); gap: var(--v2-space-3); min-width: 0; }
 .v2-table .v2-stat__label { white-space: nowrap; }
 /* the bars of a row: one line each (name, bar, figure) at every width, the three columns shared so the bars line up */
