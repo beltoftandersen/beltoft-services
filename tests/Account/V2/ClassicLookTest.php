@@ -15,13 +15,14 @@ final class ClassicLookTest extends TestCase {
 		return (string) file_get_contents( BELTOFT_SERVICES_PATH . 'assets/v2/' . $file );
 	}
 
-	public function test_the_column_is_the_classic_one_and_wide_pages_ask_for_the_wide_one(): void {
+	public function test_every_page_has_the_same_width(): void {
 		$tokens = $this->css( 'tokens.css' );
 		$shell  = $this->css( 'v2.css' );
 
-		$this->assertStringContainsString( '--v2-content-width: var(--bs-page-width);', $tokens );
-		$this->assertStringContainsString( '--v2-wide-width: 1112px;', $tokens );
-		$this->assertStringContainsString( '.bs-v2__main:has(.v2-cols, .v2-charts, .v2-wide)', $shell );
+		// Owner 2026-12-11: one page width on every page and tab, so nothing jumps sideways between them.
+		$this->assertStringContainsString( '--v2-content-width: 1112px;', $tokens );
+		$this->assertStringNotContainsString( '--v2-wide-width', $tokens );
+		$this->assertStringNotContainsString( '.bs-v2__main:has(', $shell );
 		$this->assertStringContainsString( 'word-spacing: var(--v2-heading-spacing)', $shell );
 	}
 

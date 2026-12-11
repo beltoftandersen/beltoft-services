@@ -56,12 +56,11 @@ body.bs-v2 { margin: 0; background: var(--v2-page-bg); color: var(--v2-text); fo
 .bs-v2__create-list a:hover, .bs-v2__create-list a:focus-visible { background: var(--v2-menu-current-bg); }
 
 .bs-v2__main { min-width: 0; max-width: calc(var(--v2-content-width) + 2 * var(--v2-edge)); padding: var(--v2-space-5) var(--v2-edge) calc(var(--v2-space-6) * 2); outline: 0; }
-/* the wide variant: the pages that hold two columns of blocks or a grid of graphs keep the wide column (the overview, the monitoring graphs); a page can ask for it with .v2-wide */
+/* one page width for every page and every tab (owner 2026-12-11): the heading, the tab row and the buttons stay where they are from page to page */
 /* the next page is being read: a thin line runs along the top of the window, the page stays (it shows after a moment, a quick answer has none) */
 .bs-v2__main[aria-busy="true"]::before { content: ""; position: fixed; z-index: 1000; top: 0; left: 0; width: 100%; height: 3px; background: var(--v2-accent); transform-origin: left; transform: scaleX(0); animation: bs-v2-progress 8s cubic-bezier(.1, .7, .1, 1) .12s forwards; pointer-events: none; }
 @keyframes bs-v2-progress { 0% { transform: scaleX(0); } 15% { transform: scaleX(.5); } 100% { transform: scaleX(.95); } }
 @media (prefers-reduced-motion: reduce) { .bs-v2__main[aria-busy="true"]::before { animation: none; transform: scaleX(1); opacity: .6; } }
-.bs-v2__main:has(.v2-cols, .v2-charts, .v2-wide) { max-width: calc(var(--v2-wide-width) + 2 * var(--v2-edge)); }
 .bs-v2__title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; outline: 0; }
 .bs-v2__more { margin: var(--v2-space-5) 0 0; font-size: var(--v2-text-size-small); }
 .bs-v2__error { padding: var(--v2-space-5); border: 1px solid var(--v2-box-border); border-radius: var(--v2-radius); background: var(--v2-box-bg); }

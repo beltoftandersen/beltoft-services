@@ -122,8 +122,7 @@
 	/* layout: page edge 40 / 28 / 20, the side column and the content column */
 	--v2-edge: 40px;
 	--v2-menu-width: 248px;
-	--v2-content-width: var(--bs-page-width);
-	--v2-wide-width: 1112px;
+	--v2-content-width: 1112px;
 	--v2-topbar-height: 56px;
 	--v2-logo-height: 39px;
 	--v2-bar-thickness: 6px;
