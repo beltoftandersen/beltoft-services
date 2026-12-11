@@ -34,11 +34,11 @@ echo esc_html( sprintf( __( 'Your %s is ready to use.', 'beltoft-services' ), $p
 ?>
 </p>
 <?php if ( $details ) : ?>
-<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px" border="1">
+<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px;border-collapse:collapse">
 	<?php foreach ( $details as $beltoft_services_label => $beltoft_services_value ) : ?>
 	<tr>
-		<th scope="row" style="text-align:left"><?php echo esc_html( (string) $beltoft_services_label ); ?></th>
-		<td><?php echo esc_html( (string) $beltoft_services_value ); ?></td>
+		<th scope="row" style="text-align:left;font-weight:normal;color:#555;border-bottom:1px solid #e5e5e5"><?php echo esc_html( (string) $beltoft_services_label ); ?></th>
+		<td style="border-bottom:1px solid #e5e5e5"><?php echo esc_html( (string) $beltoft_services_value ); ?></td>
 	</tr>
 	<?php endforeach; ?>
 </table>

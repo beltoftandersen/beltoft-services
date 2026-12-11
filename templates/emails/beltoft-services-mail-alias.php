@@ -24,14 +24,14 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 
 <?php require BELTOFT_SERVICES_PATH . 'templates/parts/emails/html-greeting.php'; ?>
 <p><?php echo esc_html( sprintf( /* translators: 1: domain name, 2: date and time. */ __( 'An alias was created on your email domain %1$s on %2$s.', 'beltoft-services' ), $mail_domain, $alias_when ) ); ?></p>
-<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px" border="1">
+<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px;border-collapse:collapse">
 	<tr>
-		<th scope="row" style="text-align:left"><?php esc_html_e( 'Alias', 'beltoft-services' ); ?></th>
-		<td style="word-break:break-all"><?php echo esc_html( $alias_address ); ?></td>
+		<th scope="row" style="text-align:left;font-weight:normal;color:#555;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Alias', 'beltoft-services' ); ?></th>
+		<td style="word-break:break-all;border-bottom:1px solid #e5e5e5"><?php echo esc_html( $alias_address ); ?></td>
 	</tr>
 	<tr>
-		<th scope="row" style="text-align:left"><?php echo esc_html( _n( 'Forwards to an address outside your domain', 'Forwards to addresses outside your domain', count( $alias_targets ), 'beltoft-services' ) ); ?></th>
-		<td style="word-break:break-all">
+		<th scope="row" style="text-align:left;font-weight:normal;color:#555;border-bottom:1px solid #e5e5e5"><?php echo esc_html( _n( 'Forwards to an address outside your domain', 'Forwards to addresses outside your domain', count( $alias_targets ), 'beltoft-services' ) ); ?></th>
+		<td style="word-break:break-all;border-bottom:1px solid #e5e5e5">
 			<?php foreach ( $alias_targets as $beltoft_services_target ) : ?>
 				<?php echo esc_html( $beltoft_services_target ); ?><br>
 			<?php endforeach; ?>

@@ -36,10 +36,10 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 <?php endforeach; ?>
 <?php else : ?>
 <p><?php esc_html_e( 'Add this CNAME record where the DNS of your domain is hosted:', 'beltoft-services' ); ?></p>
-<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px" border="1">
-	<tr><th scope="col" style="text-align:left"><?php esc_html_e( 'Name', 'beltoft-services' ); ?></th><th scope="col" style="text-align:left"><?php esc_html_e( 'Points to', 'beltoft-services' ); ?></th></tr>
+<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px;border-collapse:collapse">
+	<tr><th scope="col" style="text-align:left;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Name', 'beltoft-services' ); ?></th><th scope="col" style="text-align:left;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Points to', 'beltoft-services' ); ?></th></tr>
 <?php foreach ( $ssl['rows'] as $beltoft_services_row ) : ?>
-	<tr><td style="word-break:break-all"><?php echo esc_html( (string) $beltoft_services_row['name'] ); ?></td><td style="word-break:break-all"><?php echo esc_html( (string) $beltoft_services_row['value'] ); ?></td></tr>
+	<tr><td style="word-break:break-all;border-bottom:1px solid #e5e5e5"><?php echo esc_html( (string) $beltoft_services_row['name'] ); ?></td><td style="word-break:break-all;border-bottom:1px solid #e5e5e5"><?php echo esc_html( (string) $beltoft_services_row['value'] ); ?></td></tr>
 <?php endforeach; ?>
 </table>
 <p><?php esc_html_e( 'Leave the record in place after the certificate is issued. It lets later reissues validate without you.', 'beltoft-services' ); ?></p>
