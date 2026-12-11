@@ -33,17 +33,17 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 </p>
 <?php if ( $mail_records ) : ?>
 <p><?php echo esc_html( sprintf( /* translators: %d: minutes between two looks at the DNS. */ __( 'Add these DNS records where the DNS of your domain is hosted. Email works once they are in place, and we check for them every %d minutes.', 'beltoft-services' ), (int) round( \BeltoftServices\Domains\DnsWatchSettings::look_seconds( \BeltoftServices\Mail\MailDnsWatch::ID ) / MINUTE_IN_SECONDS ) ) ); ?></p>
-<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px" border="1">
+<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px;border-collapse:collapse">
 	<tr>
-		<th scope="col" style="text-align:left"><?php esc_html_e( 'Type', 'beltoft-services' ); ?></th>
-		<th scope="col" style="text-align:left"><?php esc_html_e( 'Name', 'beltoft-services' ); ?></th>
-		<th scope="col" style="text-align:left"><?php esc_html_e( 'Value', 'beltoft-services' ); ?></th>
+		<th scope="col" style="text-align:left;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Type', 'beltoft-services' ); ?></th>
+		<th scope="col" style="text-align:left;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Name', 'beltoft-services' ); ?></th>
+		<th scope="col" style="text-align:left;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Value', 'beltoft-services' ); ?></th>
 	</tr>
 	<?php foreach ( $mail_records as $beltoft_services_row ) : ?>
 	<tr>
-		<td><?php echo esc_html( (string) $beltoft_services_row['type'] ); ?></td>
-		<td style="word-break:break-all"><?php echo esc_html( (string) $beltoft_services_row['name'] ); ?></td>
-		<td style="word-break:break-all"><?php echo esc_html( ( ! empty( $beltoft_services_row['priority'] ) ? $beltoft_services_row['priority'] . ' ' : '' ) . (string) $beltoft_services_row['value'] ); ?></td>
+		<td style="border-bottom:1px solid #e5e5e5"><?php echo esc_html( (string) $beltoft_services_row['type'] ); ?></td>
+		<td style="word-break:break-all;border-bottom:1px solid #e5e5e5"><?php echo esc_html( (string) $beltoft_services_row['name'] ); ?></td>
+		<td style="word-break:break-all;border-bottom:1px solid #e5e5e5"><?php echo esc_html( ( ! empty( $beltoft_services_row['priority'] ) ? $beltoft_services_row['priority'] . ' ' : '' ) . (string) $beltoft_services_row['value'] ); ?></td>
 	</tr>
 	<?php endforeach; ?>
 </table>
@@ -61,18 +61,18 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 <?php if ( '' !== $mail_host ) : ?>
 <h2><?php esc_html_e( 'Settings to enter by hand', 'beltoft-services' ); ?></h2>
 <p><?php esc_html_e( 'If your mail app does not find the settings by itself:', 'beltoft-services' ); ?></p>
-<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px" border="1">
+<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px;border-collapse:collapse">
 	<tr>
-		<th scope="row" style="text-align:left"><?php esc_html_e( 'Incoming mail (IMAP)', 'beltoft-services' ); ?></th>
-		<td><?php echo esc_html( sprintf( /* translators: 1: mail host, 2: IMAP port. */ __( '%1$s, port %2$d, SSL/TLS', 'beltoft-services' ), $mail_host, $mail_imap ) ); ?></td>
+		<th scope="row" style="text-align:left;font-weight:normal;color:#555;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Incoming mail (IMAP)', 'beltoft-services' ); ?></th>
+		<td style="border-bottom:1px solid #e5e5e5"><?php echo esc_html( sprintf( /* translators: 1: mail host, 2: IMAP port. */ __( '%1$s, port %2$d, SSL/TLS', 'beltoft-services' ), $mail_host, $mail_imap ) ); ?></td>
 	</tr>
 	<tr>
-		<th scope="row" style="text-align:left"><?php esc_html_e( 'Outgoing mail (SMTP)', 'beltoft-services' ); ?></th>
-		<td><?php echo esc_html( sprintf( /* translators: 1: mail host, 2: SMTP port. */ __( '%1$s, port %2$d, SSL/TLS', 'beltoft-services' ), $mail_host, $mail_smtp ) ); ?></td>
+		<th scope="row" style="text-align:left;font-weight:normal;color:#555;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Outgoing mail (SMTP)', 'beltoft-services' ); ?></th>
+		<td style="border-bottom:1px solid #e5e5e5"><?php echo esc_html( sprintf( /* translators: 1: mail host, 2: SMTP port. */ __( '%1$s, port %2$d, SSL/TLS', 'beltoft-services' ), $mail_host, $mail_smtp ) ); ?></td>
 	</tr>
 	<tr>
-		<th scope="row" style="text-align:left"><?php esc_html_e( 'User name', 'beltoft-services' ); ?></th>
-		<td><?php esc_html_e( 'The full email address', 'beltoft-services' ); ?></td>
+		<th scope="row" style="text-align:left;font-weight:normal;color:#555;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'User name', 'beltoft-services' ); ?></th>
+		<td style="border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'The full email address', 'beltoft-services' ); ?></td>
 	</tr>
 </table>
 <?php endif; ?>

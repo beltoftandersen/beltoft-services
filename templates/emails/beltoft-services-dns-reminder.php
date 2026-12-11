@@ -32,17 +32,17 @@ do_action( 'woocommerce_email_header', $email_heading, $email ); // phpcs:ignore
 
 <?php require BELTOFT_SERVICES_PATH . 'templates/parts/emails/html-greeting.php'; ?>
 <p><?php echo esc_html( sprintf( /* translators: 1: what the records are for, such as "Email for example.com", 2: what the missing records mean. */ __( '%1$s will not work fully until these DNS records are added where the domain is hosted. %2$s', 'beltoft-services' ), $dns_subject, $dns_effect ) ); ?></p>
-<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px" border="1">
+<table cellspacing="0" cellpadding="6" style="width:100%;margin-bottom:16px;border-collapse:collapse">
 	<tr>
-		<th scope="col" style="text-align:left"><?php esc_html_e( 'Type', 'beltoft-services' ); ?></th>
-		<th scope="col" style="text-align:left"><?php esc_html_e( 'Name', 'beltoft-services' ); ?></th>
-		<th scope="col" style="text-align:left"><?php esc_html_e( 'Value', 'beltoft-services' ); ?></th>
+		<th scope="col" style="text-align:left;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Type', 'beltoft-services' ); ?></th>
+		<th scope="col" style="text-align:left;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Name', 'beltoft-services' ); ?></th>
+		<th scope="col" style="text-align:left;border-bottom:1px solid #e5e5e5"><?php esc_html_e( 'Value', 'beltoft-services' ); ?></th>
 	</tr>
 	<?php foreach ( $dns_missing as $beltoft_services_row ) : ?>
 	<tr>
-		<td><?php echo esc_html( (string) $beltoft_services_row['type'] ); ?></td>
-		<td style="word-break:break-all"><?php echo esc_html( (string) $beltoft_services_row['name'] ); ?></td>
-		<td style="word-break:break-all"><?php echo esc_html( ( ! empty( $beltoft_services_row['priority'] ) ? $beltoft_services_row['priority'] . ' ' : '' ) . (string) $beltoft_services_row['value'] ); ?></td>
+		<td style="border-bottom:1px solid #e5e5e5"><?php echo esc_html( (string) $beltoft_services_row['type'] ); ?></td>
+		<td style="word-break:break-all;border-bottom:1px solid #e5e5e5"><?php echo esc_html( (string) $beltoft_services_row['name'] ); ?></td>
+		<td style="word-break:break-all;border-bottom:1px solid #e5e5e5"><?php echo esc_html( ( ! empty( $beltoft_services_row['priority'] ) ? $beltoft_services_row['priority'] . ' ' : '' ) . (string) $beltoft_services_row['value'] ); ?></td>
 	</tr>
 	<?php endforeach; ?>
 </table>
