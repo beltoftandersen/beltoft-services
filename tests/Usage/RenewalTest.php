@@ -70,6 +70,19 @@ class RenewalTest extends UsageTestCase {
 		$this->assertSame( $before, determine_locale(), 'The site language is back after the lines.' );
 	}
 
+	public function test_a_renewal_with_no_language_takes_the_customers(): void {
+		$user = $this->new_user();
+		$sub  = $this->usage_account( $user );
+		$this->hours( 501, $user, 100 );
+		$this->settings( array( 'usage_order_language_meta' => '_order_lang' ) );
+		add_filter( 'beltoft_services_customer_language', static fn() => 'en' );
+		\BeltoftServices\OrderLanguage::forget();
+
+		$order = wcs_create_renewal_order( $sub );
+
+		$this->assertSame( 'en', $order->get_meta( '_order_lang' ), 'The email body is composed in the language the order carries.' );
+	}
+
 	public function test_the_renewal_gets_one_line_per_resource_and_item_with_hours_times_rate(): void {
 		$user = $this->new_user();
 		$sub  = $this->usage_account( $user );

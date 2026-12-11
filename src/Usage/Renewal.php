@@ -516,6 +516,8 @@ final class Renewal {
 			return $order;
 		}
 
+		self::stamp_language( $order, $user_id );
+
 		$statement  = self::statement( $claimed, (int) $order->get_id() );
 		// The account's 0 product line stays: WooCommerce Subscriptions builds the order-pay cart of a renewal from
 		// the order's product lines, so without it a failed usage invoice cannot be paid ("Your checkout is empty").
@@ -542,6 +544,29 @@ final class Renewal {
 		$order->save();
 
 		return $order;
+	}
+
+	/**
+	 * Gives an order with no language the customer's (OrderLanguage::customer_locale()): the usage account is made outside a request of the
+	 * customer's, so its renewal carries no language, and the language plugin then composes the email body in the site's language while
+	 * the subject and heading (built through OrderLanguage::run_for_mail()) are in the customer's. Written before the lines, which are
+	 * written in the order's language, and before the email.
+	 *
+	 * @param \WC_Order $order   Renewal order.
+	 * @param int       $user_id Customer.
+	 */
+	private static function stamp_language( \WC_Order $order, int $user_id ): void {
+		$key = trim( (string) \BeltoftServices\Settings::get( 'usage_order_language_meta' ) );
+
+		if ( '' === $key || '' !== (string) $order->get_meta( $key ) ) {
+			return;
+		}
+
+		$locale = \BeltoftServices\OrderLanguage::customer_locale( $user_id );
+
+		if ( '' !== $locale ) {
+			$order->update_meta_data( $key, strtolower( substr( $locale, 0, 2 ) ) );
+		}
 	}
 
 	/**
