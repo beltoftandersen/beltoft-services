@@ -100,12 +100,14 @@
 	 * without a title, title, status: node, meta: [text], actions: [node] } */
 	function pageHeader( o ) {
 		var top = null;
-		if ( o.back ) {
+		// A page with a title and a way back is the page of one thing too (a feature plugin that still passes back): no link is drawn.
+		var detail = !! o.detail || ( !! o.back && !! o.title );
+		if ( o.back && ! detail ) {
 			top = h( 'p', { class: 'v2-header__back' }, [
 				h( 'a', { href: o.back.href, 'data-v2': o.back.v2 ? true : null }, [ '‹ ' + o.back.label ] )
 			] );
 		}
-		return h( 'header', { class: o.detail ? 'v2-header is-detail' : 'v2-header' }, [
+		return h( 'header', { class: detail ? 'v2-header is-detail' : 'v2-header' }, [
 			top,
 			h( 'div', { class: 'v2-header__row' }, [
 				h( 'div', { class: 'v2-header__id' }, [

@@ -160,4 +160,11 @@ final class ClassicLookTest extends TestCase {
 			$this->assertStringContainsString( 'ui.emptyOffer(', $js, $file . ' keeps the button of the empty state' );
 		}
 	}
+
+	public function test_a_header_with_a_title_and_a_way_back_is_a_detail_page_without_the_link(): void {
+		$ui = (string) file_get_contents( dirname( __DIR__, 3 ) . '/assets/v2/ui.js' );
+
+		$this->assertStringContainsString( 'var detail = !! o.detail || ( !! o.back && !! o.title );', $ui );
+		$this->assertStringContainsString( 'if ( o.back && ! detail ) {', $ui );
+	}
 }
