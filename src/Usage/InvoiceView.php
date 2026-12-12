@@ -428,16 +428,16 @@ final class InvoiceView {
 			return $text;
 		}
 
-		$month = Emails::month( $order );
+		$date  = Emails::date( $order );
 
 		if ( 'We have finished processing your subscription renewal order.' === $orig ) {
-			/* translators: %s: month and year. */
-			return sprintf( __( 'Here is your usage invoice for %s.', 'beltoft-services' ), $month );
+			/* translators: %s: invoice date. */
+			return sprintf( __( 'Here is your usage invoice of %s.', 'beltoft-services' ), $date );
 		}
 
 		if ( 'Just to let you know &mdash; we\'ve received your subscription renewal order #%s, and it is now being processed:' === $orig ) {
-			/* translators: %s: month and year. */
-			return str_replace( '%', '%%', sprintf( __( 'Here is your usage invoice for %s.', 'beltoft-services' ), $month ) );
+			/* translators: %s: invoice date. */
+			return str_replace( '%', '%%', sprintf( __( 'Here is your usage invoice of %s.', 'beltoft-services' ), $date ) );
 		}
 
 		return $text;
@@ -463,7 +463,7 @@ final class InvoiceView {
 			return $text;
 		}
 
-		$month = Emails::month( $order );
+		$date  = Emails::date( $order );
 
 		if ( 'You have received a subscription renewal order from %1$s. Their order is as follows:' === $orig ) {
 			$name = Emails::name( $order );
@@ -485,8 +485,8 @@ final class InvoiceView {
 
 		if ( 'An order has been created for you to renew your subscription on %1$s. To pay for this invoice please use the following link: %2$s' === $orig
 			|| 'The automatic payment to renew your subscription with %1$s has failed. To reactivate the subscription, please log in and pay for the renewal from your account page: %2$s' === $orig ) {
-			/* translators: %s: month and year. %2$s after it is the pay link, kept for printf. */
-			return sprintf( __( 'Your usage invoice for %s could not be charged. Pay it here: %%2$s', 'beltoft-services' ), $month );
+			/* translators: %s: invoice date. %2$s after it is the pay link, kept for printf. */
+			return sprintf( __( 'Your usage invoice of %s could not be charged. Pay it here: %%2$s', 'beltoft-services' ), $date );
 		}
 
 		return $text;

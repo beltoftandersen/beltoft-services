@@ -39,6 +39,9 @@ class EmailsTest extends UsageTestCase {
 			Ledger::record( 501, $user, 'server', 1.0, 'hour', 0.02, $start + $i * HOUR_IN_SECONDS );
 		}
 		$order = wcs_create_renewal_order( $sub );
+		// A fixed invoice date, in the site time zone; the usage itself is October's: the invoice is named by its date.
+		$order->set_date_created( '2026-12-11 12:00:00' );
+		$order->save();
 		$this->assertSame( 'yes', $order->get_meta( '_beltoft_services_usage_lines' ) );
 
 		if ( $paid ) {
@@ -54,8 +57,8 @@ class EmailsTest extends UsageTestCase {
 
 		foreach ( array( 'customer_completed_renewal_order', 'customer_processing_renewal_order' ) as $id ) {
 			$email = $this->email( $id, $order );
-			$this->assertSame( 'Your usage invoice for October 2026', $email->get_subject(), $id );
-			$this->assertSame( 'Usage invoice for October 2026', $email->get_heading(), $id );
+			$this->assertSame( 'Your usage invoice of December 11, 2026', $email->get_subject(), $id );
+			$this->assertSame( 'Usage invoice of December 11, 2026', $email->get_heading(), $id );
 		}
 	}
 
@@ -63,7 +66,7 @@ class EmailsTest extends UsageTestCase {
 		$order = $this->usage_order( false );
 		$email = $this->email( 'customer_renewal_invoice', $order );
 
-		$this->assertSame( 'Your usage invoice for October 2026 needs payment', $email->get_subject() );
+		$this->assertSame( 'Your usage invoice of December 11, 2026 needs payment', $email->get_subject() );
 		$this->assertSame( 'Usage invoice needs payment', $email->get_heading() );
 	}
 
@@ -71,7 +74,7 @@ class EmailsTest extends UsageTestCase {
 		$order = $this->usage_order( true );
 		$email = $this->email( 'new_renewal_order', $order );
 
-		$this->assertSame( 'Usage invoice #' . $order->get_order_number() . ' for October 2026', $email->get_subject() );
+		$this->assertSame( 'Usage invoice #' . $order->get_order_number() . ' of December 11, 2026', $email->get_subject() );
 		$this->assertSame( 'Usage invoice', $email->get_heading() );
 	}
 
@@ -80,14 +83,14 @@ class EmailsTest extends UsageTestCase {
 		$order->update_meta_data( '_beltoft_services_usage_early', 'yes' );
 		$order->save();
 
-		$this->assertSame( 'Usage invoice (early) #' . $order->get_order_number() . ' for October 2026', $this->email( 'new_renewal_order', $order )->get_subject() );
+		$this->assertSame( 'Usage invoice (early) #' . $order->get_order_number() . ' of December 11, 2026', $this->email( 'new_renewal_order', $order )->get_subject() );
 		$this->assertSame( 'Usage invoice (early)', $this->email( 'new_renewal_order', $order )->get_heading() );
-		$this->assertSame( 'Your usage invoice (early) for October 2026 needs payment', $this->email( 'customer_renewal_invoice', $order )->get_subject() );
+		$this->assertSame( 'Your usage invoice (early) of December 11, 2026 needs payment', $this->email( 'customer_renewal_invoice', $order )->get_subject() );
 
 		$order->set_status( 'processing' );
 		$order->save();
-		$this->assertSame( 'Your usage invoice (early) for October 2026', $this->email( 'customer_processing_renewal_order', $order )->get_subject() );
-		$this->assertSame( 'Usage invoice (early) for October 2026', $this->email( 'customer_processing_renewal_order', $order )->get_heading() );
+		$this->assertSame( 'Your usage invoice (early) of December 11, 2026', $this->email( 'customer_processing_renewal_order', $order )->get_subject() );
+		$this->assertSame( 'Usage invoice (early) of December 11, 2026', $this->email( 'customer_processing_renewal_order', $order )->get_heading() );
 	}
 
 	public function test_the_threshold_marks_its_order_as_early(): void {

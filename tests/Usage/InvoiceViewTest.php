@@ -20,7 +20,7 @@ require_once dirname( __DIR__ ) . '/GiftCredit/GiftCreditTestCase.php';
 class InvoiceViewTest extends GiftCreditTestCase {
 
 	/**
-	 * Usage invoice for October 2026: 100 hours at 0.02 = 2.00 net, 0.50 VAT.
+	 * Usage invoice of December 11, 2026: 100 hours at 0.02 = 2.00 net, 0.50 VAT.
 	 *
 	 * @param int    $credit_cents Gift card on the account before the invoice (0: none).
 	 * @param string $source       The card's source: paid (order) by default.
@@ -40,6 +40,9 @@ class InvoiceViewTest extends GiftCreditTestCase {
 		}
 
 		$order = wcs_create_renewal_order( $sub );
+		// A fixed invoice date, in the site time zone; the usage itself is October's: the invoice is named by its date.
+		$order->set_date_created( '2026-12-11 12:00:00' );
+		$order->save();
 		$this->assertSame( 'yes', $order->get_meta( '_beltoft_services_usage_lines' ) );
 		$order->set_payment_method_title( 'Card' );
 
@@ -184,12 +187,12 @@ class InvoiceViewTest extends GiftCreditTestCase {
 
 		foreach ( array( 'customer_completed_renewal_order', 'customer_processing_renewal_order' ) as $id ) {
 			$html = $this->email_html( $id, $order );
-			$this->assertStringContainsString( 'Here is your usage invoice for October 2026.', $html, $id );
+			$this->assertStringContainsString( 'Here is your usage invoice of December 11, 2026.', $html, $id );
 			$this->assertStringNotContainsString( 'subscription renewal order', $html, $id );
 		}
 
 		$plain = $this->email_html( 'customer_completed_renewal_order', $order, true );
-		$this->assertStringContainsString( 'Here is your usage invoice for October 2026.', $plain );
+		$this->assertStringContainsString( 'Here is your usage invoice of December 11, 2026.', $plain );
 	}
 
 	public function test_a_failed_invoice_keeps_the_pay_link(): void {
@@ -199,7 +202,7 @@ class InvoiceViewTest extends GiftCreditTestCase {
 
 		foreach ( array( false, true ) as $plain ) {
 			$text = $this->email_html( 'customer_renewal_invoice', $order, $plain );
-			$this->assertStringContainsString( 'Your usage invoice for October 2026 could not be charged. Pay it here:', $text );
+			$this->assertStringContainsString( 'Your usage invoice of December 11, 2026 could not be charged. Pay it here:', $text );
 			$this->assertStringContainsString( 'order-pay', $text );
 		}
 	}

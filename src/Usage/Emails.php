@@ -82,18 +82,16 @@ final class Emails {
 	}
 
 	/**
-	 * The month the invoice is for, as "October 2026": the latest month among its lines.
+	 * The invoice date as a long date in the current language ("December 11, 2026", "11. december 2026"): the day the order was
+	 * created, in the site's time zone. An invoice can hold the usage of two months, so it is named by its date, not by a month.
 	 *
 	 * @param \WC_Order $order Order.
 	 */
-	public static function month( \WC_Order $order ): string {
-		$start = (int) $order->get_meta( Renewal::META_PERIOD );
+	public static function date( \WC_Order $order ): string {
+		$time = (int) $order->get_date_created()?->getTimestamp();
 
-		if ( $start <= 0 ) {
-			$start = (int) $order->get_date_created()?->getTimestamp();
-		}
-
-		return wp_date( 'F Y', $start > 0 ? $start : time(), new \DateTimeZone( 'UTC' ) );
+		/* translators: Date format (PHP date()) of the date a usage invoice is named by, such as "December 11, 2026". */
+		return wp_date( _x( 'F j, Y', 'date of a usage invoice', 'beltoft-services' ), $time > 0 ? $time : time() );
 	}
 
 	/**
@@ -119,8 +117,8 @@ final class Emails {
 			return $subject;
 		}
 
-		/* translators: 1: "Usage invoice" or "Usage invoice (early)", 2: order number, 3: month and year. */
-		return sprintf( __( '%1$s #%2$s for %3$s', 'beltoft-services' ), self::name( $order ), $order->get_order_number(), self::month( $order ) );
+		/* translators: 1: "Usage invoice" or "Usage invoice (early)", 2: order number, 3: invoice date. */
+		return sprintf( __( '%1$s #%2$s of %3$s', 'beltoft-services' ), self::name( $order ), $order->get_order_number(), self::date( $order ) );
 	}
 
 	/**
@@ -159,15 +157,15 @@ final class Emails {
 	 */
 	private static function customer_subject_text( \WC_Order $order ): string {
 		$name  = self::name( $order );
-		$month = self::month( $order );
+		$date  = self::date( $order );
 
 		if ( $order->needs_payment() ) {
-			/* translators: 1: "Usage invoice" or "Usage invoice (early)", 2: month and year. */
-			return sprintf( __( 'Your %1$s for %2$s needs payment', 'beltoft-services' ), lcfirst( $name ), $month );
+			/* translators: 1: "Usage invoice" or "Usage invoice (early)", 2: invoice date. */
+			return sprintf( __( 'Your %1$s of %2$s needs payment', 'beltoft-services' ), lcfirst( $name ), $date );
 		}
 
-		/* translators: 1: "Usage invoice" or "Usage invoice (early)", 2: month and year. */
-		return sprintf( __( 'Your %1$s for %2$s', 'beltoft-services' ), lcfirst( $name ), $month );
+		/* translators: 1: "Usage invoice" or "Usage invoice (early)", 2: invoice date. */
+		return sprintf( __( 'Your %1$s of %2$s', 'beltoft-services' ), lcfirst( $name ), $date );
 	}
 
 	/**
@@ -202,7 +200,7 @@ final class Emails {
 			return self::filtered( 'heading', $id, __( 'Usage invoice needs payment', 'beltoft-services' ), $order );
 		}
 
-		/* translators: 1: "Usage invoice" or "Usage invoice (early)", 2: month and year. */
-		return self::filtered( 'heading', $id, sprintf( __( '%1$s for %2$s', 'beltoft-services' ), self::name( $order ), self::month( $order ) ), $order );
+		/* translators: 1: "Usage invoice" or "Usage invoice (early)", 2: invoice date. */
+		return self::filtered( 'heading', $id, sprintf( __( '%1$s of %2$s', 'beltoft-services' ), self::name( $order ), self::date( $order ) ), $order );
 	}
 }
