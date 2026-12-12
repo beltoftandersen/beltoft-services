@@ -4,7 +4,7 @@ Tags: services, provisioning, woocommerce, subscriptions, license
 Requires at least: 6.5
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 0.78.11
+Stable tag: 0.78.12
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -257,6 +257,10 @@ In Settings → Services → Proxmox, Customer monitoring emails are off by defa
 The settings, connections, clusters, IP pool, VM records, breach marks, DNS hosting claims and email settings are deleted only if "Delete the settings when the plugin is deleted" is ticked. Uninstalling never deletes a service or a virtual machine on the remote side. The DNS assignments table stays while any name is still active or waiting for release, because a name may still point at our servers. The list of service product slugs and the queued Action Scheduler actions are left in place on purpose.
 
 == Changelog ==
+
+= 0.78.12 =
+* Usage invoice email: the whole email is in the customer's language. The order of a usage invoice had no language of its own, so the text and the lines were in the site's language while the subject was in the customer's.
+* Usage invoice email: the invoice is named by its date ("Usage invoice of December 11, 2026"), not by a month. An invoice can hold lines of two months.
 
 = 0.78.11 =
 * Dashboard: the result of a confirmed action is shown also when the action is refused. The result line was opened inside the pop-up and went away with it, so a refusal looked like nothing happened.
