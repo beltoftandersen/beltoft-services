@@ -62,6 +62,28 @@ class EmailsTest extends UsageTestCase {
 		}
 	}
 
+	public function test_a_filter_that_replaces_the_text_of_an_email_id_does_not_replace_the_usage_text(): void {
+		// A language plugin stores a default subject and heading per email id and puts them on these hooks at priority 20.
+		foreach ( array( 'customer_renewal_invoice', 'customer_processing_renewal_order', 'customer_completed_renewal_order' ) as $id ) {
+			add_filter( 'woocommerce_email_subject_' . $id, static fn() => 'Stored subject', 20, 3 );
+			add_filter( 'woocommerce_email_heading_' . $id, static fn() => 'Stored heading', 20, 3 );
+		}
+
+		$unpaid = $this->usage_order( false );
+		$email  = $this->email( 'customer_renewal_invoice', $unpaid );
+		$this->assertSame( 'Your usage invoice of December 11, 2026 needs payment', $email->get_subject() );
+		$this->assertSame( 'Usage invoice needs payment', $email->get_heading() );
+
+		$unpaid->set_status( 'completed' );
+		$unpaid->save();
+
+		foreach ( array( 'customer_completed_renewal_order', 'customer_processing_renewal_order' ) as $id ) {
+			$email = $this->email( $id, $unpaid );
+			$this->assertSame( 'Your usage invoice of December 11, 2026', $email->get_subject(), $id );
+			$this->assertSame( 'Usage invoice of December 11, 2026', $email->get_heading(), $id );
+		}
+	}
+
 	public function test_an_unpaid_usage_invoice_asks_for_payment(): void {
 		$order = $this->usage_order( false );
 		$email = $this->email( 'customer_renewal_invoice', $order );
@@ -119,19 +141,24 @@ class EmailsTest extends UsageTestCase {
 		$this->assertSame( 'New subscription renewal order', $this->email( 'new_renewal_order', $order )->get_heading() );
 	}
 
-	public function test_the_usage_subject_and_heading_go_through_the_per_email_filters_so_a_language_plugin_sees_them(): void {
+	public function test_the_usage_subject_and_heading_go_through_the_per_email_filters_so_a_plugin_sees_them(): void {
 		$order = $this->usage_order( true );
 		$order->update_status( 'completed' );
 		$order = wc_get_order( $order->get_id() );
 
 		foreach ( array( 'subject' => 'usage invoice', 'heading' => 'Usage invoice' ) as $kind => $needle ) {
-			$f = static fn( $text ) => false !== stripos( (string) $text, $needle ) ? $text . ' [da]' : $text;
+			$seen = false;
+			$f    = static function ( $text ) use ( &$seen, $needle ) {
+				$seen = $seen || false !== stripos( (string) $text, $needle );
+				return $text . ' [da]';
+			};
 			add_filter( 'woocommerce_email_' . $kind . '_customer_completed_renewal_order', $f, 10 );
 			$email = $this->email( 'customer_completed_renewal_order', $order );
 			$out   = 'subject' === $kind ? $email->get_subject() : $email->get_heading();
 			remove_filter( 'woocommerce_email_' . $kind . '_customer_completed_renewal_order', $f, 10 );
 
-			$this->assertStringEndsWith( '[da]', $out, $kind );
+			$this->assertTrue( $seen, $kind . ' is passed through the filter' );
+			$this->assertStringNotContainsString( '[da]', $out, $kind . ' is not replaced by it' );
 		}
 	}
 }

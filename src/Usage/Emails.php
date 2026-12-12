@@ -43,6 +43,37 @@ final class Emails {
 		);
 		// One heading filter for the customer's processing, completed and invoice emails.
 		add_filter( 'woocommerce_email_heading_customer_renewal_order', array( __CLASS__, 'customer_heading' ), 20, 2 );
+		// Our text is built in the order's language and is the last word: a language plugin that stores a default text per email id
+		// (priority 20) must not replace the usage subject or heading of a usage invoice.
+		foreach ( array( 'customer_renewal_invoice', 'customer_processing_renewal_order', 'customer_completed_renewal_order' ) as $id ) {
+			add_filter( 'woocommerce_email_subject_' . $id, static fn( $text, $order = null ) => self::last_word( 'subject', $text, $order ), 9999, 2 );
+			add_filter( 'woocommerce_email_heading_' . $id, static fn( $text, $order = null ) => self::last_word( 'heading', $text, $order ), 9999, 2 );
+		}
+	}
+
+	/**
+	 * The usage subject or heading for a usage invoice, after every other filter of the email id has run.
+	 *
+	 * @param string $kind  'subject' or 'heading'.
+	 * @param mixed  $text  Text so far.
+	 * @param mixed  $order Order.
+	 * @return mixed
+	 */
+	private static function last_word( string $kind, $text, $order ) {
+		static $busy = false;
+
+		// Building the text passes it through the id filter again (filtered()): that inner run must not come back here.
+		if ( $busy || ! self::is_usage( $order ) ) {
+			return $text;
+		}
+
+		$busy = true;
+
+		try {
+			return 'subject' === $kind ? self::customer_subject( $text, $order ) : self::customer_heading( $text, $order );
+		} finally {
+			$busy = false;
+		}
 	}
 
 	/**
@@ -69,7 +100,11 @@ final class Emails {
 			}
 		}
 
-		return apply_filters( 'woocommerce_email_' . $kind . '_' . $id, $text, $order, $email ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce email hook.
+		// Filters see the text (a plugin may log or adapt other emails by it) but cannot replace it: it is already in the order's language,
+		// and a language plugin's stored default for the email id would turn a usage invoice into a plain renewal email.
+		apply_filters( 'woocommerce_email_' . $kind . '_' . $id, $text, $order, $email );
+
+		return $text; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce email hook.
 	}
 
 	/**
